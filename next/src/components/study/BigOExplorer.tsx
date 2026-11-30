@@ -35,7 +35,7 @@ const sampleNs = [4, 8, 16, 32, 64, 128];
 
 const chartWidth = 520;
 const chartHeight = 250;
-const pad = { top: 18, right: 24, bottom: 34, left: 42 };
+const pad = { top: 18, right: 24, bottom: 44, left: 42 };
 const plotWidth = chartWidth - pad.left - pad.right;
 const plotHeight = chartHeight - pad.top - pad.bottom;
 
@@ -150,7 +150,7 @@ export default function BigOExplorer({ copy }: { copy: BigOVisualizerCopy }) {
 			<div className="mt-5 overflow-x-auto">
 				<svg
 					viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-					className="w-full min-w-[28rem]"
+					className="h-auto w-full"
 					role="img"
 					aria-label={copy.chartAriaLabel}
 				>
@@ -180,7 +180,7 @@ export default function BigOExplorer({ copy }: { copy: BigOVisualizerCopy }) {
 							/>
 							<text
 								x={x(n)}
-								y={chartHeight - 10}
+								y={chartHeight - 20}
 								textAnchor="middle"
 								className="fill-faint font-mono text-[10px]"
 							>
@@ -221,7 +221,7 @@ export default function BigOExplorer({ copy }: { copy: BigOVisualizerCopy }) {
 					</text>
 					<text
 						x={pad.left + plotWidth}
-						y={chartHeight - 10}
+						y={chartHeight - 4}
 						textAnchor="end"
 						className="fill-faint font-mono text-[10px]"
 					>
@@ -230,12 +230,12 @@ export default function BigOExplorer({ copy }: { copy: BigOVisualizerCopy }) {
 				</svg>
 			</div>
 
-			<div className="mt-4 grid gap-2 sm:grid-cols-5">
+			<div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2">
 				{currentRows.map((row) => (
 					<div key={row.label} className="border border-line bg-bg p-3">
 						<div className="flex items-center gap-2">
-							<span className="h-0.5 w-6" style={{ background: row.tone }}></span>
-							<span className="font-mono text-xs text-muted">{row.label}</span>
+							<span className="h-0.5 w-4 shrink-0" style={{ background: row.tone }}></span>
+							<span className="whitespace-nowrap font-mono text-xs text-muted">{row.label}</span>
 						</div>
 						<p className="mt-2 font-mono text-sm text-ink">{row.display}</p>
 					</div>
