@@ -4,7 +4,7 @@ description: 에이전트 작업은 잘못 고쳤을 때만 실패하지 않아�
 date: 2026-06-15T00:00:00.000Z
 updated: 2026-06-15T00:00:00.000Z
 tags:
-  - 3b
+  - b3
   - devops
   - architecture
 category: devops

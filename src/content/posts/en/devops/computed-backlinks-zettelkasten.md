@@ -1,13 +1,13 @@
 ---
 title: 'Forward Links Only: A Zettelkasten Where Backlinks Are Computed'
 description: >-
-  3B stores the link an author can maintain, derives the reverse edge later, and
+  B3 stores the link an author can maintain, derives the reverse edge later, and
   makes the struggle behind a note part of the knowledge itself.
 date: 2026-06-15T00:00:00.000Z
-updated: '2026-08-02'
+updated: '2026-11-30'
 expanded: true
 tags:
-  - 3b
+  - b3
   - devops
   - architecture
 category: devops
@@ -20,7 +20,7 @@ references:
   - url: 'https://obsidian.md/help/plugins/backlinks'
     title: 'Obsidian Help — Backlinks'
     type: official
-source_content_hash: fe22db4d738ce2e3a1010aafbcfb3093ebf730a3afb5cc72e12c14fb1a68d534
+source_content_hash: 7dba5d730cb3f8ad34a71d96e9a7e96f6c20539f836cb87a55c69c99157c6a30
 ---
 
 ## The backlink maintenance trap
@@ -40,8 +40,9 @@ file moves and the reverse path goes stale. A link is removed from one side and
 forgotten on the other. The graph still looks richly connected, but some of that
 richness is a lie.
 
-3B avoids that class of rot by refusing to store the reverse edge. It stores
-only the forward link the author is already thinking about. Backlinks are
+B3, the knowledge system behind this post (it was called 3B until a recent
+rename), avoids that class of rot by refusing to store the reverse edge. It
+stores only the forward link the author is already thinking about. Backlinks are
 computed later by walking the stored forward links.
 
 That sounds like a small schema choice. In practice, it is the maintenance
@@ -70,8 +71,7 @@ The body is not free-form scratch. Knowledge entries follow a 5W1H shape:
 
 Decision-shaped entries add options considered and the reason the chosen
 approach won. That keeps a note atomic without making it contextless. It tells a
-future reader not only what the answer is, but why the answer was worth writing
-down.
+future reader what the answer is and why it was worth writing down.
 
 ## `related:` is the stored edge
 
@@ -87,7 +87,7 @@ That `context` field is not decoration. A bare path says two notes are
 connected. The context says why. Without it, future readers and retrieval tools
 inherit an edge with no semantics.
 
-3B keeps link metadata in frontmatter for the same reason it keeps rule routing
+B3 keeps link metadata in frontmatter for the same reason it keeps rule routing
 in frontmatter: the graph edge is part of the source. It should be reviewable,
 parseable, and available to tooling without scraping prose sections like
 "Related" or guessing from inline mentions.
@@ -109,18 +109,18 @@ system will update the index when the table is modified," and indexes "can be
 added to and removed from tables at any time." The table holds the
 canonical fact. The index is a derived lookup shape you can drop and rebuild
 without losing anything. A reverse index over notes behaves the same way. A
-manually edited reverse edge does not — you have to trust it, because there is
+manually edited reverse edge does not. You have to trust it, because there is
 nothing to rebuild it from.
 
 Note-taking tools reached the same split, just higher up. Obsidian's backlinks
 documentation defines a backlink as "a link from another note to that note" and
 fills the pane from notes that contain an internal link to the active note. The
 reverse view exists because the tool computes it, not because anyone typed it.
-3B makes the split one layer lower, in the schema itself: there is no reverse
+B3 makes the split one layer lower, in the schema itself: there is no reverse
 field to edit, so there is nothing that can drift away from the forward links.
 
-3B's schema makes the rule explicit: forward links are stored; backlinks are
-computed. 3B's own Markdown authoring rule reinforces it by pushing links into
+B3's schema makes the rule explicit: forward links are stored; backlinks are
+computed. B3's own Markdown authoring rule reinforces it by pushing links into
 frontmatter and banning wiki-style `[[shortcuts]]` in note bodies. The YAML
 schema documents the linking strategy directly: external references are URLs,
 forward links are internal `related:` entries, and reverse edges are computed
@@ -144,7 +144,7 @@ The dashed edge is the important one. It is useful, but it is not authored.
 
 Forward links solve edge maintenance. They do not solve placement.
 
-3B uses 15 category folders in the June 11 model snapshot. Categories are not
+B3 uses 15 category folders in the June 11 model snapshot. Categories are not
 arbitrary personal moods; they are documented in `knowledge/_categories.md` with
 examples and exclusions. `devops`, `backend`, `ai-ml`, and `general` dominate
 the distribution. One category collects work-specific material that does not
@@ -163,7 +163,7 @@ itself.
 
 ## Why the difficulty section matters
 
-The unusual part of 3B's knowledge template is not "The Solution." Every
+The unusual part of B3's knowledge template is not "The Solution." Every
 knowledge base has solutions.
 
 The unusual part is that "Difficulties Encountered" is required.
@@ -175,7 +175,7 @@ learning.
 
 A polished answer tells future-you what to do. The difficulty narrative tells
 future-you why the wrong path looked plausible. For agent-assisted work, that is
-especially valuable. Agents often fail in repeated shapes: trusting stale
+especially useful. Agents often fail in repeated shapes: trusting stale
 summaries, broadening scope, reading generated output as source of truth,
 missing a frontmatter rule. Capturing the struggle makes those patterns
 searchable and reusable.
@@ -184,7 +184,7 @@ It also makes later blog posts better. A post that only states the final system
 is a tour. A post that preserves the problem, the confusion, and the resolution
 has an arc.
 
-## How the graph feeds the rest of 3B
+## How the graph feeds the rest of B3
 
 The knowledge layer is not an archive at the edge of the system. It is the
 distilled layer other workflows feed and query.
@@ -214,11 +214,11 @@ you actually mean. You do not leave the file to patch every target's reverse
 metadata.
 
 The cost is that reverse views require tooling. A plain file read will not show
-every backlink unless some index or query layer computes it. 3B accepts that
+every backlink unless some index or query layer computes it. B3 accepts that
 cost because the alternative is worse: stale bidirectional metadata that looks
 complete but cannot be trusted.
 
-This is the general 3B pattern again: store source facts once, compute derived
+This is the general B3 pattern again: store source facts once, compute derived
 views, and make the boundary explicit.
 
 ## Store intent, compute consequence
@@ -229,11 +229,10 @@ note points to that one.
 The backlink is consequence. It follows mechanically from all the forward links
 in the corpus.
 
-3B stores intent and computes consequence. That is why the knowledge base can be
+B3 stores intent and computes consequence. That is why the knowledge base can be
 a graph without asking the author to maintain every edge twice. It is also why
-the required difficulty narrative belongs in the note: the goal is not only to
-remember the answer, but to preserve the path that made the answer worth
-remembering.
+the required difficulty narrative belongs in the note: the goal is to
+remember the answer and preserve the path that made it worth remembering.
 
 A durable knowledge base does not get durable by storing more fields. It gets
 durable by storing the fields a human can keep true.

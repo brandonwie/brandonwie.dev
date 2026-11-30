@@ -9,7 +9,7 @@ updated: '2026-08-02'
 tags:
   - general
   - documentation
-  - 3b
+  - b3
   - patterns
 category: general
 draft: false

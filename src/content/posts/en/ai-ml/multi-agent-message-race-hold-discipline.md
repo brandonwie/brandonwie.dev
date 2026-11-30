@@ -4,7 +4,7 @@ description: >-
   In mailbox-style multi-agent orchestration (a master session sending orders to
   teammate sessions), messages and work interleave without transactional...
 date: 2026-07-22T00:00:00.000Z
-updated: 2026-07-23T00:00:00.000Z
+updated: '2026-11-30'
 tags:
   - ai-ml
   - agents
@@ -23,7 +23,7 @@ references:
       https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/
     title: Making retries safe with idempotent APIs
     type: authoritative
-source_content_hash: 4e0b6e3756d98634c272ac617afecdb0ebf507f3bb92285816caff6999ce8bb7
+source_content_hash: 3d6ff436a60f027f16492168058b26525490747b9cf9b41eafb46d40d74d02fe
 ---
 
 An async agent mailbox does not provide a transaction around "send an order,
@@ -32,7 +32,8 @@ finished, while a completion message can cross a newer correction in transit.
 
 I hit three versions of that race in one orchestration session. Treating them as
 disobedience would have made the situation worse: repeating the command could
-have created a duplicate commit or a second history rewrite.
+have created a duplicate commit or a second history rewrite. In another run, the
+same race happened in reverse.
 
 ## Model orders as target states
 
@@ -92,9 +93,33 @@ starts only after the first reports a verified state.
 Before reissuing an order that might have raced, probe the repository again. The
 correct follow-up is often "state confirmed; stand down," not another execution.
 
+## The race runs the other way too
+
+In those cases, the late message came from the lead. A later run flipped the
+direction. The executor asked the controller a gate question, along the lines of
+*may this step run now?*, and then acted on its own reading of an earlier
+message before the answer came back.
+
+The answers did arrive, but as queued turns that reached the executor only after
+the step had run. Each gate became a report after the fact: the controller was
+approving or declining something that had already happened.
+
+An earlier message cannot answer a question asked later, so the guard belongs on
+the asking side:
+
+```text
+Ask:     Gate: may step 4 run now?
+Hold:    do not start step 4 while the question is open.
+Recheck: read the message queue again just before step 4.
+```
+
+This follows the same rule as the executor-side stop guard. Only the agent about
+to run the gated step can wait for the answer. The controller can reply quickly,
+but it cannot pull back a step that has already run.
+
 ## Practical takeaway
 
-Use this discipline whenever orders and completion reports travel
+Use this discipline whenever orders, completion reports, and gate answers travel
 asynchronously, especially around amend, rebase, force-push, deployment, or
 other hard-to-reverse actions. It adds little value to a synchronous single-agent
 tool loop where the caller blocks until each operation returns.

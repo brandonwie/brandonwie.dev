@@ -4,7 +4,7 @@ description: agent가 저지르는 가장 비싼 실수는 극적인 실수가 �
 date: 2026-06-15T00:00:00.000Z
 updated: '2026-10-22'
 tags:
-  - 3b
+  - b3
   - devops
   - architecture
 category: devops
