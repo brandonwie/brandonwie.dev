@@ -4,7 +4,7 @@ description: 3B에서 YAML frontmatter는 장식용 메타데이터가 아니에
 date: 2026-06-15T00:00:00.000Z
 updated: 2026-06-15T00:00:00.000Z
 tags:
-  - 3b
+  - b3
   - devops
   - architecture
 category: devops

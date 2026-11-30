@@ -8,7 +8,7 @@ date: 2026-06-15T00:00:00.000Z
 updated: 2026-06-15T00:00:00.000Z
 expanded: true
 tags:
-  - 3b
+  - b3
   - devops
   - architecture
 category: devops

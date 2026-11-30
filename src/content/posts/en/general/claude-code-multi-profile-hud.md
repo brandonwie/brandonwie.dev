@@ -2,7 +2,7 @@
 title: Claude Code Multi-Profile HUD Setup
 description: "Running Claude Code with multiple accounts requires careful HUD configuration to show correct per-account usage stats. Here's how to fix cross-profile data leaks."
 date: 2026-02-04T00:00:00.000Z
-updated: 2026-10-29
+updated: 2026-11-30
 tags:
   - general
   - claude-code
@@ -13,7 +13,7 @@ category: general
 draft: false
 lang: en
 expanded: true
-source_content_hash: 1afca60faa7ea176067e1adf4b517e3ff9b41ffc921d9403440d027d67a7a7cf
+source_content_hash: dc6724c950295e7007a0f299bbc423def6158e5f7b7b39350d6c25038fbbb665
 references:
   - url: "https://github.com/anthropics/claude-code"
     title: Claude Code GitHub repository
@@ -175,6 +175,31 @@ The personal profile doesn't need an override since `~/.claude` is the default.
 The work profile sets `CLAUDE_CONFIG_DIR` inline so the wrapper script knows
 which config directory (and therefore which keychain entry) to read.
 
+## The Same Trap in Launcher Scripts
+
+The statusline isn't the only place a profile setting gets dropped. My shell
+sets `CLAUDE_CONFIG_DIR` inside a zsh `claude` function, so anything I type at
+the prompt starts with the right profile. In November 2026, though, an agent
+session started by my launcher script inside a terminal multiplexer answered
+"Not logged in".
+
+The launcher execs the `claude` binary directly. A shell function lives only in
+the interactive shell that defined it (here, from `.zshrc`), so a script that
+execs the binary never goes through it. `CLAUDE_CONFIG_DIR` stayed unset, and
+the client read the default keychain login instead of the profile's. The same
+happens with multiplexer command lines and cron jobs.
+
+The fix follows the same rule as the statusline: set the variable in the script
+itself. I used a default that lets the caller win:
+
+```bash
+export CLAUDE_CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+```
+
+The `${VAR:-default}` expansion keeps any value the caller already exported and
+falls back to `~/.claude` only when it is unset or empty. Anything pointing
+explicitly at another profile still gets that profile.
+
 ## Profile Architecture
 
 ```text
@@ -206,6 +231,12 @@ Here is what the statusline wrapper and the patch script do today:
 - **Config as a regular file.** claude-hud opens its config with `O_NOFOLLOW`.
   A symlinked `config.json` fails with `ELOOP`, and the HUD silently falls back
   to its built-in defaults. So the config deploys as a copy.
+- **Reconciling drifted copies.** Because the config deploys as a copy, the
+  live file can drift from the version-controlled original. When my sync check
+  flags a difference, I read the original's `git log` before picking which side
+  to keep. In November 2026 that log showed a commit trimming the `customLine`
+  quote to 80 characters, while the live copy was still from September, so I
+  backed up the live file and recopied the original.
 - **Config first, patch last.** A customization goes into `config.json` when a
   key exists for it; the installed `src/config.ts` is the authority on what
   config exposes. A source patch is only for what no key covers.
@@ -376,8 +407,8 @@ These are the mistakes I made (and you should avoid):
    directory, plugin install commands will fail silently.
 9. **Frame composed statusline rows explicitly.** In June 2026 my
    `statusline-wrapper.sh` appended Token Optimizer health (`CtxQ`, `Eff`,
-   optional duration) before the 3B session-state row
-   (`3B claude·<sid> · locks:N`). The Token Optimizer filter had to print a
+   optional duration) before the session-state row from my B3 tooling (still
+   named 3B then, so that row read `3B claude·<sid> · locks:N`). The Token Optimizer filter had to print a
    trailing newline, or the rows concatenated as `Eff:--3B claude...`. Today the
    wrapper prints the claude-hud rows, an optional Ponytail badge row, and the
    session row last, and each row must still end with a newline. I used to guard this with a `claude-hud-pin-guard.sh`
@@ -387,6 +418,12 @@ These are the mistakes I made (and you should avoid):
 10. **Don't pin a plugin version as a defense.** A plugin reconcile can delete
     the pinned cache directory. Mine was deleted twice, and both times the HUD
     degraded without a single error.
+11. **Don't rely on a shell function to set the profile.** Scripts that exec
+    the `claude` binary directly (launchers, terminal multiplexer commands, or
+    cron jobs) skip the zsh `claude` function, leaving `CLAUDE_CONFIG_DIR` unset
+    so the client answers "Not logged in". Export an overridable default in the
+    script instead, as shown in
+    [The Same Trap in Launcher Scripts](#the-same-trap-in-launcher-scripts).
 
 ## Why This Works
 
@@ -416,4 +453,6 @@ current patches only change appearance.
 
 The key insight: Claude Code's subprocess environment may not match your
 expectations. When in doubt, embed values directly in the command string rather
-than relying on environment variable inheritance.
+than relying on environment variable inheritance. The same goes for shell
+functions: a process that execs the binary directly never sees them, so set the
+variable where the process starts.

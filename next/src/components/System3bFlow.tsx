@@ -259,6 +259,8 @@ export default function System3bFlow({
 						nodeTypes={nodeTypes}
 						colorMode={theme}
 						fitView
+						zoomOnScroll={false}
+						preventScrolling={false}
 						nodesDraggable={false}
 						nodesConnectable={false}
 						elementsSelectable={false}

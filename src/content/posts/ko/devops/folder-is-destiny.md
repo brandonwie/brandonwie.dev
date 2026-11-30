@@ -4,7 +4,7 @@ description: '3B는 폴더 위치만으로 검색 가능 여부, 공개 범위, 
 date: 2026-06-15T00:00:00.000Z
 updated: '2026-08-02'
 tags:
-  - 3b
+  - b3
   - devops
   - architecture
 category: devops
