@@ -37,7 +37,7 @@ Cloud Run runs the API. NAS hosts Kafka. The first connection through a
 TCP tunnel works; the second fails because the broker tells the client
 "reconnect to me at `kafka:9092`" — a Docker hostname Cloud Run can't
 resolve. Three obvious workarounds each break a different invariant.
-The fourth — a pair of bridges through Redis — keeps every invariant
+The fourth option uses two bridges through Redis. It keeps every invariant
 intact and replaces what would otherwise need 2× CF Tunnel TCP rules
 plus a dual-listener Kafka config plus sidecar cold-starts.
 
@@ -60,7 +60,7 @@ The naive options each break a different invariant:
 | Skip Kafka entirely on the edge tier; use only Redis pub/sub                 | Audit completeness — the durable hash-chained log loses every edge-originated event       |
 | Move publishing to the worker (Celery hop)                                   | API HTTP latency couples to broker round-trip; weakens "stateless on Cloud Run" guarantee |
 
-## The Pattern: Two Unidirectional Bridges
+## The pattern: Two Unidirectional Bridges
 
 Two small Go services, each running on the NAS-internal network. Together
 they make Kafka the durable backbone while Redis carries cross-cloud
@@ -94,7 +94,7 @@ publishers route through Redis (`EVENT_BUS_BACKEND=redis`, default),
 and the reverse bridge ensures their events still land in the
 hash-chained audit log.
 
-## Why This Works
+## Why This works
 
 | Property                        | Mechanism                                                                                                                        |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -104,7 +104,7 @@ hash-chained audit log.
 | **Independent failure domains** | Each bridge has its own consumer group, error counter, and restart policy; Redis outage doesn't take Kafka down (and vice versa) |
 | **Zero-tunnel cost**            | The two bridges replace what would otherwise need 2× CF Tunnel TCP rules + dual-listener Kafka config + sidecar cold-starts      |
 
-## Key Points
+## Key points
 
 - **Pick a reserved channel prefix** (`sse:` here). Both bridges and
   any producer must agree on it. Drift between encode-side and
@@ -154,7 +154,7 @@ zero-loss audit becomes a hard requirement, switch the reverse bridge
 from PSubscribe to a Redis Stream with consumer-group offsets so
 missed messages can replay.
 
-## JSON Parse Failure as a Real Risk
+## JSON Parse failure as a Real Risk
 
 The forward bridge can be a dumb byte-forwarder (Kafka → Redis) since
 Redis just relays bytes. The reverse bridge MUST parse to extract the
@@ -165,7 +165,7 @@ downstream consumers. Classify
 `errors_total{type="missing-key"}` so the operator can tell which
 contract was violated.
 
-## When to Use
+## When to use
 
 - A durable event bus exists on a private network (NAS, on-prem, VPC).
 - A serverless edge tier (Cloud Run, Lambda, Vercel) needs to
@@ -176,7 +176,7 @@ contract was violated.
 - An ephemeral edge bus (Redis pub/sub, NATS, MQTT) is already
   available and reachable from both sides.
 
-## When NOT to Use
+## When NOT to use
 
 - If the durable bus IS reachable from the edge tier (managed Kafka
   with public endpoint, Confluent Cloud, MSK Public). Direct
@@ -219,7 +219,7 @@ around.
   itself. It's the weaker, adjacent version of the point: once the
   durable tier is its own thing, you get to tune it on its own terms.
 
-## Anti-Patterns
+## Anti-patterns
 
 | Anti-Pattern                                 | Why Wrong                                                                |
 | -------------------------------------------- | ------------------------------------------------------------------------ |
@@ -235,6 +235,5 @@ When the obvious workaround is "make the broker reachable" and every
 variation breaks something — security posture, audit completeness,
 edge-tier statelessness — the answer is usually to stop trying to
 reach the broker and start moving messages through a transport both
-sides can already see. A pair of dumb forwarders is cheaper to build,
-cheaper to operate, and cheaper to debug than one clever bidirectional
-rule.
+sides can already see. Two forwarders that pass messages through are simpler to build, run, and
+debug than one bidirectional rule.

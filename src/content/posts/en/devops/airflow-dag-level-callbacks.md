@@ -21,11 +21,11 @@ source_content_hash: f0bb7669a11d37bd2e35f2e4df8a8cb84f7d9a53a5367c5bbf6fd6c1b12
 expanded: true
 ---
 
-I wired up Slack notifications for an Airflow DAG — failure alerts worked fine, but the success alert never fired. The DAG ran, all tasks succeeded, but no notification. I checked the Slack webhook, verified the callback function, and reviewed task logs. Everything looked correct. The problem turned out to be the DAG-level `on_success_callback` itself — on Airflow 2.11.0 it was silently ignored.
+I wired up Slack notifications for an Airflow DAG. Failure alerts came through. When all tasks succeeded, the DAG sent no success alert. I checked the Slack webhook, verified the callback function, and reviewed task logs. Everything looked correct. The problem turned out to be the DAG-level `on_success_callback` itself — on Airflow 2.11.0 it was silently ignored.
 
 No error. No warning. The callback parameter is accepted without complaint and then completely ignored when all tasks succeed.
 
-## The Silent Failure
+## The Silent failure
 
 Here's the code that looks correct but doesn't work:
 
@@ -40,7 +40,7 @@ with DAG(
 
 This is a trap because `on_failure_callback` at the DAG level **does** work. If you set up both callbacks at the DAG level, failure alerts fire correctly while success alerts silently disappear. The asymmetry makes it especially hard to diagnose — you assume both work the same way, and since failure callbacks prove the mechanism works, you look everywhere except the DAG-level success callback behavior.
 
-## The Fix
+## The fix
 
 Move `on_success_callback` to the **last task** in the pipeline:
 
@@ -54,14 +54,14 @@ last_task = SomeOperator(
 
 Task-level callbacks work reliably for both success and failure. By placing the success callback on the final task, you get a notification when the entire pipeline completes successfully — the last task can only succeed if all upstream tasks succeeded first.
 
-## The Key Rules
+## The key rules
 
 - `on_failure_callback` at DAG level **worked** (for task failures)
 - `on_success_callback` at DAG level **did not** (silently ignored)
 - For success alerts, attach the callback to the final task in the DAG
 - This behavior exists in Airflow 2.11.0 (and likely other 2.x versions)
 
-## Real-World Pattern
+## Real-World pattern
 
 Here's the pattern I settled on for an analytics ETL DAG. Failure handling goes in `default_args` (so every task gets it), and the success callback goes on the last task:
 
@@ -84,11 +84,11 @@ with DAG('analytics_etl', default_args=default_args):
 
 The `default_args` approach means every task gets the failure callback without repeating it. The success callback only needs to be on `etl` (the last task) — if `validate` fails, the pipeline stops before reaching `etl`, so the success callback won't fire.
 
-## What I Verified, and What I Didn't
+## What I Verified, and what I Didn't
 
 I want to be careful here, because I never found an explanation and I did not isolate the cause.
 
-The official callbacks page documents `on_success_callback` as a DAG-level callback — "Invoked when the Dag succeeds" — so on paper it is supported, and a reader who follows my reference link will read the opposite of what I hit. What I observed on Airflow 2.11.0 was that the DAG-level failure callback fired, the DAG-level success callback never did, and moving the success callback onto the last task made it fire on every run.
+The official callbacks page documents `on_success_callback` as a DAG-level callback with the description "Invoked when the Dag succeeds". The documentation describes behavior that I could not reproduce. What I observed on Airflow 2.11.0 was that the DAG-level failure callback fired, the DAG-level success callback never did, and moving the success callback onto the last task made it fire on every run.
 
 The one documented caveat I did find (in the current stable docs, which now track Airflow 3.x) is unrelated to my case but worth knowing: callbacks only run when the DAG or task state changes because a worker executed something, so marking a run successful from the UI or the CLI will not trigger them.
 

@@ -38,11 +38,11 @@ references:
     type: verified
 ---
 
-백엔드 커넥터 서비스에 Slack을 통합해야 했어요. OAuth 2.0 플로우는 이론적으로 간단해 보였어요 -- 리다이렉트하고, 인가하고, 코드를 교환하고, 토큰을 저장하면 되니까요. 실제로는 불투명한 에러 메시지, CSRF 엣지 케이스, redirect URI 불일치를 디버깅하는 데 며칠을 보냈어요. 제가 최종적으로 정리한 패턴과 도중에 만난 함정들을 공유할게요.
+백엔드 커넥터 서비스에 Slack을 통합해야 했어요. OAuth 2.0 플로우는 이론적으로 간단해 보였어요. 리다이렉트하고, 인가하고, 코드를 교환하고, 토큰을 저장하면 되니까요. 실제로는 불투명한 에러 메시지, CSRF 엣지 케이스, redirect URI 불일치를 디버깅하는 데 며칠을 보냈어요. 제가 최종적으로 정리한 패턴과 도중에 만난 함정들을 공유할게요.
 
 ## 왜 중요한가
 
-백엔드가 서드파티 서비스에서 사용자를 대신해 작업해야 할 때 -- Slack 메시지 보내기, Google Calendar 이벤트 읽기, GitHub 저장소 접근 등 -- OAuth 2.0이 필요해요. 잘못 구현하면 토큰 유출, callback에 대한 CSRF 공격, 그리고 디버깅이 어려운 깨진 인증 플로우가 발생해요. Provider의 에러 응답이 의도적으로 모호하기 때문이에요.
+백엔드가 사용자를 대신해 Slack 메시지를 보내거나 Google Calendar 이벤트를 읽거나 GitHub 저장소에 접근하려면 OAuth 2.0이 필요해요. 잘못 구현하면 토큰 유출, callback에 대한 CSRF 공격, 그리고 디버깅이 어려운 깨진 인증 플로우가 발생해요. Provider의 에러 응답이 의도적으로 모호하기 때문이에요.
 
 ## 어려웠던 점들
 
@@ -58,7 +58,7 @@ references:
 
 **Google이 RFC 9207 `iss` 파라미터를 문서 없이 추가.** Google이 RFC 9207(Authorization Server Issuer Identification)에 따라 OAuth callback URI에 `iss=https://accounts.google.com`을 추가하기 시작했는데, 공식 문서도, `.well-known/openid-configuration` discovery document도, 공지도 업데이트하지 않았어요. `iss` claim은 ID token 검증에만 문서화되어 있고, callback URL 자체에 대해서는 문서가 없어요. 단계적 롤아웃으로 보이는데 -- 일부 사용자에게는 포함되고 일부에게는 포함되지 않아서, 개발자 입장에서는 비결정적 버그처럼 보여요.
 
-**`forbidNonWhitelisted` ValidationPipe가 알 수 없는 OAuth callback 파라미터를 거부.** NestJS의 `forbidNonWhitelisted: true`는 closed-world 가정(DTO에 명시적으로 선언되지 않은 모든 것을 거부)을 강제해요. 반면 OAuth 2.0은 forward-compatibility를 전제로 설계되었어요 -- 클라이언트는 인식하지 못하는 응답 파라미터를 무시해야 해요(RFC 6749). 엄격한 DTO 검증과 OAuth를 함께 사용하면, upstream provider가 프로토콜을 변경할 때마다 DTO를 업데이트하는 유지보수 비용을 감수해야 해요. Google callback의 `authuser`, `hd`, `prompt` 필드도 같은 패턴의 문서화되지 않은 추가였어요.
+**`forbidNonWhitelisted` ValidationPipe가 알 수 없는 OAuth callback 파라미터를 거부.** NestJS의 `forbidNonWhitelisted: true`는 closed-world 가정(DTO에 명시적으로 선언되지 않은 모든 것을 거부)을 강제해요. 반면 OAuth 2.0은 forward-compatibility를 전제로 설계되었어요. 클라이언트는 인식하지 못하는 응답 파라미터를 무시해야 해요(RFC 6749). 엄격한 DTO 검증과 OAuth를 함께 사용하면, upstream provider가 프로토콜을 변경할 때마다 DTO를 업데이트하는 유지보수 비용을 감수해야 해요. Google callback의 `authuser`, `hd`, `prompt` 필드도 같은 패턴의 문서화되지 않은 추가였어요.
 
 ## Authorization Code Flow
 
@@ -145,7 +145,7 @@ async def exchange_code_for_token(code: str) -> dict:
     }
 ```
 
-토큰 교환의 `redirect_uri`는 인가 시 전송한 것과 _정확히_ 일치해야 해요 -- 후행 슬래시, 프로토콜, 포트까지 포함해서요.
+토큰 교환의 `redirect_uri`는 인가 시 전송한 것과 _정확히_ 일치해야 해요. 후행 슬래시, 프로토콜, 포트까지 포함해서요.
 
 ## 안전한 토큰 저장
 
@@ -191,14 +191,14 @@ Provider 에러를 적절한 HTTP 응답으로 매핑해서 프론트엔드가 �
 
 ## 베스트 프랙티스 체크리스트
 
-1. **토큰을 로그에 남기지 않기** -- 로그에서 마스킹, 전체 값 출력 금지
-2. **HTTPS 사용** -- OAuth는 redirect URI에 TLS를 요구
-3. **State 검증** -- callback 처리 전에 state 확인
-4. **최소 scope** -- 필요한 것만 요청
-5. **토큰 로테이션** -- provider가 지원하면 refresh flow 구현
-6. **안전한 저장소** -- 데이터베이스가 아닌 Vault 등 사용
-7. **감사 추적** -- OAuth 이벤트(연결, 해제, 에러) 로깅
-8. **Callback DTO를 확장 가능하게 유지** -- Provider는 예고 없이 파라미터를 추가해요(RFC 9207 `iss`, `authuser`, `hd`, `prompt`). 엄격한 DTO 검증(`forbidNonWhitelisted`)을 사용한다면, provider가 프로토콜을 변경할 때마다 DTO를 업데이트하는 유지보수 비용을 감수해야 해요
+1. **토큰을 로그에 남기지 않기**. 로그에서 마스킹, 전체 값 출력 금지
+2. **HTTPS 사용**. OAuth는 redirect URI에 TLS를 요구
+3. **State 검증**. Callback 처리 전에 state 확인
+4. **최소 scope**. 필요한 것만 요청
+5. **토큰 로테이션**. Provider가 지원하면 refresh flow 구현
+6. **안전한 저장소**. 데이터베이스가 아닌 Vault 등 사용
+7. **감사 추적**. OAuth 이벤트(연결, 해제, 에러) 로깅
+8. **Callback DTO를 확장 가능하게 유지**. Provider는 예고 없이 파라미터를 추가해요(RFC 9207 `iss`, `authuser`, `hd`, `prompt`). 엄격한 DTO 검증(`forbidNonWhitelisted`)을 사용한다면, provider가 프로토콜을 변경할 때마다 DTO를 업데이트하는 유지보수 비용을 감수해야 해요
 
 ---
 
@@ -224,7 +224,7 @@ RFC에 따르면, 서버는 `.well-known/openid-configuration`을 통해 지원 
 }
 ```
 
-2026-02-23 기준, Google은 일부 사용자에게 `iss` 파라미터를 보내면서도 discovery document에 이 필드를 포함하지 않고 있어요 -- 단계적 롤아웃으로 보여요.
+2026-02-23 기준, Google은 일부 사용자에게 `iss` 파라미터를 보내면서도 discovery document에 이 필드를 포함하지 않고 있어요. 단계적 롤아웃으로 보여요.
 
 ### Closed-World vs Open-World 검증
 
@@ -256,7 +256,7 @@ if (dto.iss && dto.iss !== "https://accounts.google.com") {
 }
 ```
 
-이것은 mix-up 공격에 대한 심층 방어를 추가하지만, `iss`를 검증에서 통과시키는 최소 수정과는 별도의 변경으로 배포하는 게 좋아요 -- 하나는 validation passthrough이고, 다른 하나는 새로운 동작 로직이니까요.
+이것은 mix-up 공격에 대한 심층 방어를 추가하지만, `iss`를 검증에서 통과시키는 최소 수정과는 별도의 변경으로 배포하는 게 좋아요. 하나는 validation passthrough이고, 다른 하나는 새로운 동작 로직이니까요.
 
 ## 이 방식이 동작하는 이유
 
@@ -266,4 +266,4 @@ if (dto.iss && dto.iss !== "https://accounts.google.com") {
 
 서드파티 API(Slack, Google, GitHub)와 통합하는 서버사이드 애플리케이션에서 위임된 사용자 인가가 필요할 때, 각 고객이 자체 계정을 연결하는 멀티테넌트 SaaS, 사용자를 대신해 동작하는 백엔드 커넥터 서비스에 이 패턴들을 사용하세요.
 
-내부 서비스 간 통신에는 OAuth 2.0을 사용하지 **마세요** (API 키나 mTLS를 대신 사용). 클라이언트와 서버를 모두 제어하는 단순한 API 키 시나리오에도 해당하지 않아요. 백엔드가 없는 클라이언트 전용 앱에도 적합하지 않아요 (대신 PKCE를 사용한 Authorization Code를 사용하세요). Webhook에도 해당하지 않아요 -- OAuth 토큰 대신 webhook 서명을 검증하세요.
+내부 서비스 간 통신에는 OAuth 2.0을 사용하지 **마세요** (API 키나 mTLS를 대신 사용). 클라이언트와 서버를 모두 제어하는 단순한 API 키 시나리오에도 해당하지 않아요. 백엔드가 없는 클라이언트 전용 앱에도 적합하지 않아요 (대신 PKCE를 사용한 Authorization Code를 사용하세요). Webhook에도 해당하지 않아요. OAuth 토큰 대신 webhook 서명을 검증하세요.

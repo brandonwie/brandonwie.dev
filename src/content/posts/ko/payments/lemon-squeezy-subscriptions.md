@@ -29,7 +29,7 @@ references:
     type: official
 ---
 
-Lemon Squeezy에서 구독 취소는 API 호출 한 번이에요. 취소를 되돌리는 것도 호출
+Lemon Squeezy에서 API를 한 번 호출하면 구독을 취소할 수 있어요. 취소를 되돌리는 것도 호출
 한 번인데, 어느 순간부터 조용히 불가능해져요.
 
 SaaS 제품에 구독 결제를 붙이면서 가장 확실히 해두고 싶었던 경계가 `cancelled`와

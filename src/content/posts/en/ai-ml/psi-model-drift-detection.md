@@ -25,11 +25,11 @@ references:
 source_content_hash: c4c8b08ea7c8d4f541141981d1f6e5ca8b6b90f8e7a723b0292a40031fe2c940
 ---
 
-After deploying a classification model, how do you know when the incoming data has shifted away from what the model was trained on? If you wait for accuracy to drop, the damage is already done. You need a leading indicator — something that detects distribution drift before it affects predictions.
+After deploying a classification model, how do you know when the incoming data has shifted away from what the model was trained on? A drop in accuracy comes after predictions are affected. Track changes in the input distribution to detect drift sooner.
 
 ## Why PSI
 
-Population Stability Index (PSI) is a statistical metric originally developed for credit scoring at financial institutions like Capital One and Goldman Sachs. It compares two probability distributions — the training distribution and the production distribution — and produces a single number that tells you how much they have diverged.
+Population Stability Index (PSI) is a statistical metric originally developed for credit scoring at financial institutions like Capital One and Goldman Sachs. PSI reports how far the production input distribution has shifted from the training distribution.
 
 The formula is straightforward:
 
@@ -59,32 +59,32 @@ def compute_psi(expected: dict, actual: dict, epsilon: float = 1e-4) -> float:
     return psi
 ```
 
-The epsilon (1e-4) added to both distributions prevents `log(0)` when a category has zero occurrences in either distribution. This is critical — a new intent category appearing in production that did not exist in training would otherwise crash the calculation.
+The epsilon (1e-4) added to both distributions prevents `log(0)` when a category has zero occurrences in either distribution. Without epsilon, a category appearing for the first time in production would make the calculation fail.
 
-### Running It in Production
+### Running it in production
 
 Run PSI as a weekly Celery beat task. Query Prometheus for 7-day classification counts using the `guardrails_classification_requests_total` metric by intent, then compare against the training distribution metadata stored at train time.
 
-The beauty of PSI is that it needs only counters — no model inference required. You are comparing distributions of labels, not re-running predictions. This makes it lightweight enough to run on any infrastructure.
+PSI compares label distributions using only counters. The model does not need to run again. This makes it lightweight enough to run on any infrastructure.
 
-## What PSI Can and Cannot Detect
+## What PSI can and cannot detect
 
-PSI detects **data drift** — when the distribution of incoming data shifts. If your training set had 40% SUMMARIZE queries and production suddenly shows 70% SUMMARIZE, PSI will flag it.
+PSI detects **data drift**, a shift in the distribution of incoming data. If your training set had 40% SUMMARIZE queries and production suddenly shows 70% SUMMARIZE, PSI will flag it.
 
-PSI does **not** detect **concept drift** — when the correct labels for the same input distribution change. If users start using "summarize" to mean something different than what the training data captured, PSI will show stable distributions while accuracy degrades. For concept drift, you need direct accuracy monitoring against a continuously updated golden set.
+**Concept drift** means the correct labels change for the same input distribution. PSI tracks the inputs alone. If users start using "summarize" to mean something different than what the training data captured, PSI will show stable distributions while accuracy degrades. For concept drift, you need direct accuracy monitoring against a continuously updated golden set.
 
-## When to Use PSI
+## When to use PSI
 
 - Any deployed classifier where input distribution may shift over time
 - Lightweight monitoring complement to A/B testing
 - When you cannot run shadow inference (PSI needs only counters, not predictions)
 
-## When Not To
+## When not to
 
 - Regression models — use the Kolmogorov-Smirnov test or Wasserstein distance instead
 - Real-time detection — PSI works on aggregated time windows (7-day, 30-day), not per-request
 - When concept drift is the primary concern — PSI cannot help there
 
-## Key Takeaway
+## Key takeaway
 
-PSI gives you a single number that answers "has my model's input distribution changed?" It is cheap to compute, easy to understand, and catches data drift before accuracy drops. Add epsilon to avoid log(0), run it weekly on Prometheus counters, and set alerts at PSI > 0.2.
+PSI gives you a single number that answers "has my model's input distribution changed?" You can compute PSI from counters and use it to detect a shift before accuracy drops. Add epsilon to avoid log(0), run it weekly on Prometheus counters, and set alerts at PSI > 0.2.

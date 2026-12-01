@@ -36,7 +36,7 @@ That is the allowlist approach to AWS WAF: instead of trying to enumerate every 
 
 ---
 
-## Architecture Overview
+## Architecture overview
 
 A practical split is two regional web ACLs: a full-protection one for production, and a lighter shared one that dev and local environments point at. Rough figures from one such setup:
 
@@ -51,15 +51,15 @@ The cost difference comes from rule count. The production ACL in the table runs 
 
 ---
 
-## Production WAF Rules
+## Production WAF rules
 
 The rules are organized by priority. Lower numbers are evaluated first, meaning allowlist rules run before managed security rules. This ordering matters: a request must first match a known path, then pass through AWS managed rule sets.
 
-### Allowlist Rules (Priority 1-3)
+### Allowlist rules (Priority 1-3)
 
 These enumerate every legitimate endpoint the API serves. Anything not on the list falls through to the default `BLOCK` action.
 
-The routes below are made up -- a real allowlist is a map of a real product's surface, and printing one in a post about hiding your route structure would be a bit self-defeating. What carries over is the grouping:
+These paths are examples so the list does not disclose the real routes. Use the same grouping for paths your product exposes:
 
 **Authentication:**
 
@@ -84,7 +84,7 @@ Each allowlist rule matches on the URI path -- a byte-match statement per path, 
 
 One caveat worth stating precisely, because the internet repeats the old number. AWS WAF Classic capped rules at [10 conditions each](https://docs.aws.amazon.com/waf/latest/developerguide/classic-limits.html). Current AWS WAF (wafv2) has no such quota -- as of this writing the [quota page](https://docs.aws.amazon.com/waf/latest/developerguide/limits.html) constrains a web ACL by capacity units instead (5,000 WCU max, and anything over 1,500 WCU costs extra), with a separate cap of 10 unique patterns per regex pattern set and 200 characters per string-match statement. If you are on wafv2, budget WCUs and regex-set entries, not conditions.
 
-### AWS Managed Rules (Priority 10-11)
+### AWS Managed rules (Priority 10-11)
 
 After a request passes the allowlist check, it goes through two AWS-managed rule sets:
 
@@ -180,7 +180,7 @@ The second command tears everything down. Use it only if you are decommissioning
 | Logging          | CloudWatch | None    |
 | `/api` (Swagger) | Blocked    | Allowed |
 
-The most notable difference: dev allows the `/api` Swagger documentation path so developers can browse the API docs while building against them. Production blocks it, because public-facing API documentation hands an attacker your endpoint structure for free -- which is exactly what the allowlist exists to hide. Blocking `/api` in production means the docs are reachable only from the dev environment. That is the trade-off you accept for not advertising the route structure publicly, and it is only tolerable if the dev environment actually stays in sync.
+The most notable difference: dev allows the `/api` Swagger documentation path so developers can browse the API docs while building against them. Production blocks it, because public-facing API documentation hands an attacker your endpoint structure for free, which is exactly what the allowlist exists to hide. Blocking `/api` in production means the docs are reachable only from the dev environment. That is the trade-off you accept for not advertising the route structure publicly, and it is only tolerable if the dev environment actually stays in sync.
 
 ---
 
@@ -188,4 +188,4 @@ The most notable difference: dev allows the `/api` Swagger documentation path so
 
 The allowlist approach inverts the typical WAF mental model. Instead of asking "what should I block?" you ask "what should I allow?" This is more work upfront -- you need to enumerate every legitimate path -- but it provides stronger default security. Unknown paths are blocked without you having to predict every possible attack vector.
 
-The ongoing cost is discipline: every new API route needs a corresponding WAF rule update. Build that into your deployment checklist, and the allowlist approach becomes a reliable layer of defense that costs less than $25 a month for production-grade protection.
+Every new API route needs a WAF rule update. Add that step to your deployment checklist, and the allowlist approach becomes a reliable layer of defense that costs less than $25 a month for production-grade protection.

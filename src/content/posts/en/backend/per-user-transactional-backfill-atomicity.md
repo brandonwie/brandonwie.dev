@@ -31,9 +31,7 @@ A backfill that updates several rows for one user needs a clear failure
 boundary. One transaction for the entire dataset holds locks too long, while
 independent row updates can leave a single user half migrated.
 
-The middle ground is one transaction per owning user. That sounds mechanical
-until one row fails validation: should the backfill keep the valid siblings, or
-roll the user's entire batch back?
+Use one transaction per user. If a row fails validation, should the backfill keep the user's other rows or roll back that user's entire batch?
 
 ## Choosing between skip-invalid and prevalidate-then-abort
 

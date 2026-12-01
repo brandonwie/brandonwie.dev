@@ -89,7 +89,7 @@ existing target is not owned by stow: .config/{pkg}
 
 ### 함정 2: Tree folding이 leaf-only 점검에서 오탐을 만들어요
 
-이게 한 세션 내내 패키지가 손상됐다고 확신하게 만든 함정이에요. Stow는 기본적으로 **tree folding**을 사용해요: 전체 서브트리가 하나의 패키지에 속해 있으면, 파일별 symlink 대신 가능한 가장 높은 디렉토리 레벨에 단일 symlink를 만들어요. [stow(8) man page](https://manpages.debian.org/bookworm/stow/stow.8.en.html)에도 그대로 적혀 있어요 (이 페이지는 GNU Stow 2.3.1 기준이고, 2.4.1 페이지에도 같은 내용이 있어요) — "if Stow can create a single symlink that points to an entire subtree within the package tree, it will choose to do that rather than create a directory in the target tree and populate it with symlinks." 그래서 이런 모양 대신:
+이게 한 세션 내내 패키지가 손상됐다고 확신하게 만든 함정이에요. Stow는 기본적으로 **tree folding**을 사용해요. 전체 서브트리가 하나의 패키지에 속해 있으면 파일별 symlink 대신 가능한 가장 높은 디렉토리 레벨에 단일 symlink를 만들어요. [stow(8) man page](https://manpages.debian.org/bookworm/stow/stow.8.en.html)에도 그대로 적혀 있어요 (이 페이지는 GNU Stow 2.3.1 기준이고, 2.4.1 페이지에도 같은 내용이 있어요) — "if Stow can create a single symlink that points to an entire subtree within the package tree, it will choose to do that rather than create a directory in the target tree and populate it with symlinks." 그래서 이런 모양 대신:
 
 ```text
 ~/.config/gh/config.yml → ~/dotfiles/gh/.config/gh/config.yml
@@ -160,11 +160,11 @@ check_file() {
 
 ### 함정 3: 레거시 경로 드리프트가 호환 shim 뒤에 숨어 있어요
 
-dotfiles 저장소를 `~/dev/personal/dotfiles`에서 `~/dev/personal/3b/dotfiles`로 옮긴 후에도, 모든 stow symlink가 여전히 정상으로 나왔어요. 그러면 안 됐는데 — 옛날 위치를 가리키고 있었거든요. 무슨 일이 일어났냐면, 옛 경로의 호환 symlink (`~/dev/personal/dotfiles → ~/dev/personal/3b/dotfiles`)가 stow symlink를 두 단계 간접 참조로 해석되게 만들어서 모든 게 멀쩡해 보였던 거예요.
+dotfiles 저장소를 `~/dev/personal/dotfiles`에서 `~/dev/personal/3b/dotfiles`로 옮긴 후에도, 모든 stow symlink가 여전히 정상으로 나왔어요. 링크 대상은 여전히 이전 위치였어요. 무슨 일이 일어났냐면, 옛 경로의 호환 symlink (`~/dev/personal/dotfiles → ~/dev/personal/3b/dotfiles`)가 stow symlink를 두 단계 간접 참조로 해석되게 만들어서 모든 게 멀쩡해 보였던 거예요.
 
 함정은 이 "정상" 상태가 호환 shim에 숨겨진 의존성을 갖는다는 거예요. shim이 제거되면, stow가 소유한 모든 설정이 동시에 조용히 깨져요. 해결책은 저장소 마이그레이션 중에 **canonical path로 다시 stow**하는 거예요. 그러면 symlink가 호환 hop 없이 새 위치를 직접 가리키게 돼요.
 
-참고로 symlink에 `rm`을 쓰는 게 여기서 도움이 돼요 — link만 제거하고 대상은 안 건드려요. 그래서 새 canonical path에서 다시 stow하기 전에 레거시 symlink를 안전하게 해체할 수 있어요. 파일은 잃지 않고요.
+참고로 symlink에 `rm`을 쓰는 게 여기서 도움이 돼요. link만 제거하고 대상은 안 건드려요. 그래서 새 canonical path에서 다시 stow하기 전에 레거시 symlink를 안전하게 해체할 수 있어요. 파일은 잃지 않고요.
 
 ## 깨진 symlink 복구하기
 
@@ -179,13 +179,13 @@ stow --adopt -R -t "$HOME" -d "$STOW_DIR" "$package"
 1. **Adopt:** 시스템 파일을 저장소로 옮겨요 (저장소 버전을 덮어씌움)
 2. **Restow(`-R`):** 시스템에서 저장소로의 symlink를 다시 생성해요
 
-복구 후에는 항상 dotfiles 저장소에서 `git diff`를 확인하세요. adopt된 파일이 저장소 버전과 다를 수 있어요 — 앱이 업데이트하면서 새 설정을 추가하거나 값을 바꿨을 수 있거든요. 새 버전을 커밋하거나 (앱의 변경을 받아들임) `git checkout`으로 저장소 버전을 복원하면 돼요 (어느 쪽이든 symlink는 유지돼요).
+복구 후에는 항상 dotfiles 저장소에서 `git diff`를 확인하세요. adopt된 파일이 저장소 버전과 다를 수 있어요. 앱이 업데이트하면서 새 설정을 추가하거나 값을 바꿨을 수 있거든요. 새 버전을 커밋하거나 (앱의 변경을 받아들임) `git checkout`으로 저장소 버전을 복원하면 돼요 (어느 쪽이든 symlink는 유지돼요).
 
 `--adopt`는 파일 충돌만 처리한다는 걸 기억하세요. 디렉토리 충돌이라면 (함정 1), 기존 디렉토리를 먼저 제거하고 plain `stow`를 실행해야 해요.
 
 ## `.stow-local-ignore` 처리
 
-Stow 패키지에는 설정이 아닌 파일(문서, 스크립트, README)이 포함될 수 있어요. `.stow-local-ignore` 파일에는 한 줄에 하나씩 Perl 정규식을 적고, 패키지 안에서 거기 매치되는 파일이나 디렉토리는 링킹할 때 건너뛰어요. 이 규칙은 manual source에 적혀 있어요 — [v2.4.1 태그의 `doc/stow.texi`](https://github.com/aspiers/stow/blob/v2.4.1/doc/stow.texi#L590)인데, 렌더링된 문서가 아니라 Texinfo 마크업이에요. symlink 상태를 점검할 때 이 패턴들도 똑같이 제외해야 해요 — 안 그러면 doctor 스크립트가 의도적으로 제외된 파일을 "누락"으로 보고해요.
+Stow 패키지에는 설정이 아닌 파일(문서, 스크립트, README)이 포함될 수 있어요. `.stow-local-ignore` 파일에는 한 줄에 하나씩 Perl 정규식을 적고, 패키지 안에서 거기 매치되는 파일이나 디렉토리는 링킹할 때 건너뛰어요. 이 규칙은 manual source에 적혀 있어요 — [v2.4.1 태그의 `doc/stow.texi`](https://github.com/aspiers/stow/blob/v2.4.1/doc/stow.texi#L590)인데, 렌더링된 문서가 아니라 Texinfo 마크업이에요. symlink 상태를 점검할 때 이 패턴들도 똑같이 제외해야 해요. 안 그러면 doctor 스크립트가 의도적으로 제외된 파일을 "누락"으로 보고해요.
 
 ## 언제 점검을 실행할까
 

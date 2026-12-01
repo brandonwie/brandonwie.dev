@@ -119,7 +119,7 @@ async fn merge(mut rx_a: mpsc::Receiver<A>, mut rx_b: mpsc::Receiver<B>) {
 - 최신 값만 중요할 때 — 전부 버퍼링하지 않고 값 하나만 유지하는 `tokio::sync::watch`를 쓰세요.
 - 프로세스 경계를 넘을 때 — 이건 프로세스 내(in-process) 프리미티브예요. NATS나 Redis 같은 진짜 메시지 버스를 쓰세요.
 
-한 문장 요약: 값 하나가 되돌아오면 `oneshot`, 스트림이 흐르면 bounded `mpsc`를 쓰고 backpressure가 일하게 두세요.
+응답 하나를 받을 때는 `oneshot`을 쓰세요. 스트림에는 버퍼가 가득 차면 송신자가 기다리는 bounded `mpsc`를 쓰세요.
 
 ## 참고 자료
 

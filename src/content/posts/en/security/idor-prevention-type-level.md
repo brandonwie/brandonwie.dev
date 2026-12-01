@@ -23,7 +23,7 @@ I shipped an IDOR vulnerability to production because of a question mark. Not a 
 
 This is the story of how I fixed it by making the compiler do the security review.
 
-## What IDOR Looks Like in Code
+## What IDOR looks like in code
 
 Insecure Direct Object Reference (IDOR) happens when an API lets users access resources belonging to other users by manipulating IDs. OWASP ranks it as the number one API security risk (they call it "Broken Object Level Authorization"). The classic example is changing `/api/orders/123` to `/api/orders/456` and seeing someone else's order.
 
@@ -39,7 +39,7 @@ async findByIds(ids: number[], includeDeleted = false, userId?: number) {
 
 The conditional WHERE clause looked intentional -- as if some callers were supposed to query without `userId` for admin operations. But no caller should have ever skipped the filter. An internal service calling `findByIds([1,2,3])` without `userId` would return records belonging to ANY user. That is a data leak.
 
-## Why Optional Parameters Hide Vulnerabilities
+## Why optional parameters hide vulnerabilities
 
 The dangerous thing about this bug is how invisible it is. TypeScript treats optional parameters as valid when omitted. There is no warning, no lint error, no test failure. The code compiles cleanly, and every call site that forgets `userId` silently queries across all users.
 
@@ -47,7 +47,7 @@ I discovered the bug during manual API testing when a request returned another u
 
 Making it worse, the conditional WHERE clause sometimes prevented the query planner from using the `(id, userId)` composite index. So on top of the security issue, some queries were slow. The performance problem masked the real issue because the investigation focused on query optimization rather than access control.
 
-## The Options I Considered
+## The options I considered
 
 Once I understood the problem, I evaluated four approaches:
 
@@ -83,19 +83,19 @@ This change did three things at once. First, every call site that omitted `userI
 | ------------------- | ---------------------------- | -------------------------------- |
 | Compile-time safety | No -- compiles without userId | Yes -- TS error if missing        |
 | WHERE clause logic  | Conditional (`if userId`)    | Direct, no branching             |
-| Index utilization   | May miss composite index     | Always hits `(id, userId)` index |
+| Index use           | May miss composite index     | Always hits `(id, userId)` index |
 | Code review burden  | Must verify every call site  | Compiler does it for you         |
 | New developer risk  | May not know to pass userId  | Forced by signature              |
 
 The one-time cost was fixing those twelve call sites. Every one of them needed `userId` anyway -- they were getting it from the auth context and passing it through. The refactoring took an afternoon. The permanent guarantee it provides is worth infinitely more.
 
-## The Refactoring Fear
+## The refactoring fear
 
 I want to address the hesitation I felt when I first saw the build break in a dozen places. My gut reaction was "the fix is causing more problems than the bug." That reaction is wrong, and recognizing it matters.
 
 Those twelve compile errors were not problems caused by the fix. They were twelve existing vulnerabilities that the fix made visible. Every broken call site was a place where user data could leak. The compiler was showing me the blast radius of the original bug.
 
-## When to Apply This Pattern
+## When to apply this pattern
 
 Use type-level enforcement for any repository method that filters by a user-owned resource -- `userId`, `orgId`, `tenantId` -- where skipping the filter would expose other users' data. This covers multi-tenant systems with row-level access control and any API endpoint that accepts resource IDs from client input.
 

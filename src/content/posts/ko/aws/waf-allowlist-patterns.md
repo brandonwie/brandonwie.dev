@@ -43,8 +43,8 @@ references:
 
 | 접근 방식 | 기본 동작 | 보안      | 유지보수            |
 | --------- | --------- | --------- | ------------------- |
-| Allowlist | 차단      | ✅ 강함   | 새 라우트 추가 필요 |
-| Blocklist | 허용      | ❌ 약함   | 새 공격 차단 필요   |
+| Allowlist | 차단      | 강함   | 새 라우트 추가 필요 |
+| Blocklist | 허용      | 약함   | 새 공격 차단 필요   |
 
 blocklist를 쓰면 계속 수비만 하게 돼요. 새로운 공격 벡터가 나올 때마다 규칙을 하나씩 추가해야 하고, 하나라도 놓치면 그 요청이 애플리케이션까지 닿아요. 항상 한 발 늦는 셈이에요.
 
@@ -350,7 +350,7 @@ statement { byte_match_statement { search_string = "/v2/reports" ... } }
 
 ### 반대 케이스: 이미 커버되는 하위 경로
 
-버전 경로 함정에는 Terraform을 건드리기 전에 확인할 가치가 있는 반대 케이스가 있어요. `STARTS_WITH` 항목은 그 아래 namespace 전체를 커버해요. `/invoices`가 이미 allowlist에 있다면 새 `/invoices/archive` 라우트는 이미 허용된 상태고, 전용 항목을 추가하는 건 중복이에요 — 동작은 그대로인데 WCU(web ACL capacity unit)만 더 쓰는 거죠.
+버전 경로 함정에는 Terraform을 건드리기 전에 확인할 가치가 있는 반대 케이스가 있어요. `STARTS_WITH` 항목은 그 아래 namespace 전체를 커버해요. `/invoices`가 이미 allowlist에 있다면 새 `/invoices/archive` 라우트는 이미 허용된 상태고, 전용 항목을 추가해도 동작은 그대로예요. WCU(web ACL capacity unit)만 더 사용해요.
 
 그러니까 확인은 양방향으로 해야 해요. 버전·루트 접두사는 자체 항목이 필요하고, 이미 허용된 접두사 아래 하위 경로는 필요 없어요. 반사적으로 라우트를 열기 전에 WAF `.tf`를 읽고 기존 namespace 항목이 커버하는지 보세요. `terraform plan`이 no-op으로 나오면 이미 허용되고 있다는 뜻이에요.
 
@@ -370,7 +370,7 @@ grep -E "^[[:space:]]*\+ +search_string" plan.txt | sed -E 's/.*= "//;s/".*//' |
 
 ## 핵심 교훈
 
-WAF allowlist 설정을 위한 아홉 가지 원칙이에요.
+WAF 허용 목록을 설정할 때 아래 항목을 확인하세요.
 
 1. **기본은 차단으로.** 알 수 없는 라우트는 애플리케이션에 절대 닿으면 안 돼요. allowlist 방식이 이걸 자동으로 처리해요.
 2. **API 라우트에는 STARTS_WITH.** 대부분의 라우트에는 쿼리 파라미터나 하위 경로가 붙어요. 일반적인 API 경로에 정확 매칭은 너무 빡빡해요.

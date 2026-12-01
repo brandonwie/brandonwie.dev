@@ -126,7 +126,7 @@ want.
 
 ## Key points
 
-- Symlink resolution in POSIX walks the whole path, not just the leaf.
+- POSIX resolves symlinks in every component of the path.
 - `test -L`, `[ -L X ]`, `ls -la X` all describe the leaf's own type after
   parent resolution — not the chain's symlink status.
 - `realpath` (BSD + GNU + macOS coreutils) is the portable answer. Compare the
@@ -137,9 +137,9 @@ want.
 
 ## Takeaway
 
-If your audit script's recovery path is destructive, the detection check has to
-be the right question, not just a true/false answer. `test -L` answers "is this
-exact name a symlink?" — which is rarely what an audit actually wants. The
+If your audit script can modify files during recovery, check the path property
+that determines whether the recovery command is safe. `test -L` answers "is this
+exact name a symlink?", which is rarely what an audit actually wants. The
 audit wants "does this path resolve to the place I expect?" That question only
 has one tool: resolve the chain, then compare strings.
 

@@ -32,7 +32,7 @@ What we needed was a single, centralized auth gate that protects multiple servic
 
 ---
 
-## Difficulties Encountered
+## Difficulties encountered
 
 - **Cross-namespace middleware references are undocumented**: Traefik's
   ForwardAuth middleware must be in the same namespace as the IngressRoute, or
@@ -54,12 +54,11 @@ What we needed was a single, centralized auth gate that protects multiple servic
   were actually a version compatibility issue.
 - **ForwardAuth subrequests are invisible**: When ForwardAuth denies a request,
   Traefik logs show only the final 302 redirect. The internal subrequest to
-  OAuth2-Proxy and its response are not logged by default, making it very hard
-  to diagnose why auth is failing.
+  OAuth2-Proxy and its response are absent from the default logs. That obscures the cause of authentication failures.
 
 ---
 
-## When to Use
+## When to use
 
 - Kubernetes clusters with multiple web services (dashboards, APIs, admin
   panels) that all need the same authentication gate
@@ -70,7 +69,7 @@ What we needed was a single, centralized auth gate that protects multiple servic
 
 ---
 
-## When NOT to Use
+## When not to use
 
 - **Single-service deployments**: If you only have one service, embedding auth
   directly (e.g., Passport.js, Spring Security) is simpler than deploying
@@ -90,7 +89,7 @@ Let's break this down piece by piece, starting with an analogy that makes the wh
 
 ---
 
-## Table of Contents
+## Table of contents
 
 1. [The Big Picture: A Building Analogy](#the-big-picture-a-building-analogy)
 2. [What is Traefik?](#what-is-traefik)
@@ -122,7 +121,7 @@ Right now, anyone can walk into any room. We want to add security so only
 
 ## What is Traefik?
 
-### The Simple Answer
+### The simple answer
 
 **Traefik is a doorman/bouncer** that stands at the entrance of your building.
 
@@ -147,7 +146,7 @@ THE INTERNET (Everyone outside)
 └───────┘ └───────┘ └──────────┘
 ```
 
-### What Traefik Does
+### What Traefik does
 
 | Job                | What It Means                                  |
 | ------------------ | ---------------------------------------------- |
@@ -155,7 +154,7 @@ THE INTERNET (Everyone outside)
 | **Security**       | "I'll add security features to protect you"    |
 | **Load Balancing** | "Room is full? Let me send you to another one" |
 
-### In Project Crucio
+### In project Crucio
 
 When someone visits `https://crucio.brandonwie.dev/grafana`, Traefik:
 
@@ -163,20 +162,20 @@ When someone visits `https://crucio.brandonwie.dev/grafana`, Traefik:
 2. Looks at the URL path (`/grafana`)
 3. Says "Ah, you want Grafana!" and sends you there
 
-### Technical Details
+### Technical details
 
 - **Type**: Ingress Controller (Kubernetes component that handles incoming
   traffic)
 - **Location in Project**: `infra/k3s/system/traefik/`
 - **Key Files**:
   - `ingressroute-*.yaml` - Define which URLs go to which services
-  - `middleware-*.yaml` - Add features like rate limiting, security headers
+  - `middleware-*.yaml` - Add rate limiting or security headers
 
 ---
 
 ## What is Keycloak?
 
-### The Simple Answer
+### The simple answer
 
 **Keycloak is a membership office** that issues ID cards and checks if they're
 valid.
@@ -205,7 +204,7 @@ valid.
 | **Issues Tokens**   | When you log in, it gives you a "membership card" (JWT token) |
 | **Verifies Tokens** | Other services can ask "Is this card real?"                   |
 
-### In Project Crucio
+### In project Crucio
 
 - **URL**: `https://crucio.brandonwie.dev/auth/`
 - **Location in Project**: `infra/k3s/security/keycloak/`
@@ -249,7 +248,7 @@ User → "I want to see Grafana"
 
 ## What is ForwardAuth?
 
-### The Simple Answer
+### The simple answer
 
 **ForwardAuth is teaching the doorman to check membership cards.**
 
@@ -337,7 +336,7 @@ member?" but it doesn't know **how** to verify membership cards.
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
-### Technical Details
+### Technical details
 
 - **Image**: `quay.io/oauth2-proxy/oauth2-proxy:v7.x`
 - **Port**: 4180 (internal only)
@@ -786,7 +785,7 @@ X-Auth-Request-User header set by OAuth2-Proxy.
 
 ---
 
-## Practical Takeaways
+## Practical takeaways
 
 The Traefik + Keycloak + OAuth2-Proxy stack gives you centralized authentication for any number of Kubernetes services — without touching a single line of application code. Here's what to keep in mind:
 
@@ -798,4 +797,4 @@ The Traefik + Keycloak + OAuth2-Proxy stack gives you centralized authentication
 
 4. **Keycloak is powerful but heavy.** If you only need simple username/password auth for a few services, consider lighter alternatives like Authelia or Authentik. Keycloak shines when you need SSO across many services, realm isolation, or enterprise OIDC compliance.
 
-The building analogy in this post maps directly to the architecture: Traefik is the doorman (routing), OAuth2-Proxy is the security guard (auth verification), and Keycloak is the membership office (identity management). Each has a clear, single responsibility.
+Traefik routes requests, OAuth2-Proxy verifies authentication, and Keycloak manages identities.

@@ -115,8 +115,7 @@ pretending the summarized layer is more authoritative than the raw session log.
 If a weekly summary was wrong, the dailies still exist. If a monthly summary has
 absorbed the week, the weekly file has done its job.
 
-The rollup strategy is not just cleanup. It is a retention policy that encodes
-which artifacts are source material and which are rebuildable products.
+The rollup retention policy distinguishes source material from artifacts you can rebuild.
 
 ## Why this matters for agents
 

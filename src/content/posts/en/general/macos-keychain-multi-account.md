@@ -37,11 +37,11 @@ The root cause turned out to be a behavior of macOS Keychain that is not well-do
 
 Each entry in the macOS Keychain has several attributes. The two that matter here are the **service name** (`svce`) and the **account** (`acct`). An application stores credentials under a service name and retrieves them later using that same name.
 
-The problem: nothing prevents multiple entries from sharing a service name. If Application A creates an entry with service "MyApp" and account "user1@gmail.com", and Application B (or the same application after a reinstall) creates another entry with service "MyApp" and account "user2@gmail.com", the Keychain now has two entries for "MyApp".
+Multiple entries can share a service name. If Application A creates an entry with service "MyApp" and account "user1@gmail.com", and Application B (or the same application after a reinstall) creates another entry with service "MyApp" and account "user2@gmail.com", the Keychain now has two entries for "MyApp".
 
 When you query the Keychain with `security find-generic-password -s "MyApp"`, it returns the first match. Not the most recent. Not the one with the right account. The first one it finds. And it does so with a successful return code, giving you no indication that multiple entries exist.
 
-## The Debugging Experience
+## The debugging Experience
 
 Four aspects of this behavior made it particularly frustrating to track down.
 
@@ -81,7 +81,7 @@ while security delete-generic-password -s "ServiceName" \
 
 This loop runs `delete-generic-password` repeatedly. Each call removes one entry. When no more entries exist for that service name, the command fails with a non-zero exit code, and the `while` loop ends. After cleaning up, let the application recreate its entry naturally -- do not manually add entries back.
 
-## The Suffixed Service Name Pattern
+## The Suffixed Service Name pattern
 
 Some applications are aware of this problem and work around it by using suffixed service names:
 
@@ -93,9 +93,9 @@ ServiceName-0e3ff1b1     ← installation B
 
 The suffix is typically a hash of the configuration or installation path. Claude Code, for example, creates a unique suffixed entry for each installation. This lets multiple instances coexist without collisions in the Keychain.
 
-The catch: tools that read from the *base* entry (without the suffix) will get the wrong credentials. If you wrote a script that queries `security find-generic-password -s "ServiceName"` but the application stores its token under `ServiceName-7195fd18`, your script reads stale or wrong data. The fix is to query for the specific suffixed entry, or to use the application's own credential-reading mechanism instead of calling the `security` command directly.
+Tools that read only the unsuffixed entry get the wrong credentials. If you wrote a script that queries `security find-generic-password -s "ServiceName"` but the application stores its token under `ServiceName-7195fd18`, your script reads stale or wrong data. The fix is to query for the specific suffixed entry, or to use the application's own credential-reading mechanism instead of calling the `security` command directly.
 
-## When This Matters
+## When This matters
 
 This Keychain behavior surfaces in specific situations:
 
@@ -108,6 +108,6 @@ It does not apply to Linux or Windows (Keychain is macOS-specific), to applicati
 
 ## Takeaway
 
-The macOS Keychain silently allows duplicate entries for the same service name and returns the first match with no warning. If an application creates entries with different account attributes -- through reinstallation, multiple profiles, or configuration changes -- queries by service name alone become unpredictable.
+The macOS Keychain silently allows duplicate entries for the same service name and returns the first match with no warning. If an application creates entries with different account attributes after reinstalling, using multiple profiles, or changing configuration, queries by service name alone become unpredictable.
 
-The diagnostic pattern is: dump the Keychain, grep for your service name, check if the count is greater than 1. The cleanup pattern is: delete in a loop until the command errors. And the lesson that cost me an afternoon: never write scripts that sync between Keychain entries. If the application manages its own credentials, let it. Manual intervention overwrites correct values with stale ones.
+Dump the Keychain and grep for the service name. If you get more than one match, check for duplicate entries. The cleanup pattern is: delete in a loop until the command errors. And the lesson that cost me an afternoon: never write scripts that sync between Keychain entries. If the application manages its own credentials, let it. Manual intervention overwrites correct values with stale ones.

@@ -22,7 +22,7 @@ references:
 source_content_hash: 82c82ff13d6e82470f39057352a6e264ba2f399aaa564764cddb333424e7fc36
 ---
 
-I wanted to add Korean translations to my SvelteKit blog. The site is statically generated and deployed to Cloudflare Pages, so the i18n solution needed to resolve translations at build time -- not ship a runtime parser to the browser. I spent a day evaluating options and fighting with SSG compatibility before landing on Paraglide-JS. Here is everything I learned, including the gotchas the docs do not cover.
+I wanted to add Korean translations to my SvelteKit blog. The site is statically generated and deployed to Cloudflare Pages, so the i18n solution needed to resolve translations at build time so the browser would not need a parser. I spent a day evaluating options and fighting with SSG compatibility before landing on Paraglide-JS. Here is everything I learned, including the gotchas the docs do not cover.
 
 ---
 
@@ -36,7 +36,7 @@ I needed something that compiles translations away entirely.
 
 ---
 
-## Options I Evaluated
+## Options i evaluated
 
 | Option                   | Pros                                                                               | Cons                                                                  |
 | ------------------------ | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -49,7 +49,7 @@ Paraglide-JS won because compile-time translation means zero runtime cost, full 
 
 ---
 
-## How Paraglide Compares
+## How Paraglide compares
 
 This table made the decision clear:
 
@@ -64,7 +64,7 @@ Tree-shaking is the key differentiator. Paraglide compiles each message into a s
 
 ---
 
-## Setting Up Paraglide-JS
+## Setting up Paraglide-JS
 
 Initialization takes one command:
 
@@ -78,11 +78,11 @@ This creates three things:
 - `messages/en.json` -- English messages
 - `src/lib/paraglide/` -- Generated runtime (do not edit these files)
 
-The generated runtime in `src/lib/paraglide/` is opaque and auto-regenerated on every build. Resist the urge to modify it -- any changes will be overwritten.
+The generated runtime in `src/lib/paraglide/` is opaque and auto-regenerated on every build. The next build overwrites local edits to this file.
 
 ---
 
-## Writing Message Files
+## Writing message files
 
 Messages live in JSON files under `messages/`:
 
@@ -100,7 +100,7 @@ Messages live in JSON files under `messages/`:
 }
 ```
 
-Each key must exist in both files. If you add a key to `en.json` but forget `ko.json`, TypeScript will catch it at compile time -- one of Paraglide's strongest features.
+Each key must exist in both files. If you add a key to `en.json` but forget `ko.json`, TypeScript will catch it at compile time.
 
 ---
 
@@ -135,7 +135,7 @@ This function-call pattern is what enables tree-shaking and type safety. The com
 
 ## Route-Based Locale Detection for SSG
 
-For a statically generated site, cookie-based or header-based locale detection does not work -- there is no server to read cookies at request time. The locale must be encoded in the URL.
+For a statically generated site, cookie-based or header-based locale detection does not work. There is no server to read cookies at request time. The locale must be encoded in the URL.
 
 I chose a prefix strategy:
 
@@ -282,10 +282,10 @@ Paraglide fits well when:
 
 ## When to Use Something Else
 
-- **Dynamic translations from a CMS or database** -- Paraglide compiles messages at build time. If translations change frequently without redeploying, a runtime library like i18next fits better.
-- **Large teams with non-technical translators** -- Paraglide uses JSON files in the codebase. Teams that need a translation management platform (Crowdin, Lokalise) will find i18next's ecosystem better integrated.
-- **Complex ICU message syntax** -- Advanced pluralization, gender agreement, or nested selects go beyond Paraglide's interpolation. i18next or FormatJS have more mature ICU support.
-- **Non-SvelteKit frameworks** -- Paraglide's developer experience is optimized for SvelteKit. For React/Next.js or Vue/Nuxt, use framework-native i18n solutions.
+- **Dynamic translations from a CMS or database.** Paraglide compiles messages at build time. If translations change frequently without redeploying, a runtime library like i18next fits better.
+- **Large teams with non-technical translators.** Paraglide uses JSON files in the codebase. Teams that need a translation management platform (Crowdin, Lokalise) will find i18next's ecosystem better integrated.
+- **Complex ICU message syntax.** Advanced pluralization, gender agreement, or nested selects go beyond Paraglide's interpolation. i18next or FormatJS have more mature ICU support.
+- **Non-SvelteKit frameworks.** Paraglide's integration works best with SvelteKit. For React/Next.js or Vue/Nuxt, use framework-native i18n solutions.
 
 ---
 

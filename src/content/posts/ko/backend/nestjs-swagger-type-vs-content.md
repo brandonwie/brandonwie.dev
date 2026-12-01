@@ -19,7 +19,7 @@ source_updated: 2026-04-11T00:00:00.000Z
 translation_date: '2026-04-11'
 ---
 
-NestJS Swagger에서 `@ApiResponse`에 `type`과 `content`를 같이 쓰면 `content`만 적용돼요. `type`은 조용히 사라져요 — 경고도, 에러도, 로그 한 줄도 없어요. 증상은 미묘해요. 엔드포인트는 여전히 example response를 멀쩡히 렌더링하는데, 정작 Swagger UI의 Models 탭에 DTO가 안 나타나요. OpenAPI spec이 엔드포인트와 모델 schema를 이어 줄 `$ref`를 아예 만들지 않거든요.
+NestJS Swagger에서 `@ApiResponse`에 `type`과 `content`를 같이 쓰면 `content`만 적용돼요. Swagger는 경고나 오류를 남기지 않고 `type`을 무시해요. 응답 예시는 계속 표시되지만 Swagger UI의 Models 탭에는 DTO가 나타나지 않아요. OpenAPI spec이 엔드포인트와 모델 schema를 이어 줄 `$ref`를 아예 만들지 않거든요.
 
 NestJS 백엔드에서 통일된 error response helper를 만들다가 이 문제에 부딪혔어요. 목표는 하나의 `apiErrorResponse()` factory였어요. 컨트롤러마다 이걸 호출하면 type이 있는 error schema와 구체적인 example payload를 같이 등록해 주는 구조였어요. `type: ErrorResponseDto`를 넣는 게 type을 등록하는 가장 자연스러운 방법처럼 보였고, Swagger UI에서 example도 멀쩡히 렌더링되니까 잘 동작하는 것처럼 보였어요. 그런데 팀원이 Models 탭을 열어서 error 구조를 확인했을 때 `ErrorResponseDto`가 어디에도 없었어요. Claude와 Copilot AI reviewer가 각각 독립적으로 PR에서 이 문제를 지적해 줘서 원인이 드러났어요.
 

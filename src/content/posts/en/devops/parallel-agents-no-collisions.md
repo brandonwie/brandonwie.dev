@@ -21,7 +21,7 @@ references:
 source_content_hash: 3bb7666d8c45c88b5b425aa58963af26d3dc9e53802082deda238c60624456f0
 ---
 
-Parallel agent work usually looks like a Git problem. Two sessions edit the same
+A problem with parallel agents often first shows up in Git. Two sessions edit the same
 repository, one lands first, the other gets a conflict, and everyone learns to
 say "check the branch before you start."
 

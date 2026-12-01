@@ -20,10 +20,10 @@ source_updated: 2026-08-02T00:00:00.000Z
 translation_date: '2026-05-10'
 ---
 
-YAML frontmatter가 있는 새로 만든 markdown 파일에 husky pre-commit을 반복적으로 막는 두 가지 markdownlint 규칙이 있어요. 둘 다 조용히 fire돼요 — generator tool(예: `code-review-graph init`)이 valid해 보이는 markdown을 쓰지만, lint 규칙은 매우 specific한 heading 모양을 원해요. pre-commit hook은 staged된 모든 `*.md` 파일에 `markdownlint-cli2 --fix`를 실행하고, 특히 이 두 규칙이 대부분의 generator가 생산하는 걸 거부해요:
+YAML frontmatter가 있는 새로 만든 markdown 파일에 husky pre-commit을 반복적으로 막는 두 가지 markdownlint 규칙이 있어요. 두 규칙 모두 생성 단계에서는 문제를 알리지 않아요. 생성 도구(예: `code-review-graph init`)이 valid해 보이는 markdown을 쓰지만, lint 규칙은 매우 specific한 heading 모양을 원해요. pre-commit hook은 staged된 모든 `*.md` 파일에 `markdownlint-cli2 --fix`를 실행하고, 특히 이 두 규칙이 대부분의 generator가 생산하는 걸 거부해요:
 
-- **MD041 / first-line-heading / first-line-h1** — 첫 non-frontmatter 줄은 top-level `# Heading`이어야 해요. `## Heading`은 frontmatter에 `name:` 키가 있어도 거부돼요.
-- **MD001 / heading-increment** — heading level은 한 번에 하나씩만 증가할 수 있어요. `# Title`에서 `### Subsection`으로 점프(`##` 건너뜀)하면 거부돼요.
+- **MD041 / first-line-heading / first-line-h1.** 첫 non-frontmatter 줄은 top-level `# Heading`이어야 해요. `## Heading`은 frontmatter에 `name:` 키가 있어도 거부돼요.
+- **MD001 / heading-increment.** 제목 수준은 한 번에 하나씩만 증가할 수 있어요. `# Title`에서 `### Subsection`으로 점프(`##` 건너뜀)하면 거부돼요.
 
 generator는 보통 이 둘을 짝으로 만들어요: `## Title`을 h1 stand-in으로 쓰고, body에는 `### Steps`와 `### Tips`를 써요. 두 규칙, 두 commit 거부.
 

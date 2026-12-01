@@ -23,7 +23,7 @@ source_updated: '2026-08-02'
 translation_date: '2026-06-14'
 ---
 
-6개 entry가 `needs_resync: true`로 떠 있는데, 정작 그 flag를 클리어하는 코드 경로에는 절대 도달할 수 없는 상태였어요. 이상해서 들여다봤어요. flag는 한 workflow(`/wrap`)가 set하고 다른 workflow(`sync-from-3b.ts`)가 클리어하는 구조였는데, clearer 쪽에는 setter가 확인하지 않는 precondition(`ready: true`)이 걸려 있었거든요. 그래서 `ready: false`인 entry에는 flag가 영원히 쌓였어요.
+6개 항목에 `needs_resync: true`가 있었지만, 플래그를 지우는 코드는 이 항목들을 처리할 수 없었어요. `/wrap`은 플래그를 설정하고 `sync-from-3b.ts`는 플래그를 지워요. 플래그를 지울 때는 `ready: true`가 필요하지만, 설정할 때는 그 조건을 확인하지 않았어요. 그래서 `ready: false`인 항목에서 플래그가 지워지지 않았어요.
 
 처음 점검에서 6개가 잡혔고, `git checkout`으로 frontmatter를 되돌리니 카운트가 0이 됐어요. 그런데 5일 뒤에 다시 보니 12개로 늘어 있었어요. 같은 setter가 이번엔 더 넓은 범위의 entry를 훑고 지나간 거죠. 손으로 치우는 건 증상만 건드리는 일이라, durable fix는 setter와 clearer가 따로 떼어놓고는 깨뜨릴 수 없는 자리에 있어야 했어요.
 

@@ -18,9 +18,9 @@ references:
 source_content_hash: f6b78fc490cd6fb3273ddea4a90cb61e88221aa72eb351cd6ffe70a3bc83a551
 ---
 
-The first time I ran `terraform apply` on a real AWS account, I had no idea what half the files in my project directory were doing. There was a `.terraform.lock.hcl` I never created, a `terraform.tfstate` that appeared out of nowhere, and a `.tfvars` file someone told me to "never commit." I spent an embarrassing amount of time treating Terraform like a black box -- type the commands, hope for the best.
+The first time I ran `terraform apply` on a real AWS account, I had no idea what half the files in my project directory were doing. There was a `.terraform.lock.hcl` I never created, a `terraform.tfstate` that appeared out of nowhere, and a `.tfvars` file someone told me to "never commit." For a while I ran Terraform commands without knowing what those files did.
 
-That approach works until it does not. The moment a teammate's `terraform plan` shows different changes than yours, or you accidentally delete a state file, or you push secrets to Git inside a `.tfvars` -- that is when understanding the fundamentals pays for itself.
+That approach works until it does not. The moment a teammate's `terraform plan` shows different changes than yours, or you accidentally delete a state file, or you push secrets to Git inside a `.tfvars`. That is when understanding the fundamentals pays for itself.
 
 This post covers the core files, concepts, and patterns you need to work confidently with Terraform on AWS.
 
@@ -28,7 +28,7 @@ This post covers the core files, concepts, and patterns you need to work confide
 
 ## The Files Terraform Generates (and Why They Matter)
 
-Every Terraform project ends up with several auto-generated files alongside your `.tf` configuration code. Knowing what each one does -- and whether it belongs in Git -- prevents the most common team collaboration headaches.
+Every Terraform project ends up with several auto-generated files alongside your `.tf` configuration code. Knowing what each file does and whether it belongs in Git prevents the most common team collaboration headaches.
 
 ### .terraform.lock.hcl
 
@@ -209,7 +209,7 @@ Each setting solves a distinct production problem:
 
 ---
 
-## Practical Takeaway
+## Track configuration and protect state
 
 Terraform's power comes from treating infrastructure as code, but its complexity comes from the ecosystem of files and conventions around that code. Here is what to internalize:
 

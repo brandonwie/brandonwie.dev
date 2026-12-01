@@ -196,9 +196,9 @@ async def crucio_exception_handler(request: Request, exc: CrucioException):
     )
 ```
 
-What I like about this: services keep raising domain exceptions without a
+Services can keep raising domain exceptions without a
 thought for transport, routers stay free of error-handling clutter, and a new
-exception type costs one row in a dictionary. What I do not like: that row is
+exception type costs one row in a dictionary. The trade-off is that the row is
 easy to forget, and forgetting it reproduces the original bug for the new type
 only, which is a much quieter version of the same failure. The knowledge entry I
 wrote at the time suggested guarding this with an `assert` at startup. Review had
@@ -436,7 +436,7 @@ difference between 404 and 500 becomes somebody else's error-handling logic. The
 ongoing maintenance is one line per new exception type, plus the guard and test
 to make sure that line does not get forgotten.
 
-It is not worth the ceremony for library code with no HTTP surface. Raise the
+The extra handler adds little for library code that never handles HTTP requests. Raise the
 domain exceptions there and let the caller decide what they mean. It is also not
 worth it in a prototype where 500-for-everything is an accurate description of
 the reliability anyway. And some APIs deliberately return the same code for
@@ -444,8 +444,7 @@ missing and forbidden resources so that a probe cannot distinguish them. That is
 a real security pattern, and it wants a deliberate map entry rather than an
 accidental one.
 
-One more thing worth doing at the same time, if the codebase has been around a
-while: check whether some features are already doing Option B by hand. Mixed
+In an established codebase, check whether any routers already handle Option B manually. Mixed
 conventions propagate, because the fastest way to write a new router is to copy
 the one next to it. Standardising on the global handler and removing per-router
 `try/except` blocks as you touch them is cheaper than leaving both patterns in
@@ -478,7 +477,7 @@ dictionary from type to status code, guarded at startup by an `if` rather than a
   returns the exception currently being handled, or three `None`s when there is
   none
 - [`Logger.debug` and the `exc_info` argument — Python standard library](https://docs.python.org/3/library/logging.html#logging.Logger.debug):
-  the argument accepts an exception tuple, not just a boolean
+  the argument accepts either an exception tuple or a boolean
 - [Use the `RequestValidationError` body — FastAPI](https://fastapi.tiangolo.com/tutorial/handling-errors/#use-the-requestvalidationerror-body):
   the list-shaped 422 body that a domain `ValidationError` ends up sharing a
   status code with

@@ -41,14 +41,13 @@ references:
     type: official
 ---
 
-Background jobs in Node.js applications -- API calls, sync operations,
-notifications -- need reliability guarantees that in-process execution cannot
-provide. This post covers how Redis and BullMQ solve that problem, from data
-structures and threading models to error classification and dead letter queues.
+Background jobs such as API calls, sync operations, and notifications need to
+survive the Node.js process that starts them. Redis stores jobs, and BullMQ uses those records to
+retry failed work, limit request rates, and keep jobs that need investigation.
 
 ---
 
-## The Problem
+## The problem
 
 Background jobs in Node.js applications (API calls, sync operations,
 notifications) need reliability guarantees that in-process execution cannot
@@ -58,19 +57,19 @@ no way to absorb and smooth out load.
 
 ---
 
-## Difficulties Encountered
+## Difficulties encountered
 
 - **Misconception that BullMQ uses separate threads** — Initial assumption was
   that BullMQ workers run on a separate thread; in reality they share the
   Node.js event loop, which changes how you reason about concurrency and
   blocking
-- **Understanding Redis's role beyond caching** — Redis is commonly taught as "a
+- **Understanding Redis's role beyond caching**. Redis is commonly taught as "a
   cache," so recognizing it as a coordination system (atomic operations,
   pub/sub, sorted sets for delayed jobs) required a mental model shift
-- **Race conditions with concurrent updates** — Without queue-based sequencing,
+- **Race conditions with concurrent updates**. Without queue-based sequencing,
   rapid user actions (update then delete) caused out-of-order processing that
   was hard to reproduce and debug
-- **Choosing between EventEmitter, Promise chains, and BullMQ** — Each pattern
+- **Choosing between EventEmitter, Promise chains, and BullMQ**. Each pattern
   looks similar on the surface; the key differentiator (persistence + retry +
   monitoring) only becomes obvious after a production incident
 
@@ -126,7 +125,7 @@ await queue.add(
 
 ### What Redis Actually Is
 
-- **In-memory data structure store** (not just a cache)
+- **In-memory data structure store**
 - Persistent (survives restarts)
 - **Single-threaded for commands** = guaranteed atomicity
 - Handles 100,000+ ops/second on single core
@@ -226,9 +225,8 @@ job:123 {
 }
 ```
 
-Each job's full payload, options, and metadata are stored as a Redis hash,
-allowing partial reads of individual fields without deserializing the entire
-job.
+BullMQ stores each job's payload, options, and metadata in a Redis hash. It can
+read individual fields without deserializing the whole job.
 
 ### Sets (Job Deduplication)
 
@@ -370,12 +368,12 @@ this.service
 
 Use BullMQ when you need:
 
-1. **Persistence** - Jobs must survive crashes
-2. **Retry Logic** - External APIs can fail temporarily
+1. **Persistence**. Jobs must survive crashes
+2. **Retry Logic**. External APIs can fail temporarily
 3. **Monitoring** - Need to track job status and failures
-4. **Rate Limiting** - Prevent API throttling
-5. **Deduplication** - Prevent duplicate processing
-6. **Priority Queue** - Some jobs are more urgent
+4. **Rate Limiting**. Prevent API throttling
+5. **Deduplication**. Prevent duplicate processing
+6. **Priority Queue**. Some jobs are more urgent
 
 ### Example: Calendar Sync
 
@@ -393,26 +391,26 @@ await this.queue.add("create-channel", data, {
 
 ---
 
-## When NOT to Use
+## When to avoid this approach
 
-- **Simple fire-and-forget events** — If job loss is acceptable and no retry is
+- **Simple fire-and-forget events**. If job loss is acceptable and no retry is
   needed, an EventEmitter or plain Promise is simpler and has zero
   infrastructure overhead
-- **CPU-bound computation** — BullMQ shares the Node.js event loop;
+- **CPU-bound computation**. BullMQ shares the Node.js event loop;
   CPU-intensive work blocks other jobs. Use Worker Threads or a separate process
   instead
-- **Sub-millisecond latency requirements** — The Redis round-trip adds latency
+- **Sub-millisecond latency requirements**. The Redis round-trip adds latency
   (~1-5ms); for real-time hot paths where every millisecond matters, direct
   function calls are faster
-- **Single-use scripts or CLI tools** — Adding Redis as a dependency for a
+- **Single-use scripts or CLI tools**. Adding Redis as a dependency for a
   one-off script is unnecessary complexity
-- **When you need exactly-once delivery** — BullMQ provides at-least-once
+- **When you need exactly-once delivery**. BullMQ provides at-least-once
   semantics; if duplicate processing causes data corruption, you need
   idempotency guards on top of BullMQ
 
 ---
 
-## Options Considered
+## Options considered
 
 | Option                  | Pros                                                         | Cons                                                             |
 | ----------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------- |
@@ -630,7 +628,7 @@ own fixed backoff is wasteful -- you either wait too long or not long enough.
 BullMQ documents this exact case under
 [manual rate limiting](https://docs.bullmq.io/guide/rate-limiting): call
 `worker.rateLimit(duration)` with the delay the API asked for, then throw
-`Worker.RateLimitError()`. The special error is the part that matters -- it is
+`Worker.RateLimitError()`. The special error is the part that matters. It is
 what tells BullMQ the job was rate limited rather than failed, so the job goes
 back to the waiting state instead of burning an attempt.
 
@@ -673,9 +671,9 @@ so the number lands in `error.message` and nothing is delayed at all.
 
 ---
 
-## Key Points
+## What Redis does for BullMQ
 
-1. **Redis is not just a cache** - It's a coordination system
+1. **Redis coordinates the workers.**
 2. **Single-threaded Redis** = Atomic operations = No race conditions
 3. **Worker concurrency is not parallelism** = A worker's `concurrency` setting
    shares one event loop; real parallelism comes from running several worker
@@ -699,7 +697,7 @@ so the number lands in `error.message` and nothing is delayed at all.
 - **Redis Cluster** -- Horizontal scaling by sharding data across multiple
   nodes; needed when a single Redis instance cannot handle the throughput or
   memory requirements
-- **BullMQ Pro features** -- Job groups (rate limit per group), nested queues,
+- **BullMQ Pro.** Job groups (rate limit per group), nested queues,
   and advanced flow control
 - **Alternative queue systems** -- RabbitMQ (AMQP protocol, complex routing),
   Kafka (event streaming at scale), AWS SQS (managed, no infrastructure)

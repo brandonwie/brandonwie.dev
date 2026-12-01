@@ -24,15 +24,15 @@ source_content_hash: 88b5444b017f7b032005907add32fb36251eacd9a193bcfa4e6b06e0dd8
 
 I spent two hours debugging why my ECS tasks could not reach the RDS database, even though both resources were in the same VPC and the connection string was correct. The application logs showed connection timeouts -- not authentication failures, not DNS resolution errors, timeouts. The root cause was a missing ingress rule on the database security group. I had allowed traffic from the VPC CIDR block, but the ECS tasks were running in a different subnet range than I assumed.
 
-Security groups are the most common source of "it works locally but not on AWS" problems. They are also the most common finding in AWS security audits when configured too permissively. Understanding them well is not optional -- it is the difference between debugging infrastructure issues in minutes versus hours.
+Security groups are the most common source of "it works locally but not on AWS" problems. They are also the most common finding in AWS security audits when configured too permissively. Understanding them well is not optional. It is the difference between debugging infrastructure issues in minutes versus hours.
 
 ---
 
-## What Security Groups Are
+## What Security Groups are
 
-Security Groups are virtual firewalls that control inbound (ingress) and outbound (egress) traffic at the instance level. Every AWS resource in a VPC -- EC2 instances, RDS databases, ECS tasks, Lambda functions in a VPC -- gets one or more security groups attached to its network interface.
+Security Groups are virtual firewalls that control inbound (ingress) and outbound (egress) traffic at the instance level. Each VPC resource, including EC2 instances, RDS databases, ECS tasks, and Lambda functions in a VPC, gets one or more security groups attached to its network interface.
 
-They operate at Layer 3/4 of the network stack, meaning they filter based on IP addresses, ports, and protocols. They cannot inspect HTTP headers, URL paths, or request bodies -- that is the job of an Application Load Balancer or WAF.
+They operate at Layer 3/4 of the network stack, meaning they filter based on IP addresses, ports, and protocols. They cannot inspect HTTP headers, URL paths, or request bodies. That is the job of an Application Load Balancer or WAF.
 
 ---
 
@@ -40,7 +40,7 @@ They operate at Layer 3/4 of the network stack, meaning they filter based on IP 
 
 Several aspects of security groups are unintuitive, especially if you have experience with traditional firewalls.
 
-**Stateful behavior.** If you allow inbound traffic on port 443, the response traffic is automatically allowed outbound -- without an explicit egress rule. This is the opposite of traditional firewalls where you configure both directions. It simplifies rule management, but it means you cannot block response traffic for allowed inbound connections.
+**Stateful behavior.** If you allow inbound traffic on port 443, the response traffic is automatically allowed outbound without an explicit egress rule. This is the opposite of traditional firewalls where you configure both directions. It simplifies rule management, but it means you cannot block response traffic for allowed inbound connections.
 
 **Asymmetric defaults.** Inbound defaults to deny-all while outbound defaults to allow-all. This catches people in both directions: newcomers wonder why nothing connects (they forgot to add ingress rules), while security-conscious engineers assume they have egress restrictions when they do not.
 
@@ -48,18 +48,18 @@ Several aspects of security groups are unintuitive, especially if you have exper
 
 **Opaque debugging.** Security group denials produce no logs by default. Unlike NACLs, which appear in VPC Flow Logs with explicit ACCEPT/REJECT entries, a security group silently drops traffic. You must enable VPC Flow Logs to see rejected traffic, and even then the logs do not tell you which specific security group rule caused the rejection.
 
-**Rule limits.** The default limit is 60 rules per security group and 5 security groups per ENI. These limits sound generous until you need to allowlist 20 office IP ranges across 4 ports -- that is 80 rules. Consolidating rules requires understanding port ranges and CIDR aggregation.
+**Rule limits.** The default limit is 60 rules per security group and 5 security groups per ENI. These limits sound generous until you need to allowlist 20 office IP ranges across 4 ports. That is 80 rules. Consolidating rules requires understanding port ranges and CIDR aggregation.
 
 ---
 
-## When to Use Security Groups
+## When to use Security Groups
 
 - Controlling access to any VPC resource (EC2, RDS, ECS, Lambda in VPC)
 - Implementing least-privilege network access between service tiers
 - Restricting database access to only application servers
 - Limiting SSH/RDP access to specific IP ranges or bastion hosts
 
-## When NOT to Use Security Groups
+## When NOT to use Security Groups
 
 Security groups are not the right tool for every network security problem.
 
@@ -86,11 +86,11 @@ Security Groups are **stateful**, which means:
 - **Inbound:** All traffic denied by default
 - **Outbound:** All traffic allowed by default
 
-This asymmetry is intentional. AWS assumes you want your resources to be able to reach the internet (for updates, API calls, etc.) but you want to control who can reach your resources. You can -- and often should -- restrict egress too, but the defaults get you started quickly.
+This asymmetry is intentional. AWS assumes you want your resources to be able to reach the internet (for updates, API calls, etc.) but you want to control who can reach your resources. You can restrict egress too, and that often makes sense. The defaults get you started quickly.
 
 ---
 
-## Ingress Rules (Inbound)
+## Ingress rules (Inbound)
 
 Ingress rules control traffic entering the resource. Each rule specifies a port range, protocol, and source.
 
@@ -113,7 +113,7 @@ The parameters break down like this:
 
 ---
 
-## Egress Rules (Outbound)
+## Egress rules (Outbound)
 
 Egress rules control traffic leaving the resource. The most common pattern is to allow all outbound traffic:
 
@@ -136,7 +136,7 @@ The special values here are worth memorizing:
 
 ---
 
-## Security Best Practices
+## Security best practices
 
 ### 1. Principle of Least Privilege
 
@@ -162,7 +162,7 @@ ingress {
 
 The first rule allows any IP on the internet to connect to any port on your resource. This is the configuration that shows up as a critical finding in every AWS security audit. The second rule allows only VPC-internal traffic on HTTPS.
 
-### 2. Use Security Group References
+### 2. Use Security Group references
 
 When one AWS resource needs to talk to another, reference the source security group instead of hardcoding CIDR blocks.
 
@@ -193,7 +193,7 @@ ingress {
 }
 ```
 
-### 4. Limit Egress When Possible
+### 4. Limit Egress when Possible
 
 For sensitive workloads, restrict outbound traffic to only the services your application needs to reach.
 
@@ -211,7 +211,7 @@ This prevents a compromised instance from phoning home to an attacker-controlled
 
 ---
 
-## Common Patterns
+## Common patterns
 
 ### Web Server Security Group
 
@@ -315,7 +315,7 @@ resource "aws_security_group" "alb" {
 
 ---
 
-## Inline vs Standalone Rules in Terraform
+## Inline vs Standalone rules in Terraform
 
 Terraform offers two ways to manage security group rules, and the choice has critical implications for how Terraform handles drift detection.
 
@@ -332,7 +332,7 @@ resource "aws_security_group" "app" {
 }
 ```
 
-The moment you include even one inline `ingress` block, Terraform claims ownership of ALL ingress rules on that security group. During `terraform plan`, it refreshes from AWS and removes any rule not defined in code. This is powerful for enforcement, but dangerous if someone added a rule manually in the console -- Terraform will silently delete it on the next apply.
+The moment you include even one inline `ingress` block, Terraform claims ownership of ALL ingress rules on that security group. During `terraform plan`, it refreshes from AWS and removes any rule not defined in code. Terraform deletes any rule added manually in the console on the next apply.
 
 ### Standalone Rules (`aws_security_group_rule`)
 
@@ -347,7 +347,7 @@ resource "aws_security_group_rule" "app_ssh" {
 }
 ```
 
-Each standalone rule is an independent Terraform resource. The parent security group does not know about them. Other rules -- whether added manually, by another Terraform project, or by another standalone resource -- are left untouched.
+Each standalone rule is an independent Terraform resource. The parent security group does not know about them. Terraform leaves rules from the console, another Terraform project, or another standalone resource in place.
 
 ### The Critical Rule
 
@@ -358,7 +358,7 @@ Each standalone rule is an independent Terraform resource. The parent security g
 
 Same logic applies independently for `egress`.
 
-### When to Use Standalone Rules
+### When to use Standalone rules
 
 Three situations call for standalone rules over inline:
 
@@ -376,7 +376,7 @@ Example: `sg-abc123_ingress_tcp_22_22_sg-def456`
 
 ---
 
-## Debugging Tips
+## Debugging tips
 
 When connectivity fails and you suspect security groups, these commands help narrow the problem:
 
@@ -394,12 +394,12 @@ nc -zv <ip> <port>  # From source
 telnet <ip> <port>  # Alternative
 ```
 
-The `nc -zv` command is the fastest way to test if a port is reachable. If it times out, the issue is likely a security group or NACL. If it connects but your application still fails, the problem is above the network layer -- check application configuration, DNS resolution, or authentication.
+The `nc -zv` command is the fastest way to test if a port is reachable. If it times out, the issue is likely a security group or NACL. If it connects but your application still fails, the problem is above the network layer. Check application configuration, DNS resolution, or authentication.
 
 ---
 
 ## Practical Takeaway
 
-Security groups are the first line of defense for every VPC resource. The mental model is: default deny inbound, default allow outbound, stateful connections. Build security groups with least privilege from the start -- it is far easier to open a port you need than to audit and close ports you opened too broadly.
+Security groups are the first line of defense for every VPC resource. The mental model is: default deny inbound, default allow outbound, stateful connections. Build security groups with least privilege from the start. It is far easier to open a port you need than to audit and close ports you opened too broadly.
 
-For Terraform users, the inline vs standalone decision matters more than it looks. Pick one approach per security group and stick with it. Mixing them leads to rules disappearing on `terraform apply` and frantic debugging at 2 AM.
+In Terraform, use one rule style per security group. Choose either inline or standalone rules for that group. Mixing them leads to rules disappearing on `terraform apply` and frantic debugging at 2 AM.

@@ -49,7 +49,7 @@ rds_master_username = "postgres"
 rds_master_password = "your-password"
 ```
 
-자동 로딩되는 파일명은 하나가 아니에요. Terraform은 `terraform.tfvars`,
+Terraform이 자동으로 불러오는 파일에는 여러 이름을 쓸 수 있어요. Terraform은 `terraform.tfvars`,
 `terraform.tfvars.json`, 그리고 `.auto.tfvars`나 `.auto.tfvars.json`으로
 끝나는 파일을 모두 자동으로 읽어요. 그 외의 이름(`prod.tfvars` 같은)은
 `-var-file` 플래그로 직접 지정해야 하고요.

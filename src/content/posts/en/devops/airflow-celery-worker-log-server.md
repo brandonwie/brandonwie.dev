@@ -26,13 +26,13 @@ source_content_hash: 13dbd1b1792f619bd49222ebeff5d61d3cfea4a0c35530254460706fc38
 expanded: true
 ---
 
-I clicked "View Log" in the Airflow UI and got an error instead of task output. The URL in the error message told the whole story: `http://:8793/log/dag_id=my_dag/...` — notice the empty host before the port. The worker wasn't advertising its hostname to the Celery result backend, so the webserver had no idea where to fetch logs from.
+I clicked "View Log" in the Airflow UI and got an error instead of task output. The URL in the error message told the whole story: `http://:8793/log/dag_id=my_dag/...`. The host before the port was empty. The worker wasn't advertising its hostname to the Celery result backend, so the webserver had no idea where to fetch logs from.
 
 This happens when running Airflow with CeleryExecutor across separate EC2 instances (or any multi-machine setup). The worker runs tasks and writes logs locally, but the webserver needs to fetch those logs over HTTP. If the worker's hostname configuration is missing or wrong, the log URL breaks silently.
 
-## Why This Is Hard to Debug
+## Why this is hard to debug
 
-**Misleading error message.** The "No host supplied" error points at a URL parsing issue, not a hostname configuration issue. My initial debugging focused on network connectivity — firewalls, security groups, port forwarding — when the actual problem was an Airflow configuration gap.
+**Misleading error message.** The "No host supplied" error points at a URL parsing issue, not a hostname configuration issue. My initial debugging focused on firewalls, security groups, and port forwarding even though the actual problem was an Airflow configuration gap.
 
 **Docker hostname auto-detection fails silently.** Inside containers, Airflow tries to auto-detect the hostname but returns an empty string rather than raising an error. No warning in the logs indicates the detection failed. Everything looks healthy until you click "View Log."
 
@@ -40,7 +40,7 @@ This happens when running Airflow with CeleryExecutor across separate EC2 instan
 
 **Master-side config is easily overlooked.** Most documentation focuses on the worker configuration. The `extra_hosts` mapping on the webserver/scheduler side is easy to miss, especially if you assume Docker networking handles cross-host DNS automatically.
 
-## Root Cause
+## Root cause
 
 Three settings control worker log serving, and all three must be configured correctly:
 
@@ -52,11 +52,11 @@ Three settings control worker log serving, and all three must be configured corr
 
 When `WORKER_LOG_SERVER_HOST` is not set, Airflow tries to auto-detect the hostname. Inside Docker containers, this often fails or returns an unusable value like a container ID that nothing else can resolve.
 
-## The Fix
+## The fix
 
 Explicitly set all three values in your `docker-compose.yml`:
 
-**Worker side** — set the hostname and tell Airflow what to advertise:
+On the worker, set the hostname and tell Airflow which name to advertise:
 
 ```yaml
 services:
@@ -67,7 +67,7 @@ services:
       AIRFLOW__LOGGING__WORKER_LOG_SERVER_HOST: "airflow-worker-1" # Must match hostname
 ```
 
-**Master side** — add `extra_hosts` so the webserver can resolve the worker hostname to an IP:
+On the master, add `extra_hosts` so the webserver can resolve the worker hostname to an IP:
 
 ```yaml
 services:
@@ -79,7 +79,7 @@ services:
       - "airflow-worker-1:10.10.5.10"
 ```
 
-The `extra_hosts` entries add lines to `/etc/hosts` inside the webserver and scheduler containers, allowing them to resolve `airflow-worker-1` to the worker's private IP address.
+The `extra_hosts` entries add lines to `/etc/hosts` inside the webserver and scheduler containers. Those lines map `airflow-worker-1` to the worker's private IP address.
 
 ## Checklist
 
@@ -104,15 +104,15 @@ Instead of the broken URL with an empty host:
 http://:8793/log/dag_id=my_dag/...
 ```
 
-Click "View Log" on any task — you should see the full task output instead of a connection error.
+Click "View Log" on any task. You should see the full task output instead of a connection error.
 
-## When to Use This
+## When to use this
 
 - CeleryExecutor with workers on separate EC2 instances or separate Docker hosts
 - Any Airflow setup where the webserver and worker run on different machines
 - Multi-node Airflow deployments using Docker Compose
 
-## When NOT to Use This
+## When not to use this
 
 - **Single-node Airflow** (LocalExecutor) — logs are on the same machine, no remote fetching needed
 - **Managed Airflow** (MWAA, Cloud Composer) — log routing is handled by the platform automatically

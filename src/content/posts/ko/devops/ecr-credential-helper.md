@@ -33,8 +33,7 @@ Docker 이미지를 pull하는 모든 DAG가 "authorization token has expired"�
 ## 왜 중요한가
 
 ECR 인증은 작동할 때는 보이지 않지만, 안 되면 치명적이에요. 컨테이너가
-예측 불가능한 스케줄로 이미지를 pull한다면 -- Airflow DAG가 정확히 그런
-패턴이에요 -- 저장된 토큰은 결국 pull 사이에 만료돼요. 실패 모드가
+Airflow DAG처럼 이미지 pull 간격이 일정하지 않으면 다음 pull 전에 저장된 토큰이 만료될 수 있어요. 실패 모드가
 미묘해요: 에러가 "ImageNotFound"라고 나와서 이미지가 없는 것처럼 보이지,
 자격 증명이 만료된 것처럼 보이지 않아요.
 
@@ -51,7 +50,7 @@ ECR 인증은 작동할 때는 보이지 않지만, 안 되면 치명적이에�
   실패했어요.
 - **Credential helper 바이너리는 아키텍처가 맞아야 함** -- helper 바이너리는
   아키텍처별(`linux-amd64` vs `linux-arm64`)이에요. 잘못된 바이너리를
-  사용하면 조용히 실패해요 -- Docker가 아키텍처 불일치를 알려주지 않고
+  사용하면 Docker가 아키텍처 불일치를 따로 알리지 않고
   그냥 "credentials not found"라고만 해요.
 - **`config.json` 키가 정확한 registry URL이어야 함** --
   `~/.docker/config.json`의 `credHelpers` 키가 계정 ID와 리전을 포함한 정확한

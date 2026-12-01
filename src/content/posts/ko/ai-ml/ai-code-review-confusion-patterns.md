@@ -25,7 +25,7 @@ translation_date: "2026-09-20"
 
 최근에 `/pr-review-rectify`라는 workflow를 돌리기 시작했어요. Claude, Copilot, Codex가 diff에 남긴 inline 코멘트를 전부 가져와서 valid / invalid / controversial / good-to-have로 분류하는 흐름이에요. 진짜 bug는 놓치지 않으면서 false positive는 구조적으로 걸러내는 게 목적이에요.
 
-4월 초에 연달아 올라간 PR 두 개에서 failure mode의 이름을 붙일 수 있을 만큼의 분류 자료가 쌓였어요. 같은 달 뒤쪽에 올라간 PR 두 개가 또 다른 class의 실패를 보여줬어요 — semantic이 아니라 temporal이에요. 4월 말에는 multi-round PR 하나가 또 다른 종류의 관찰을 줬어요: amplify할 가치가 있는 *productive* 행동이요. 5월에 세 가지 failure mode가 더 추가됐어요 — 첫 analyst-side error class 포함 — 그리고 PR-body-vs-source-conflation 패턴 하나도. 5월 중순에는 두 개가 더 붙었어요: phantom formatting bug에 두 reviewer가 cross-converge하는 케이스 하나, 그리고 reviewer가 analyst가 놓친 sibling을 audit해 주는 두 번째 productive behavior 하나예요. 9월에는 제 사이트 repo의 PR 하나가 새로운 유형은 추가하지 않고 가장 오래된 두 패턴에 샘플만 둘 더 보탰어요. 이제는 열 가지 실패 유형, 두 가지 productive behavior, 한 가지 analyst-side class를 가리킬 수 있어요. 각 패턴마다 구체적인 예시, 탐지 신호, 예방(또는 amplify) 기법이 있어요. 아직 샘플은 패턴당 하나에서 넷 정도예요. 앞으로 더 많은 PR을 validate하면서 catalog도 늘어날 거라고 봐요. 오늘 공유하고 싶은 건 이 관찰의 모양이에요. 실패 유형에 이름을 붙이고 나니 다음 triage가 훨씬 빨라졌거든요.
+4월 초에 연달아 올라간 PR 두 개에서 failure mode의 이름을 붙일 수 있을 만큼의 분류 자료가 쌓였어요. 같은 달 후반에 올라간 PR 두 개에서는 오래된 정보 때문에 리뷰가 틀렸어요. 4월 말에는 multi-round PR 하나가 또 다른 종류의 관찰을 줬어요: amplify할 가치가 있는 *productive* 행동이요. 5월에 세 가지 failure mode가 더 추가됐어요 — 첫 analyst-side error class 포함 — 그리고 PR-body-vs-source-conflation 패턴 하나도. 5월 중순에는 두 개가 더 붙었어요: phantom formatting bug에 두 reviewer가 cross-converge하는 케이스 하나, 그리고 reviewer가 analyst가 놓친 sibling을 audit해 주는 두 번째 productive behavior 하나예요. 9월에는 제 사이트 repo의 PR 하나가 새로운 유형은 추가하지 않고 가장 오래된 두 패턴에 샘플만 둘 더 보탰어요. 이제는 열 가지 실패 유형, 두 가지 productive behavior, 한 가지 analyst-side class를 가리킬 수 있어요. 각 패턴마다 구체적인 예시, 탐지 신호, 예방(또는 amplify) 기법이 있어요. 아직 샘플은 패턴당 하나에서 넷 정도예요. 앞으로 더 많은 PR을 validate하면서 catalog도 늘어날 거라고 봐요. 오늘 공유하고 싶은 건 이 관찰의 모양이에요. 실패 유형에 이름을 붙이고 나니 다음 triage가 훨씬 빨라졌거든요.
 
 ## 설정
 
@@ -118,7 +118,7 @@ def mk(name):
 
 > "Starlette가 index 0에 insert한 뒤 reverse로 적용하니까, 처음 등록된 게 가장 바깥 layer가 돼요."
 
-앞부분은 맞아요 — Starlette는 실제로 `user_middleware.insert(0, ...)`를 호출하고 나중에 `reversed(middleware)`로 순회해요. 결론이 틀렸어요. "reverse로 적용한다"는 건 *끝에서부터* 순회한다는 뜻이에요. 그러면 index 0에 있는 element(반복된 insert 후엔 *가장 나중에 추가된* middleware)가 가장 바깥쪽 wrapper가 돼요. Claude의 mental model은 "list의 first"를 "first to run"으로 다루면서, reverse iteration 단계를 놓쳤어요.
+앞부분은 맞아요. Starlette는 실제로 `user_middleware.insert(0, ...)`를 호출하고 나중에 `reversed(middleware)`로 순회해요. 결론이 틀렸어요. "reverse로 적용한다"는 건 *끝에서부터* 순회한다는 뜻이에요. 그러면 index 0에 있는 element(반복된 insert 후엔 *가장 나중에 추가된* middleware)가 가장 바깥쪽 wrapper가 돼요. Claude의 mental model은 "list의 first"를 "first to run"으로 다루면서, reverse iteration 단계를 놓쳤어요.
 
 일반적인 hallucination과 이 패턴을 구별하는 세 가지 신호가 있어요.
 
@@ -140,7 +140,7 @@ def mk(name):
 
 앞의 네 패턴은 모두 _semantic_ 오해예요. reviewer가 코드를 처리하고 잘못된 결론에 도달한 거죠. Pattern 5는 _temporal_ 실패예요. reviewer가 올바른 코드를 처리하고 그 코드에서 유효한 결론까지 끌어냈는데, 리뷰가 올라오기 전에 코드가 움직여 버린 경우예요.
 
-한 Python PR에서 Copilot이 테스트 파일에 인라인 코멘트를 남기면서 중복 assertion — `assert not any("http" in t for t in tags)` — 을 `"http2"` 같은 미래 태그에 깨지기 쉽다고 flag 걸었어요. 그 assertion은 몇 커밋 전에 이미 제거된 상태였어요. Copilot의 review 타임스탬프는 제거 커밋보다 최신이었지만, Copilot이 PR을 _indexing한_ 패스는 더 이전 스냅샷을 대상으로 돌았어요. mirror 사이트 두 개(Ollama, Gemini)가 둘 다 flag 됐어요. indexing된 스냅샷에서 같은 패턴을 갖고 있었거든요.
+한 Python PR에서 Copilot은 테스트 파일에 인라인 코멘트를 남겼어요. 중복된 검사 `assert not any("http" in t for t in tags)`가 나중에 `"http2"` 같은 태그에서 실패할 수 있다고 지적했어요. 그 assertion은 몇 커밋 전에 이미 제거된 상태였어요. Copilot의 review 타임스탬프는 제거 커밋보다 최신이었지만, Copilot이 PR을 _indexing한_ 패스는 더 이전 스냅샷을 대상으로 돌았어요. mirror 사이트 두 개(Ollama, Gemini)가 둘 다 flag 됐어요. indexing된 스냅샷에서 같은 패턴을 갖고 있었거든요.
 
 **왜 이런 일이 생길까요.** Copilot의 review-indexing 패스는 trigger 이벤트 이후 1~5분 뒤에 돌아요. `/pr-review-rectify` workflow 중에는 Round 1 fix가 같은 윈도우 안에서 자주 push돼요. fetch 타임스탬프가 HEAD보다 1분이라도 뒤처지면, reviewer는 이전 tree를 리뷰하게 돼요.
 
@@ -148,7 +148,7 @@ def mk(name):
 
 **예방.**
 
-- **"fix"를 적용하지 마세요.** 고칠 게 없어요 — 코드가 움직였을 뿐이에요.
+- **"fix"를 적용하지 마세요.** 고칠 게 없어요. 코드가 움직였을 뿐이에요.
 - **`Dismissed: Stale Snapshot — removed in {commit}`으로 resolve하고** 넘어가세요.
 - **현재 코드 근처에 보강 NOTE를 추가해서** 제거된 줄을 대체한 의도적인 계약을 설명하세요. 미래의 Copilot re-indexing이 여전히 오래된 캐시를 찾을 수 있어요. NOTE가 현재 의도를 machine-readable하게 만들어 줘요.
 - **같은 PR에서 같은 agent로 이 패턴이 반복되면,** rebase나 새 브랜치 이름으로 force-push를 고려해 보세요. 일부 CI+reviewer 조합은 stale fork ref를 기준으로 indexing해요.
@@ -159,11 +159,11 @@ def mk(name):
 
 GitHub은 flag된 줄이 현재 diff에 없어지면 review 스레드를 `isOutdated`로 마크해요. 보통 나중 커밋이 인근 줄을 건드렸기 때문이에요. 제 pr-review-rectify skill은 이 신호에 자동으로 스레드를 skip했었어요. 플래그를 "더 이상 적용 안 됨"으로 해석해서요. 아니에요.
 
-최근의 NestJS PR에서 Copilot이 DTO의 empty-string validation concern을 제기했어요: `""`가 `@IsString()`을 통과해서 `WHERE IS NOT NULL` 부분 unique index에 도달하는 문제요. skill이 스레드를 auto-skip했어요. 나중 커밋이 DTO를 reformat했고 GitHub이 outdated로 마크했거든요. reformat은 concern을 해결하지 않았어요 — 그냥 줄을 옮겼을 뿐이에요. 수동으로 스레드를 열어 보니 문제는 여전히 실재했고, Round 2 pass에서 VALID IMPROVEMENT fix로 승격됐어요.
+최근의 NestJS PR에서 Copilot이 DTO의 empty-string validation concern을 제기했어요: `""`가 `@IsString()`을 통과해서 `WHERE IS NOT NULL` 부분 unique index에 도달하는 문제요. skill이 스레드를 auto-skip했어요. 나중 커밋이 DTO를 reformat했고 GitHub이 outdated로 마크했거든요. reformat은 concern을 해결하지 않았어요. 그냥 줄을 옮겼을 뿐이에요. 수동으로 스레드를 열어 보니 문제는 여전히 실재했고, Round 2 pass에서 VALID IMPROVEMENT fix로 승격됐어요.
 
 **왜 이런 일이 생길까요.** `isOutdated`는 anchoring에 관한 휴리스틱이지 correctness에 관한 것이 아니에요. 줄 번호가 어떤 이유로든 움직이면 터져요 — autoformatter 실행, 인접 편집, stacked-PR rebase. 이 중 어느 것도 원래 concern이 해결됐는지는 전혀 말해 주지 않아요.
 
-**탐지 신호.** 동일 영역에서 실제 bug로 ship된 PR에서 skip된 `isOutdated` 스레드가 있었다면 신호예요. 사전 탐지는 더 어려워요 — skip된 스레드를 sampling하는 습관이 필요해요. skip을 그대로 믿으면 안 돼요.
+**탐지 신호.** 동일 영역에서 실제 bug로 ship된 PR에서 skip된 `isOutdated` 스레드가 있었다면 신호예요. 병합 전에 이 문제를 찾으려면 건너뛴 스레드 중 일부를 확인해야 해요.
 
 **예방.**
 
@@ -194,7 +194,7 @@ Pattern 7은 4월 말 multi-round NestJS PR에서 나타났어요. 네 라운드
 - **한 사이트를 fix한 후에 의도적으로 근처의 twin 코드를 다음 cascade를 위해 남겨두세요.** bot이 찾도록요. commit마다 `@claude review`를 트리거하면 스캔할 surface를 줘요.
 - **Multi-round validation(R1 → R5+)이 이걸 표면화해요.** Single-round PR은 twin을 통째로 놓쳐요. 변경 shape이 반복될 가능성이 있을 때 multi-round를 계획하세요.
 
-**Pattern 7을 suppress하는 anti-pattern.** 라운드 4의 finding을 위치/파일만 보고 라운드 3 finding의 `DUPLICATE`로 마킹하는 거예요. 중복이 아니에요 — 다른 surface의 같은 shape이에요. `/pr-review-rectify` Phase 1.5의 dedup 룰이 "정확한 위치 매치"(진짜 중복)와 "패턴 반복"(twin detection)을 구별해야 해요. RELATED-NOT-DUP로 마킹하고 새 finding으로 분류하세요.
+**Pattern 7을 suppress하는 anti-pattern.** 라운드 4의 finding을 위치/파일만 보고 라운드 3 finding의 `DUPLICATE`로 마킹하는 거예요. 중복이 아니에요. 다른 surface의 같은 shape이에요. `/pr-review-rectify` Phase 1.5의 dedup 룰이 "정확한 위치 매치"(진짜 중복)와 "패턴 반복"(twin detection)을 구별해야 해요. RELATED-NOT-DUP로 마킹하고 새 finding으로 분류하세요.
 
 ## Pattern 8 — PR Diff Scope Confusion (analyst-side)
 
@@ -202,7 +202,7 @@ Pattern 7은 4월 말 multi-round NestJS PR에서 나타났어요. 네 라운드
 
 이 패턴은 reviewer가 아니라 analyst(validation을 도는 Claude) 쪽의 실패라서 catalog의 다른 항목들과 결이 달라요. cross-agent skill은 양쪽에 다 analyst를 둘 수 있고, 실패 양상이 대칭이라 따로 모아 둘 가치가 있어요.
 
-3B PR #45에서 Claude(analyst)가 archive 삭제는 PR과 무관하다는 reviewer 주장을 dismiss했어요. 근거로 `git diff main..HEAD --name-only`를 썼는데, task-starter 파일 4개만 돌아왔어요 — local `main`에 archive가 이미 있어서 결과에서 빠져나갔거든요. 사실 reviewer가 맞았어요. `git log origin/main..HEAD`를 돌리면 archive commit이 떠요. Round 2 reviewer(claude bot)가 이 실수를 잡아서 retraction을 강제했어요.
+3B PR #45에서 Claude(analyst)가 archive 삭제는 PR과 무관하다는 reviewer 주장을 dismiss했어요. 근거로 `git diff main..HEAD --name-only`를 썼는데, task-starter 파일 4개만 돌아왔어요. local `main`에 archive가 이미 있어서 결과에서 빠져나갔거든요. 사실 reviewer가 맞았어요. `git log origin/main..HEAD`를 돌리면 archive commit이 떠요. Round 2 reviewer(claude bot)가 이 실수를 잡아서 retraction을 강제했어요.
 
 **왜 이런 일이 생길까요.** Local `main`은 커밋을 로컬에만 두고 push 안 하면 `origin/main`에서 갈라질 수 있어요. GitHub의 PR diff는 `origin/{base}` 기준으로 계산돼요. analyst가 `origin/main..HEAD` 대신 `main..HEAD`를 쓰면, push 안 된 커밋이 base 내용처럼 보이고, 같은 파일을 건드린 PR 커밋이 실제보다 좁게 보여요.
 
@@ -289,7 +289,7 @@ Pattern 1부터 11까지는 대부분 단일 reviewer의 실패예요. Pattern 1
 - 일부러 긴 table row 위에 inline HTML 코멘트로 미래 reviewer에게 raw markdown을 확인하라고 알려 두세요: `<!-- NOTE: row is backtick-wrapped despite length. Verify raw markdown, not rendered width. -->`
 - 같은 row에서 한 라운드에 2건 이상 INVALID review가 뜨면 패턴으로 모아 두세요.
 
-이 패턴은 convergence를 보는 제 멘탈 모델을 바꿔 줬어요 — *어떤 종류의* convergence인지가 reviewer 수보다 더 중요해요.
+이 패턴은 convergence를 보는 제 멘탈 모델을 바꿔 줬어요. *어떤 종류의* convergence인지가 reviewer 수보다 더 중요해요.
 
 ## Pattern 13 — Sibling-Fix Holdout (강점)
 
@@ -329,9 +329,9 @@ PR 두 개는 firm conclusion을 내리기엔 부족한 데이터지만, 초기 
 
 - **각각 count=1~3이어도 13가지 패턴에 이름을 붙일 가치가 있어요.** 분류의 목적은 통계적 significance가 아니에요. 다음 PR의 triage를 빠르게 하는 거예요. 일단 패턴에 이름이 생기면 실전에서 알아보게 돼요.
 - **보강 NOTE는 가장 효과적인 예방법이에요. 단, Pattern 1, 2, 5, (부분적으로) 9에 한해서요.** Disagreeing Claim과 Confidently Wrong에는 inline 문서가 얼마나 있든 도움이 안 돼요. empirical check가 필요해요. Stale Snapshot은 미래 re-indexing이 현재 의도를 집어들게 도와주니까 NOTE가 도움이 돼요. Cross-File Mirror Drift는 CI consistency check가 진짜 해결책인 동안 back-reference를 halfway fix로 사용 가능.
-- **PR scope는 항상 local `{base}`가 아니라 `origin/{base}` 기준으로 검증하세요.** Pattern 8은 Pattern 5의 analyst-side mirror예요 — failure mode가 같은 모양(stale view of HEAD)이고 actor만 달라요. remediation은 기계적이에요: `git fetch origin` 뒤에 `git diff origin/{base}..HEAD --name-only`나 `gh pr view --json files`를 쓰면 돼요.
+- **PR scope는 항상 local `{base}`가 아니라 `origin/{base}` 기준으로 검증하세요.** Pattern 8은 Pattern 5의 analyst-side mirror예요. failure mode가 같은 모양(stale view of HEAD)이고 actor만 달라요. remediation은 기계적이에요: `git fetch origin` 뒤에 `git diff origin/{base}..HEAD --name-only`나 `gh pr view --json files`를 쓰면 돼요.
 - **Mirror system은 parity check가 필요.** Pattern 9의 prose-table drift는 docstring-vs-code drift와 같은 class. 같은 방식으로 다뤄요: CI check가 유일한 durable defense이고, back-reference는 useful interim.
-- **Empirical Tiebreaker Protocol이 workflow 전체에서 가장 leverage가 높은 기법이에요.** 두 reviewer가 disagree할 때, workflow의 역할은 그 disagreement를 flag하고 실험을 강제하는 거예요. 이 순간이 바로 전체 process가 스스로의 값어치를 하는 지점이에요. confident but wrong한 reassurance 때문에 dismiss될 뻔한 critical bug 하나를 잡아 주거든요.
+- **Empirical Tiebreaker Protocol은 리뷰 의견이 엇갈릴 때 실험으로 판단하는 방법이에요.** 리뷰어가 확신에 차서 문제가 없다고 답했더라도, 실험으로 치명적인 버그를 찾을 수 있어요.
 - **Cross-round twin detection이 multi-round PR validation의 killer feature예요.** Single-round PR은 두 번째, 세 번째 twin을 통째로 놓쳐요. bot은 패턴을 적용하기 위해 prior-fix context (commit + summary comment trailer)가 필요해요. 항상 round summary comment에 fix *shape*을 써서 다음 cascade가 그것을 template input으로 가질 수 있게 하세요.
 - **INFO comment가 library internals를 건드릴 땐 꼼꼼히 읽으세요.** Pattern 4가 가장 자연스럽게 자리 잡는 곳이에요.
 - **툴링 휴리스틱을 correctness 신호로 신뢰하지 마세요.** `isOutdated`(Pattern 6)는 "concern 해결됨"처럼 느껴지지만 실제로는 "현재 diff 줄에 anchor할 수 없음"을 뜻해요. skip된 스레드를 로그해서 두 번째 pass에서 재검토할 수 있게 하세요.
@@ -339,4 +339,4 @@ PR 두 개는 firm conclusion을 내리기엔 부족한 데이터지만, 초기 
 - **Convergence가 항상 신호인 건 아니에요.** Pattern 12 (Long-Row Formatting Hallucination)에서 봤듯이, 두 reviewer가 false positive에 converge할 수 있어요 — 둘 다 content를 독립적으로 관찰하는 게 아니라 "긴 table row는 formatting이 자주 어긋난다" 같은 prior를 공유할 때요. Pattern 7 / Pattern 13 식의 convergence(각 reviewer가 실제 content를 놓고 reasoning)가 productive shape이에요. 둘을 구분하려면 reviewer의 `suggestion` block이 실제로 뭔가 바꾸는지 확인하세요.
 - **Convention fix는 commit 전에 폴더 sweep하세요.** Pattern 13 (Sibling-Fix Holdout)은 두 번째 productive cross-round behavior지만, multi-round PR에서만 비용을 회수해요. single-round PR에서는 놓친 sibling이 그대로 ship돼요. 원칙은 단순해요: fix가 폴더의 A, B 파일을 건드리면 push 전에 폴더의 나머지를 audit하세요. reviewer의 구조적 읽기는 safety net이지 대체재가 아니에요.
 
-이 catalog는 계속 늘어날 거예요. 목적은 포괄적인 taxonomy를 만드는 게 아니라, 다음 bug의 triage를 바로 이전보다 더 쉽게 만드는 거예요. PR에 AI code review를 돌리고 있는데 false positive를 분류해 본 적이 없다면, 실패의 모양에 이름을 붙이는 것부터 시작해 보는 걸 권해요. 그리고 cross-round twin detection이나 sibling-fix holdout 같은 *productive* 행동을 발견하면, 같은 방식으로 대해 주세요 — 이름 붙이고, amplify할 방법을 찾고, 그것을 suppress할 dedup 룰로부터 보호하세요.
+다음 버그를 더 빨리 분류할 수 있도록 이 목록에 사례를 계속 보탤 거예요. PR에 AI code review를 돌리고 있는데 false positive를 분류해 본 적이 없다면, 실패의 모양에 이름을 붙이는 것부터 시작해 보는 걸 권해요. 그리고 cross-round twin detection이나 sibling-fix holdout 같은 *productive* 행동을 발견하면, 같은 방식으로 대해 주세요 — 이름 붙이고, amplify할 방법을 찾고, 그것을 suppress할 dedup 룰로부터 보호하세요.

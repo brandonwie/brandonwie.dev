@@ -19,8 +19,7 @@ translation_date: '2026-04-29'
 
 AI 리뷰어가 제 pull request에 인라인 코멘트를 남겼어요: `refreshToken =
 user.refreshToken || randomUUID()` 테스트가 truthy 브랜치만 실행하고
-있다고요. 모든 기존 테스트는 fluent builder로 refresh token을 채워서
-사용자를 만들었어요 — `aUser().withRefreshToken('x')`. 프로덕션에서
+있다고요. 기존 테스트는 모두 `aUser().withRefreshToken('x')`로 리프레시 토큰을 넣고 사용자를 만들었어요. 프로덕션에서
 `|| randomUUID()`를 빼버려도 모든 테스트가 그대로 통과해요. Fallback은
 프로덕션에서 load-bearing이었지만(fresh signup은 refresh token이 null)
 suite에는 invisible이었어요. Line-coverage 도구가 절대 못 잡고 AI 리뷰어가

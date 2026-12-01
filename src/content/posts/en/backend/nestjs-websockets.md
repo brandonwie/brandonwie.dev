@@ -47,7 +47,7 @@ You can configure the port, namespace, and transport options in the decorator:
 @WebSocketGateway(81, { transports: ['websocket'] })
 ```
 
-## Handling Messages
+## Handling messages
 
 NestJS offers two styles for message handlers. The recommended approach uses `@MessageBody()` for cleaner parameter extraction and easier testing:
 
@@ -67,7 +67,7 @@ handleEvent(client: Client, data: unknown): WsResponse<unknown> {
 }
 ```
 
-The `@MessageBody()` approach is preferred because it decouples your handler logic from the socket implementation, making unit testing straightforward — you can call the handler directly without mocking a client connection.
+I prefer `@MessageBody()` because it separates the handler logic from the socket implementation. A unit test can call the handler directly without mocking a client connection.
 
 ## Multi-Instance Support with Redis Adapter
 
@@ -142,7 +142,7 @@ export class WsAuthGuard implements CanActivate {
 
 Note the specific error codes (`MISSING_TOKEN`, `EXPIRED_TOKEN`, `INVALID_TOKEN`) — generic error messages make client-side handling difficult. Structured error codes let the client differentiate between "re-authenticate" and "something went wrong."
 
-## Exception Handling
+## Exception handling
 
 WebSocket exceptions use `WsException` instead of HTTP exceptions. Create a custom filter to emit structured error events:
 
@@ -176,9 +176,9 @@ handleEvent(@MessageBody() dto: CreateMessageDto): WsResponse<unknown> {
 }
 ```
 
-## Common Patterns
+## Common patterns
 
-### User Room Subscription
+### User room subscription
 
 Join users to their own room on connection, then emit events to specific users by room name:
 
@@ -193,7 +193,7 @@ notifyUser(userId: number, data: any) {
 }
 ```
 
-### Namespace Broadcasting
+### Namespace broadcasting
 
 Broadcast to all connected clients within a namespace:
 

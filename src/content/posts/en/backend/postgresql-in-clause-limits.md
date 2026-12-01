@@ -64,7 +64,7 @@ Split large ID lists into batches and run multiple queries:
 
 This works directly with TypeORM's `find()` API. Chunk the ID array into batches of 500-1,000, run a `find()` call per batch, and merge the results. The extra round-trips were acceptable here because the operation was already I/O-bound (syncing from an external API).
 
-## Options I Considered
+## Options I considered
 
 | Option                   | Pros                                                 | Cons                                        |
 | ------------------------ | ---------------------------------------------------- | ------------------------------------------- |

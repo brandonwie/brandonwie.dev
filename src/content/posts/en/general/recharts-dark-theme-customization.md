@@ -34,7 +34,7 @@ I dropped Recharts into a dark-themed dashboard and every chart rendered with wh
 
 This post covers the specific overrides needed to make Recharts look native in a dark UI -- custom tooltips, gradient fills, axis styling, and the gotchas that burned hours of debugging time.
 
-## The Core Problem
+## The Core problem
 
 Recharts renders `<svg>` elements with hardcoded light-theme defaults. Grid lines are light gray. Tooltip backgrounds are white. Axis tick labels inherit browser defaults that disappear against a dark background. There is no `theme="dark"` prop. You override each component individually through props.
 
@@ -68,7 +68,7 @@ const COLORS = {
 
 These values come from a terminal-inspired design system (CSS custom properties), but any dark palette works. The key is mapping each Recharts surface to a token.
 
-## Custom Tooltip Component
+## Custom Tooltip component
 
 The built-in tooltip accepts `contentStyle` and `labelStyle` props, but they are limited. A custom component gives full control over layout, colors, and formatting.
 
@@ -149,7 +149,7 @@ The gradient is defined inside `<defs>` within the chart, then referenced by `id
 </ResponsiveContainer>
 ```
 
-The pattern to remember: `<linearGradient id="X">` in `<defs>`, then `fill="url(#X)"` on the component. If the gradient does not appear, the `id` strings do not match -- this is the most common debugging dead end.
+The pattern to remember: `<linearGradient id="X">` in `<defs>`, then `fill="url(#X)"` on the component. If the gradient does not appear, the `id` strings do not match. This is the most common debugging dead end.
 
 ## Horizontal Bar Chart (No Axis)
 
@@ -192,7 +192,7 @@ import { AreaChart, Area, XAxis, YAxis } from "recharts";
 
 Named imports enable tree-shaking in bundlers that support it (Vite, webpack 5+). Importing from `recharts` without destructuring pulls in everything.
 
-## Common Gotchas
+## Common gotchas
 
 These are the issues that cost real debugging time. Each one has a quick fix once you know the cause.
 
@@ -209,6 +209,6 @@ The v3 formatter issue is particularly sneaky. If you type `(value: number) =>` 
 
 ## Takeaways
 
-Dark-theming Recharts is not difficult -- it is tedious. Every surface needs an explicit color prop because the library has no theme system. The approach that scales is a centralized color map (or CSS custom property references), a custom tooltip component, and SVG gradients for area fills.
+Every Recharts element needs an explicit color prop because the library has no theme system. The approach that scales is a centralized color map (or CSS custom property references), a custom tooltip component, and SVG gradients for area fills.
 
-Once you have these three building blocks, adding new chart types follows the same pattern: override `stroke`, `fill`, and `tick` props with your dark tokens. The gotchas table above will save you from the most common "why is this invisible" moments.
+For each new chart type, override `stroke`, `fill`, and `tick` props with your dark tokens. The gotchas table above will save you from the most common "why is this invisible" moments.

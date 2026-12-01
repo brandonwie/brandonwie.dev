@@ -40,7 +40,7 @@ I evaluated four common approaches, chose the simplest one that fit a two-person
 
 **Git-sync sidecar docs assume Kubernetes.** The most-documented approach is Kubernetes-native. Translating it to Docker Compose on EC2 felt like forcing a pattern.
 
-## The Four Approaches
+## The Four approaches
 
 ### 1. Full Git Repo on EC2
 
@@ -148,7 +148,7 @@ What's your infrastructure?
     └─ Use S3/EFS Sync
 ```
 
-## The Git Repo Approach in Detail
+## The Git Repo approach in Detail
 
 ### Deployment Flow
 
@@ -212,7 +212,7 @@ Triggers I'd watch for, with the same caveat as the matrix. These are the points
 | Multi-region deployment            | S3 sync with cross-region replication    |
 | Roughly 10+ DAGs and 5+ authors    | Git-Sync or S3                           |
 
-## When NOT to Use Each Strategy
+## When NOT to use Each strategy
 
 - **Full Git Repo on EC2.** Don't use if the repository contains secrets that can't be excluded via `.gitignore`, or if compliance requires immutable deployments with auditable image tags.
 - **Bake into Image.** Don't use if DAG iteration speed matters. Rebuilding and restarting containers for every change creates unacceptable feedback loops.
@@ -221,7 +221,7 @@ Triggers I'd watch for, with the same caveat as the matrix. These are the points
 
 ## Takeaway
 
-There's no universally correct DAG deployment strategy. It depends on your infrastructure, team size, and how fast you need to iterate. For small teams on EC2, a full Git repo with CI/CD-triggered `git pull` is the simplest approach with the fastest feedback loop. Know your decision tree and plan your migration path for when the team or infrastructure outgrows the current strategy.
+Choose a DAG deployment method that fits your infrastructure, team size, and release schedule. For small teams on EC2, a full Git repo with CI/CD-triggered `git pull` is the simplest approach with the fastest feedback loop. Know your decision tree and plan your migration path for when the team or infrastructure outgrows the current strategy.
 
 ## References
 

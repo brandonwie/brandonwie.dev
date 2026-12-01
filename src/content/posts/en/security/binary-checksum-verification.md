@@ -28,7 +28,7 @@ Six months ago, I was writing a Dockerfile that downloaded the AWS ECR credentia
 
 That gap between "it works" and "it's safe" is where supply chain attacks live.
 
-## Why This Matters
+## Why this matters
 
 When you install something through a package manager like `apt` or `pip`, the manager verifies package signatures behind the scenes. But when you download a raw binary with `curl` -- which happens constantly in Dockerfiles -- no one is checking anything. The attack scenario is straightforward:
 
@@ -39,7 +39,7 @@ When you install something through a package manager like `apt` or `pip`, the ma
 
 This is not theoretical. The [Codecov breach](https://about.codecov.io/security-update/) happened through a modified bash uploader script. The SolarWinds attack happened through a tampered build artifact. Verifying checksums is the minimum viable defense against this class of attack.
 
-## How Checksum Verification Works
+## How checksum verification works
 
 The concept is straightforward: the publisher computes a SHA256 hash of the binary and publishes it alongside the download. You download the binary, compute its hash yourself, and compare. If they match, the file is intact. If they differ, someone changed the file.
 
@@ -70,7 +70,7 @@ RUN curl -sL "https://example.com/binary" -o /usr/local/bin/binary \
 
 The `sha256sum -c -` command reads the expected hash from stdin, computes the actual hash of the file at the specified path, and compares them. If they differ, it exits with a non-zero code, which fails the Docker build.
 
-## Getting the Expected Checksum
+## Getting the expected checksum
 
 Where do you find the expected hash? It depends on the project:
 
@@ -85,17 +85,17 @@ sha256sum /path/to/binary
 
 Some projects, like the ECR credential helper, publish no checksums at all. In that case, you download the binary once, compute the hash yourself, and pin it. This does not protect against a compromise that happened before your first download, but it does protect against any change after that point.
 
-## The Gotchas That Cost Me Hours
+## The gotchas that cost me hours
 
 This should be a five-minute task, but several sharp edges made it take much longer.
 
 **The two-space delimiter is invisible.** The `sha256sum -c` command requires exactly two spaces between the hash and the filepath: `"abc123  /path/to/file"`. One space silently fails with a cryptic "no properly formatted checksum lines found" error. The error message never mentions spacing. I stared at a correct-looking hash for twenty minutes before discovering this.
 
-It stops looking arbitrary once you read the [sha256sum manual page](https://man7.org/linux/man-pages/man1/sha256sum.1.html): the line is the checksum, a space, then a character marking the input mode (`*` for binary, a space for text), then the name. So the "two spaces" are really one delimiter plus the text-mode marker — and a single space leaves the parser with no mode character at all.
+It stops looking arbitrary once you read the [sha256sum manual page](https://man7.org/linux/man-pages/man1/sha256sum.1.html): the line is the checksum, a space, then a character marking the input mode (`*` for binary, a space for text), then the name. So the "two spaces" are really one delimiter plus the text-mode marker. A single space leaves the parser with no mode character at all.
 
 **Architecture-specific checksums are easy to miss.** When supporting both `amd64` and `arm64`, each architecture produces a different binary with a different hash. My first attempt used a single checksum, and the build failed only on ARM. It looked like a download issue, not a checksum mismatch, because I was not expecting architecture to matter.
 
-**Hash updates are a manual chore.** Every time you bump the binary version, you need new checksums for every supported architecture. Forgetting to update a checksum after a version bump causes silent build failures that look like network errors. There is no automated solution to this -- it is an inherent cost of pinning checksums.
+**Hash updates are a manual chore.** Every time you bump the binary version, you need new checksums for every supported architecture. Forgetting to update a checksum after a version bump causes silent build failures that look like network errors. There is no automated solution to this. It is an inherent cost of pinning checksums.
 
 ## Real Example: ECR Credential Helper
 
@@ -116,7 +116,7 @@ RUN ARCH=$(dpkg --print-architecture) \
     && chmod +x /usr/local/bin/docker-credential-ecr-login
 ```
 
-The pattern: detect architecture, select the correct hash, download, verify, then make executable. If the verification fails, the entire Docker build stops. No tampered binary reaches production.
+Detect the architecture and select its checksum. Download the binary, verify its checksum, then make it executable. If the verification fails, the entire Docker build stops. No tampered binary reaches production.
 
 ## When to Use (and When Not To)
 
@@ -133,4 +133,4 @@ Skip manual checksums when **package managers handle verification** (apt, pip, n
 
 ## Takeaway
 
-The pattern is three lines: download, verify, chmod. The hard part is not the implementation -- it is remembering to do it every time you add a `curl` to a Dockerfile, and keeping the hashes updated when you bump versions. Make it a habit. The one time it catches a tampered binary will justify every checksum you ever maintained.
+Download the binary, verify its checksum, then make it executable. Add a checksum whenever you use `curl` to download a binary in a Dockerfile, and update the checksum when you upgrade the binary. The one time it catches a tampered binary will justify every checksum you ever maintained.

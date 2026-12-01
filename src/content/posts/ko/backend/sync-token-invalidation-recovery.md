@@ -184,7 +184,7 @@ async handleFindEventsWithResync(calendar: Calendar) {
 캘린더에 merge 전략을 돌려서 헛수고를 하거나, 지금은 편집 가능해진 캘린더에
 clean-slate를 돌려서 데이터를 잃거나요.
 
-## 정리
+## 410 GONE이 발생하면 기존 이벤트부터 보존하기
 
 Google Calendar의 sync API에서 `410 GONE`을 받았을 때, 무작정 다 지우고 다시
 만들면 안 돼요. 복구를 두 갈래로 쪼개세요. 편집 가능한 캘린더는 merge로

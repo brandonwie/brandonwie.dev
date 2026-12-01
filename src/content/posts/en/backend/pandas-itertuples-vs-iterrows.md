@@ -24,7 +24,7 @@ source_content_hash: 5b3d3c9ead6ecf93428cc8553f66f296fc1e6fd5f6a0aa3396b01af2030
 expanded: true
 ---
 
-I was profiling an ETL aggregation job that processed ~10K Amplitude events per hour, and one step was taking 2 seconds per run. The culprit was `iterrows()` — the most commonly recommended way to iterate over DataFrame rows. Switching to `itertuples()` dropped that same step to 20 milliseconds. A 100x improvement from changing one method call.
+I was profiling an ETL aggregation job that processed ~10K Amplitude events per hour, and one step was taking 2 seconds per run. The slow step used `iterrows()`, a common way to loop over DataFrame rows. Changing that call to `itertuples()` cut the step from 2 seconds to 20 milliseconds, a 100-fold speedup.
 
 The reason `iterrows()` is so slow is that it constructs a `pd.Series` object for every single row. Series construction involves type inference, index creation, and memory allocation — work that's entirely wasted when you only need to read values. `itertuples()` returns lightweight namedtuples instead, skipping all that overhead.
 
@@ -44,7 +44,7 @@ for row in df.itertuples(index=False):
     safe = getattr(row, "column_name", default)
 ```
 
-Dict-style access (`row["col"]`) doesn't work with namedtuples — you need attribute access (`row.col`). And `row.get("col", default)` becomes `getattr(row, "col", default)`, which is less discoverable but functionally equivalent. The migration is mechanical but tedious in large functions.
+Dict-style access (`row["col"]`) doesn't work with namedtuples. You need attribute access (`row.col`). And `row.get("col", default)` becomes `getattr(row, "col", default)`, which is less discoverable but functionally equivalent. The migration is mechanical but tedious in large functions.
 
 ## Key Differences
 
@@ -69,7 +69,7 @@ vectorized ops  >>  itertuples()  >>  apply()  >>  iterrows()
 
 The only gap I actually measured is the one at the far end — about 100x between `iterrows()` and `itertuples()` on that ~10K-row step. `apply()` lands somewhere in the middle because it skips per-row Series construction, but I never benchmarked it, so read its position as an ordering rather than a number. If the exact margin matters for your data, measure it on your own DataFrame; the ratio depends on row count, column count, and dtypes.
 
-If your logic can be expressed as column-wise operations (boolean indexing, `.str` accessor, vectorized math), skip iteration entirely — it will be orders of magnitude faster than either `iterrows()` or `itertuples()`. But when row-by-row iteration is unavoidable (complex conditional logic, stateful accumulation), `itertuples()` is the right choice.
+If your logic can be expressed as column-wise operations (boolean indexing, `.str` accessor, vectorized math), skip iteration entirely. It will be orders of magnitude faster than either `iterrows()` or `itertuples()`. But when row-by-row iteration is unavoidable (complex conditional logic, stateful accumulation), `itertuples()` is the right choice.
 
 ## Real Example
 
@@ -113,7 +113,7 @@ Use `iterrows()` when:
 - The DataFrame is tiny and the difference doesn't matter
 
 Use vectorized operations when:
-- The logic can be expressed as column-wise operations — this is always the first thing to try
+- The logic can be expressed as column-wise operations. This is always the first thing to try
 
 ## Takeaway
 

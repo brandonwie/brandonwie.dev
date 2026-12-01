@@ -91,7 +91,7 @@ Two identical hashes tell me the conversion repeats. They say nothing about
 whether the page actually looks right, so the visual and text-layer checks stay
 separate.
 
-## Practical takeaway
+## When to use Pages for DOCX export
 
 This fits automated DOCX-to-PDF exports where both the layout and the searchable
 text matter and the renderer version can be pinned. The DOCX stays the editable

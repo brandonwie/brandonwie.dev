@@ -22,12 +22,12 @@ references:
 source_content_hash: 8bcc89b0e2dcc983078c06f8cf88b84a7ec700e482cfa8581c7e498b97f9f18b
 ---
 
-Two markdownlint rules repeatedly block husky pre-commit on newly-created markdown files with YAML frontmatter. Both fire silently — the generator tool (e.g. `code-review-graph init`) writes valid-looking markdown, but the lint rules want a very specific heading shape. The pre-commit hook runs `markdownlint-cli2 --fix` on every staged `*.md` file, and these two rules in particular reject what most generators produce:
+Two markdownlint rules repeatedly block husky pre-commit on newly-created markdown files with YAML frontmatter. The tools report both rules at commit time. The generator tool (e.g. `code-review-graph init`) writes valid-looking markdown, but the lint rules want a very specific heading shape. The pre-commit hook runs `markdownlint-cli2 --fix` on every staged `*.md` file, and these two rules in particular reject what most generators produce:
 
-- **MD041 / first-line-heading / first-line-h1** — the first non-frontmatter line must be a top-level `# Heading`. `## Heading` is rejected, even when the frontmatter has a `name:` key.
-- **MD001 / heading-increment** — heading levels may only increase by one at a time. Jumping from `# Title` to `### Subsection` (skipping `##`) is rejected.
+- **MD041 / first-line-heading / first-line-h1.** The first non-frontmatter line must be a top-level `# Heading`. `## Heading` is rejected, even when the frontmatter has a `name:` key.
+- **MD001 / heading-increment.** Heading levels may only increase by one at a time. Jumping from `# Title` to `### Subsection` (skipping `##`) is rejected.
 
-Generators often pair them together: they write a `## Title` as h1-stand-in, then use `### Steps` and `### Tips` for the body. Two rules, two commits rejected.
+Generators often trigger both rules when they write a `## Title` as h1-stand-in, then use `### Steps` and `### Tips` for the body. Two rules, two commits rejected.
 
 ## Why these are sticky
 
@@ -101,7 +101,7 @@ Apply the discipline before writing a new markdown file that will be committed t
 
 ## Practical takeaway
 
-MD041 wants a single `#` as the first non-frontmatter line. MD001 wants level increments of one. `--fix` doesn't repair either — the cli reports them and walks away. Wrap inline `#NNN` references in backticks if your repo also runs prettier `proseWrap: always`, otherwise a wrapped issue number lands at line start and markdownlint sees an H1.
+MD041 wants a single `#` as the first non-frontmatter line. MD001 wants level increments of one. `--fix` reports both violations and leaves the files unchanged. Wrap inline `#NNN` references in backticks if your repo also runs prettier `proseWrap: always`, otherwise a wrapped issue number lands at line start and markdownlint sees an H1.
 
 ## References
 

@@ -157,8 +157,8 @@ export class WsAuthGuard implements CanActivate {
 }
 ```
 
-에러 코드를 구체적으로 잡아둔 점에 주목하세요(`MISSING_TOKEN`, `EXPIRED_TOKEN`,
-`INVALID_TOKEN`). 두루뭉술한 메시지를 던지면 클라이언트 쪽 처리가 어려워져요.
+오류마다 별도의 코드를 써요(`MISSING_TOKEN`, `EXPIRED_TOKEN`,
+`INVALID_TOKEN`). 클라이언트는 코드에 따라 오류를 처리할 수 있어요.
 구조화된 코드가 있어야 클라이언트가 "재인증해야 함"과 "뭔가 잘못됨"을 구분할
 수 있어요.
 

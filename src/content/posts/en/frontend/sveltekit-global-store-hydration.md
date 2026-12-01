@@ -26,17 +26,16 @@ expanded: true
 
 A shared `writable` store is the natural way to hand the same data to many
 components in a SvelteKit app. But if you populate it from a single page's
-`onMount`, it is only ever filled on that one route — every other page reads an
-empty store. I hit this while promoting a feature from one view to the whole
-site, and the fix turned out to be a small change in _where_ the hydration
-happens, not how.
+`onMount`, the store only gets data on that route. Every other page reads an
+empty store. I found this when I made the feature available site-wide.
+Moving hydration to the layout fixed it.
 
 ## Where this came up
 
 On this site the fuzzy command palette used to mount only inside the old terminal
 view, and the `posts` store was hydrated by the home page's `onMount`. When I
-promoted the palette to a global `Cmd/Ctrl+K` surface, it suddenly needed posts
-everywhere — `/posts`, `/posts/[slug]`, `/ko/*`, and so on. On all of those
+promoted the palette to a site-wide `Cmd/Ctrl+K` palette, it suddenly needed posts
+on routes such as `/posts`, `/posts/[slug]`, and `/ko/*`. On all of those
 routes the store was empty, because the only thing that ever set it was a page
 the user might never visit first.
 
@@ -56,7 +55,7 @@ details make that clean:
    collide with a page that also returns `posts`.
 2. **Use `$effect`, not `onMount`.** The layout instance persists across
    client-side navigation, so `onMount` would fire only once. `$effect` re-runs
-   whenever `data` changes, so an EN↔KO navigation swaps the locale's post set.
+   whenever `data` changes, so switching between English and Korean loads that language's posts.
 
 ## The solution
 
@@ -101,7 +100,7 @@ owns hydration, and there is exactly one place that fills the store.
 | ------------------------------- | ------------------ | --------------------- |
 | Runs on                         | one route          | every navigation      |
 | Store on other routes           | empty              | populated             |
-| Reacts to `data` change (EN↔KO) | no                 | yes                   |
+| Reacts to `data` change when the language changes | no                 | yes                   |
 | Right when                      | data is page-local | data is site-wide     |
 
 ## Why `$effect` and not `onMount` here

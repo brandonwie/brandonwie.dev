@@ -22,7 +22,7 @@ source_content_hash: 76ec9fec63e38d6be42a31406b9e136f0ee6272bb3aa9fa2262c716fe62
 
 On an Airflow deployment I worked on, a pipeline ran `docker-compose pull` and then `docker-compose up -d` on the production host. Both commands exited clean, but the container came back on an old locally built image rather than the one just pushed to ECR. The cause sat in the Compose file: it used `build:` instead of `image:`, so `pull` had nothing to fetch and silently did nothing.
 
-This is one of those mistakes that wastes hours because everything _looks_ correct. This post covers the pattern that prevents it: separating your Docker Compose files into development (`build:`) and production (`image:`) configurations, along with CI/CD pipeline strategies for Airflow deployments on EC2.
+The deployment can exit successfully and still run the old image. I prevented it by separating my Docker Compose files into development (`build:`) and production (`image:`) configurations, along with CI/CD pipeline strategies for Airflow deployments on EC2.
 
 ---
 

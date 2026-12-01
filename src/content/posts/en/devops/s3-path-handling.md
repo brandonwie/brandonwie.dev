@@ -28,9 +28,9 @@ expanded: true
 
 I spent an embarrassing amount of time debugging why an ETL pipeline couldn't find files that clearly existed in S3. The `list_objects_v2` call returned zero results, the data was right there in the console, and everything looked correct. The root cause? A missing trailing slash in the S3 prefix.
 
-S3 doesn't have real directories — it uses key prefixes that look like paths. But unlike real filesystems, S3 won't auto-correct `s3://bucket/prefix` to `s3://bucket/prefix/`. That missing slash silently produces malformed keys, and S3 returns empty results instead of errors.
+S3 groups objects by key prefix. It treats `s3://bucket/prefix` and `s3://bucket/prefix/` as different strings. In this job, the missing slash produced the wrong keys, so S3 returned no results and no error.
 
-Throughout the examples below, `raw-events` is a stand-in for whatever partition key your pipeline puts at the top of the prefix — a dataset name, a feed ID, a tenant ID. The pattern is the same whatever the value is.
+The examples use `raw-events` as the first part of the prefix. Substitute your own dataset name, feed ID, or tenant ID.
 
 ```python
 # User provides: s3://bucket/raw-events (no trailing slash)
@@ -44,15 +44,15 @@ file_key = f"{prefix}raw-events_2026-01-27_10#0.json.gz"
 
 The difficulties I encountered all share a common theme: the failures are silent.
 
-**Silent data corruption** — Missing trailing slashes don't cause errors. They produce valid-looking but wrong S3 keys (e.g., `raw-eventsraw-events_...` instead of `raw-events/raw-events_...`). Objects get uploaded to the wrong path without any exception.
+**Silent data corruption**. Missing trailing slashes don't cause errors. They produce valid-looking but wrong S3 keys (e.g., `raw-eventsraw-events_...` instead of `raw-events/raw-events_...`). Objects get uploaded to the wrong path without any exception.
 
-**Inconsistent user input** — Some callers pass `s3://bucket/prefix`, others pass `s3://bucket/prefix/`. Without normalization, every place that builds keys must handle both forms, leading to repeated ad-hoc fixes scattered across the codebase.
+**Inconsistent user input**. Some callers pass `s3://bucket/prefix`, others pass `s3://bucket/prefix/`. Without normalization, every place that builds keys must handle both forms, leading to repeated ad-hoc fixes scattered across the codebase.
 
-**`list_objects_v2` false negatives** — When the prefix is wrong, S3 listing returns zero results rather than an error. This looks like "no data exists" rather than "your prefix is malformed," sending you down the wrong debugging path.
+**`list_objects_v2` false negatives**. When the prefix is wrong, S3 listing returns zero results rather than an error. This looks like "no data exists" rather than "your prefix is malformed," sending you down the wrong debugging path.
 
-**`os.path.join` platform trap** — Using `os.path.join` for S3 paths seems clean, but it produces backslashes on Windows. S3 treats backslashes as literal characters in the key name, not path separators.
+**`os.path.join` platform trap**. Using `os.path.join` for S3 paths seems clean, but it produces backslashes on Windows. S3 treats backslashes as literal characters in the key name, not path separators.
 
-## The Solution
+## The solution
 
 Normalize prefixes at the boundary — once, when you first parse the S3 URI. Every downstream consumer gets a consistently formatted prefix:
 
@@ -198,19 +198,19 @@ file_key = os.path.join(prefix, f"{prefix}_{date}_{hour}#0.json.gz")
 
 This works on Linux and macOS, but `os.path.join` uses OS-specific separators. On Windows it produces backslashes (`\`), which S3 treats as literal characters in the key name — not path separators. For S3 paths, explicit `/` concatenation is the safer choice.
 
-## When to Use This
+## When to use this approach
 
 - Any code that accepts user-provided S3 URIs and builds object keys from them
 - ETL pipelines where S3 paths come from configuration or CLI arguments
 - Shared utility libraries that wrap boto3 `list_objects_v2` or `put_object`
 - Any place where f-string interpolation builds S3 keys from a prefix variable
 
-## When NOT to Use This
+## When to avoid this approach
 
-- **Hardcoded S3 paths** — If paths are constants in your code (not user input), include the trailing slash in the constant and skip runtime normalization
-- **Non-S3 file systems** — This pattern is S3-specific; local file systems and GCS have different path semantics
-- **Bucket-only operations** — If you only need the bucket name (e.g., for `create_bucket`), prefix normalization is irrelevant
-- **AWS SDK v3 (JavaScript)** — The JS SDK has its own `S3URI` parser; don't reimplement this pattern when a built-in exists
+- **Hardcoded S3 paths**. If paths are constants in your code (not user input), include the trailing slash in the constant and skip runtime normalization
+- **Non-S3 file systems**. This pattern is S3-specific; local file systems and GCS have different path semantics
+- **Bucket-only operations**. If you only need the bucket name (e.g., for `create_bucket`), prefix normalization is irrelevant
+- **AWS SDK v3 (JavaScript)**. The JS SDK has its own `S3URI` parser; don't reimplement this pattern when a built-in exists
 
 ## Takeaway
 
@@ -218,6 +218,6 @@ Normalize S3 prefixes once at the entry point, and every downstream key construc
 
 ## References
 
-- [Amazon S3 objects overview](https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingObjects.html) — the key is the object's whole name; there is nothing underneath it
+- [Amazon S3 objects overview](https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingObjects.html). The key is the object's whole name; there is nothing underneath it
 - [Organizing objects in the Amazon S3 console by using folders](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-folders.html) — buckets have a flat structure, and the "folder" you see is a shared name prefix ending in `/`
 - [boto3 `list_objects_v2`](https://docs.aws.amazon.com/boto3/latest/reference/services/s3/client/list_objects_v2.html) — `Prefix` limits the response to keys that begin with the string you pass, nothing more

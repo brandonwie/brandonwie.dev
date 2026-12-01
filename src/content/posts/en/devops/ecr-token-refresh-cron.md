@@ -23,9 +23,9 @@ expanded: true
 
 An Airflow worker host I set up ran fine for the first 12 hours. After that, `DockerOperator` tasks started failing with "authorization token has expired." The host had authenticated with ECR at startup, but the token expired before the next DAG run pulled a fresh image.
 
-AWS ECR authentication tokens have a hard 12-hour expiry. If your Docker host runs longer than that — which most production hosts do — you need automatic token refresh. A cron job is the simplest solution.
+AWS ECR authentication tokens expire after 12 hours. Use a cron job to refresh the token automatically on Docker hosts that run longer.
 
-## The Problem
+## The problem
 
 The failure pattern is predictable once you understand it:
 
@@ -34,9 +34,9 @@ The failure pattern is predictable once you understand it:
 - Any `docker pull` after 12 hours fails with "authorization token has expired"
 - The timing makes it intermittent — DAGs that run during the first 12 hours work fine, then fail overnight
 
-## The Fix
+## The fix
 
-Set up a cron job that refreshes the ECR token every 6 hours — well before the 12-hour expiry:
+Set up a cron job to refresh the ECR token every six hours, before the 12-hour expiry.
 
 ```bash
 # Cron entry (runs every 6 hours)
@@ -71,8 +71,8 @@ sudo -u ec2-user crontab -e
 
 Install the cron in two places so it survives instance replacement:
 
-1. **The deployment job** — whatever pipeline step re-provisions the host should re-install the cron, so a replaced instance gets it back automatically.
-2. **The bootstrap script** — install it from EC2 user-data as well, so the refresh is active from first boot instead of waiting for the next deploy.
+1. **The deployment job**. Whatever pipeline step re-provisions the host should re-install the cron, so a replaced instance gets it back automatically.
+2. **The bootstrap script**. Install it from EC2 user-data as well, so the refresh is active from first boot instead of waiting for the next deploy.
 
 ## Troubleshooting
 
@@ -90,7 +90,7 @@ aws ecr get-login-password --region ap-northeast-2 | docker login --username AWS
 cat ~/.docker/config.json
 ```
 
-## Common Pitfalls
+## Common pitfalls
 
 | Issue                                                                      | Solution                                             |
 | -------------------------------------------------------------------------- | ---------------------------------------------------- |

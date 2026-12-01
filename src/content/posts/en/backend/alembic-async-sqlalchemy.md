@@ -29,7 +29,7 @@ You run `alembic init`, swap your database URL to use `asyncpg`, run
 default `env.py` that Alembic generates does not work with async drivers. Here is
 the bridging pattern you need, plus every pitfall I hit along the way.
 
-## The Problem
+## The problem
 
 Alembic assumes a synchronous database engine. Its generated `env.py` calls
 `engine_from_config()`, which does not support async drivers like asyncpg or
@@ -40,14 +40,14 @@ indication of what went wrong.
 The fix lives in an Alembic cookbook page, not the main tutorial. If you follow
 the getting-started guide and plug in an async URL, you will hit a wall.
 
-## The Pitfalls
+## The pitfalls
 
 Each of these cost me debugging time. None of them produce helpful error
 messages.
 
 **Default env.py is sync-only.** Alembic's generated `env.py` uses
-`engine_from_config()`, which does not support asyncpg. No error at import
-time — it fails only when you run a migration.
+`engine_from_config()`, which does not support asyncpg. Importing works. The failure
+occurs only when you run a migration.
 
 **Empty autogenerate migrations.** Forgetting to import model modules before
 accessing `Base.metadata` silently produces migrations with no operations.
@@ -57,7 +57,7 @@ Alembic does not warn you that `Base.metadata.tables` is empty.
 inside `connection.run_sync()` is the key to making this work, but it is buried
 in a cookbook page rather than the main docs.
 
-**ConfigParser `%` interpolation conflict.** `config.set_main_option("sqlalchemy.url", url)` passes through Python's `configparser`, which treats `%` as interpolation syntax (`%(name)s`). When Pydantic's `PostgresDsn.build()` URL-encodes special characters in passwords (`{` → `%7B`, `[` → `%5B`), the `%` triggers `ValueError: invalid interpolation syntax`. The fix: `.replace("%", "%%")` before calling `set_main_option()`. This is a common gotcha with auto-generated passwords containing special characters.
+**ConfigParser `%` interpolation conflict.** `config.set_main_option("sqlalchemy.url", url)` passes through Python's `configparser`, which treats `%` as interpolation syntax (`%(name)s`). When Pydantic's `PostgresDsn.build()` URL-encodes special characters in passwords (`{` → `%7B`, `[` → `%5B`), the `%` triggers `ValueError: invalid interpolation syntax`. Apply `.replace("%", "%%")` before calling `set_main_option()`. This is a common gotcha with auto-generated passwords containing special characters.
 
 **Connection pooling confusion.** The default pool class works for long-running
 apps but causes connection leaks or warnings in short-lived migration scripts.
@@ -73,7 +73,7 @@ downgrade path is even worse: PostgreSQL does not support removing values from a
 existing enum type. You need to create a new type without the value, migrate all
 columns to the new type, and drop the old one.
 
-## The Solution
+## The solution
 
 Replace Alembic's default `env.py` with this async-aware version:
 
@@ -139,7 +139,7 @@ benefit — each migration run creates one connection, runs DDL statements, and
 exits. `NullPool` creates a fresh connection each time and closes it immediately
 after use. No leaked connections, no pool-related warnings.
 
-## Gotcha: Model Imports
+## Gotcha: model Imports
 
 This is the most common source of "empty migration" confusion:
 
@@ -156,8 +156,9 @@ target_metadata = Base.metadata
 
 Without the imports, `Base.metadata.tables` is empty and
 `alembic revision --autogenerate` generates an empty migration. The `# noqa`
-comments are intentional — linters flag these as unused imports, but they are
-side-effect imports that register models with SQLAlchemy's metadata registry.
+comments are intentional. These imports register models with SQLAlchemy's
+metadata registry. Linters flag them as unused because the imports run for
+their side effects.
 
 ## Common Commands
 
@@ -175,14 +176,14 @@ alembic downgrade -1
 alembic current
 ```
 
-## When to Use
+## When to use
 
 - Any project using SQLAlchemy 2.0+ async engine (asyncpg, aiosqlite) that needs
   Alembic migrations
 - FastAPI or other async frameworks where the ORM layer is async
 - Projects where autogenerate is desired for migration creation
 
-## When NOT to Use
+## When NOT to use
 
 - **Synchronous SQLAlchemy projects** — Standard `env.py` works fine; adding the
   async bridging pattern is unnecessary complexity
@@ -193,9 +194,8 @@ alembic current
 - **One-off scripts or notebooks** — If you only need to create tables once
   (e.g., `Base.metadata.create_all()`), Alembic is overkill
 
-## The Pattern in One Sentence
+## The pattern in One Sentence
 
 Replace `engine_from_config` with `async_engine_from_config`, wrap your sync
 migration runner in `connection.run_sync()`, use `NullPool`, and import every
-model before touching `Base.metadata`. That is the entire recipe — everything
-else is debugging the consequences of missing one of those four steps.
+model before touching `Base.metadata`. If Alembic still fails, check which of those four steps you missed.

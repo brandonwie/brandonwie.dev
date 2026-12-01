@@ -23,7 +23,7 @@ references:
 source_content_hash: 4d086b3e631fb4d2d4fe363bbdde8c3975e6acc4dbbbf11d88281a56e442f1b1
 ---
 
-When a repository already treats `.agents/skills/` as the canonical skill source, the clean Codex integration is not "replace it with `.codex/skills/`" or "symlink the whole folder wholesale." Both shortcuts have failure modes that surface only after install, when the skills look like they work but quietly misbehave. The stable pattern is six steps:
+When a repository keeps its canonical skills in `.agents/skills/`, two tempting shortcuts are "replace it with `.codex/skills/`" or "symlink the whole folder wholesale." Both can make skills look usable after installation even when they fail at runtime. The stable pattern is six steps:
 
 1. Keep `.agents/skills/` as the canonical skill source.
 2. Add a repo-local `.codex/skills/` mirror.

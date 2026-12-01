@@ -41,18 +41,18 @@ The fix was to flip the default: instead of allowing everything and blocking kno
 
 | Approach  | Default Action | Security      | Maintenance            |
 | --------- | -------------- | ------------- | ---------------------- |
-| Allowlist | Block          | ✅ Stronger   | Must add new routes    |
-| Blocklist | Allow          | ❌ Weaker     | Must block new attacks |
+| Allowlist | Block          | Stronger   | Must add new routes    |
+| Blocklist | Allow          | Weaker     | Must block new attacks |
 
 With a blocklist, you are playing defense. Every new attack vector requires a new rule. Miss one, and the request reaches your application. You are always one step behind.
 
-With an allowlist, unknown routes are blocked by default. A bot scanning for `/wp-admin` gets a 403 before it touches your application. You do not need to know about the attack -- any path not in your allowlist is rejected automatically.
+With an allowlist, unknown routes are blocked by default. A bot scanning for `/wp-admin` gets a 403 before it touches your application. WAF automatically rejects paths outside the allowlist.
 
 **The recommendation:** use allowlist for APIs with known, stable routes. If your API serves `/users`, `/orders`, `/invoices`, and `/socket.io`, those are the only paths that should reach your application. Everything else is noise.
 
 The tradeoff is maintenance. Every time you add a new API route, you must also update the WAF allowlist. Forgetting to do so means the new route returns 403 in production. This is a deployment step that needs to be in your checklist, but the security benefit far outweighs the operational cost.
 
-## Implementation Patterns
+## Implementation patterns
 
 There are two ways to structure an allowlist in AWS WAF. I use both, for different environments.
 
@@ -106,7 +106,7 @@ The entire allowlist lives in a single regex pattern. One rule, one pattern set,
 
 **Cons:** The regex gets harder to maintain as you add routes. A complex regex with 20 alternatives is error-prone and difficult to review in a pull request.
 
-### Pattern 2: Explicit Rules (Prod/Clarity)
+### Pattern 2: Explicit rules (Prod/Clarity)
 
 Separate rules for each path category, using byte match statements:
 
@@ -181,15 +181,15 @@ Each route category gets its own named rule. API routes are grouped in an `or_st
 
 **Cons:** More rules means higher WAF cost. Each rule is $1/month. For production, the clarity is worth the cost.
 
-## Rule Evaluation: Terminating Allow Skips Later Rules
+## Rule Evaluation: Terminating Allow Skips Later rules
 
-The `priority` field on each rule is not cosmetic. WAFv2 evaluates rules in ascending priority order, and an `allow {}` action is terminating -- the moment an allowlist rule matches, WAF stops evaluating. Any later rule, including AWS managed rule groups and rate-based rules, never runs for that request.
+The `priority` field sets the order of evaluation. WAFv2 reads rules in ascending priority order and stops when a rule with an `allow {}` action matches. Any later rule, including AWS managed rule groups and rate-based rules, never runs for that request.
 
 That carries a security consequence worth calling out: allowlisted routes bypass the managed protections entirely. If you attach the OWASP or SQL-injection managed rule groups at a lower priority than your allow rule, they only ever see traffic that failed the allowlist -- never the routes you explicitly trust. Those trusted routes get lower latency because WAF short-circuits, but they also get zero managed-rule coverage.
 
 For most public API routes that is an acceptable trade: you control the handler, and the allowlist already rejected everything else. It matters most for internal or privileged endpoints -- an `/admin/*` namespace, say -- where allowlisting means managed rules and rate limiting never apply, so the application itself has to carry that protection. Factor that into the threat model before adding the allow entry.
 
-## Path Matching Strategies
+## Path Matching strategies
 
 WAF offers three positional constraints. Choosing the right one for each path prevents both false positives (blocking legitimate requests) and false negatives (allowing unintended paths).
 
@@ -232,7 +232,7 @@ search_string         = "/api/"
 
 Matches: any path containing `/api/` anywhere.
 
-Use this for API versioning patterns like `/v1/api/users` or `/v2/api/orders`. Be careful with `CONTAINS` -- it is the least restrictive constraint and can match more broadly than you intend.
+Use this for API versioning patterns like `/v1/api/users` or `/v2/api/orders`. Be careful with `CONTAINS`. It is the least restrictive constraint and can match more broadly than you intend.
 
 ## WebSocket/Socket.IO Paths
 
@@ -260,7 +260,7 @@ Using `EXACTLY` would block both paths because of the query parameters. Using a 
 
 After deploying WAF changes, verify that the rules are active and working as expected.
 
-### Check WAF Rules
+### Check WAF rules
 
 ```bash
 aws wafv2 get-web-acl \
@@ -296,11 +296,11 @@ aws wafv2 get-sampled-requests \
   --max-items 100
 ```
 
-Review sampled blocked requests after deployment to make sure you are not accidentally blocking legitimate traffic. Look for 403 responses to paths that should be allowed -- those indicate a missing allowlist entry.
+Review sampled blocked requests after deployment to make sure you are not accidentally blocking legitimate traffic. A 403 response on a path you intended to allow indicates a missing allowlist entry.
 
 I make it a habit to check sampled requests within the first hour after any WAF deployment. Catching a missing allowlist entry in the first hour is a quick fix. Discovering it from a customer support ticket is not.
 
-## Status-Code Triage: Which Layer Rejected the Request?
+## Status-Code Triage: which Layer Rejected the Request?
 
 Once the allowlist is live, a request travels through three layers -- WAF, then the ALB, then the backend (ECS, in our case). When something returns an error, the HTTP status tells you which layer rejected it, which keeps you from debugging the wrong component.
 
@@ -344,15 +344,15 @@ statement { byte_match_statement { search_string = "/v2/reports" ... } }
 
 Without the explicit `/v2/reports` entry, requests silently return 403 in production. The tricky part is that dev environments often blanket-allow `/v2/*` via regex, so the route works perfectly in dev and only fails in prod where explicit rules are used.
 
-**Checklist for new v2 routes:** when you add a v2 controller in the backend, add the matching entry to whichever Terraform file holds the production web ACL in the same change. If your dev WAF blanket-allows `/v2/*`, the route works there automatically -- which is exactly why you will not catch this in development.
+**Checklist for new v2 routes:** when you add a v2 controller in the backend, add the matching entry to whichever Terraform file holds the production web ACL in the same change. If your dev WAF blanket-allows `/v2/*`, the route works there automatically, which is exactly why you will not catch this in development.
 
-### The Inverse Case: Sub-Paths Are Already Covered
+### The Inverse case: Sub-Paths are Already Covered
 
 The versioned-route gotcha has an inverse worth checking before you touch Terraform at all. A `STARTS_WITH` entry covers the entire namespace beneath it: if `/invoices` is already allowlisted, a new `/invoices/archive` route is already allowed, and adding a dedicated entry for it is redundant -- extra WCU (web ACL capacity units) spent for zero change in behavior.
 
 So the check cuts both ways. Versioned and root prefixes need their own entries; sub-paths under an already-allowed prefix do not. Before reflexively opening a route, read the WAF `.tf` to see whether an existing namespace entry covers it -- a `terraform plan` that comes back as a no-op confirms the coverage.
 
-## Terraform Plan Review: Reading Set-Diff on Rule Changes
+## Terraform plan Review: Reading Set-Diff on Rule changes
 
 One more gotcha shows up the first time you add a single `byte_match` statement to an existing rule and run `terraform plan`. It does not render as a clean one-line addition. The AWS provider models `rule` (and the nested `statement` blocks) as sets, so the entire rule re-renders as `- rule { … } -> null` followed by `+ rule { … }`. That reads like the rule is being deleted and recreated.
 

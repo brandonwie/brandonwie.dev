@@ -72,7 +72,7 @@ First, deletions still arrive. The `calendarList.list` reference is explicit
 that when you pass a `syncToken`, "all entries deleted and hidden since the
 previous list request will always be in the result set and it is not allowed to
 set `showDeleted` neither `showHidden` to False." So in incremental mode you
-simply do not send those flags — the behavior is already implied.
+simply do not send those flags. The behavior is already implied.
 
 Second, absence means *unchanged*, not deleted. The sync guide phrases it from
 the other side: "the result will always contain deleted entries, so that the
@@ -82,7 +82,7 @@ calendar nobody touched.
 
 That is the whole trap. A reconciliation routine that deletes local rows missing
 from the response is correct against a full sync and catastrophic against an
-incremental one — it will wipe every calendar the user did not happen to modify
+incremental one. It will wipe every calendar the user did not happen to modify
 that hour.
 
 ## API parameters
@@ -126,7 +126,7 @@ removed. That guarantee is useful precisely because it lets you treat its
 violation as a signal.
 
 If a payload claims the primary calendar was deleted, that is contradictory
-data — the API is telling me something the API says is impossible. Acting on it
+data. The API is telling me something the API says is impossible. Acting on it
 would destroy the user's main calendar, so the right move is to fail loudly
 rather than proceed: raise, alert (Sentry, in my case), and roll the transaction
 back so nothing partial lands.
@@ -176,7 +176,7 @@ The same guide names the causes, under "Full sync required by server":
 including token expiration or changes in related ACLs." An ACL change is the one
 worth internalizing — a permission edit on a calendar you are syncing can expire
 your token with nothing else going wrong. So 410 is not an exceptional path
-to be surprised by — it is a normal branch that has to exist from day one, and
+to be surprised by. It is a normal branch that has to exist from day one, and
 the full sync it triggers is the one place your orphan detection is allowed to
 run.
 

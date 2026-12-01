@@ -33,7 +33,7 @@ This post covers the four Linux concepts I had to understand to diagnose that fa
 
 ## Cgroups (Control Groups)
 
-### What They Are
+### What They are
 
 Cgroups are a Linux kernel feature that allocates, limits, and monitors system resources (CPU, memory, disk I/O, network) for groups of processes. Think of them as "resource budgets" for containers.
 
@@ -90,7 +90,7 @@ cat /proc/cgroups
 #pids           0            0              0    ← MISSING on Synology!
 ```
 
-### Cgroup Versions
+### Cgroup versions
 
 There are two major versions, and the version your system runs matters for Kubernetes compatibility:
 
@@ -113,7 +113,7 @@ The options are: use a different kernel (VM or different distro), use an older k
 
 ## Snapshotters
 
-### What They Are
+### What They are
 
 Snapshotters are the strategy that container runtimes (like containerd) use to manage container filesystem layers. Containers share a base image (like `ubuntu:22.04`) but each needs its own writable layer for changes.
 
@@ -121,7 +121,7 @@ Think of it like a library book with transparent sticky notes: the base image is
 
 Without efficient snapshotters, running 100 nginx containers would require 100 copies of nginx (~50MB each = 5GB). With snapshotters, 100 containers share ONE base image (~50MB), and only unique changes are stored per container.
 
-### How Overlayfs Works
+### How Overlayfs works
 
 ```text
 YOUR CHANGES (Upper Layer - writable)
@@ -152,7 +152,7 @@ WHAT CONTAINER SEES (Merged View)
 └─────────────────────────────────────────┘
 ```
 
-### Snapshotter Options
+### Snapshotter options
 
 | Snapshotter      | How It Works                     | Performance | Use Case                            |
 | ---------------- | -------------------------------- | ----------- | ----------------------------------- |
@@ -193,7 +193,7 @@ COMMON PERMISSIONS:
   600  -rw-------  Private file (owner read/write only)
 ```
 
-The key points to remember: SSH is extremely strict about permissions (keys must be 600, `.ssh/` must be 700), directories need execute permission to enter (not just read), and default permissions come from `umask` (usually 022, meaning new files are 644).
+The key points to remember: SSH is extremely strict about permissions (keys must be 600, `.ssh/` must be 700), you need execute permission to enter a directory, and default permissions come from `umask` (usually 022, meaning new files are 644).
 
 ## ACLs (Access Control Lists)
 

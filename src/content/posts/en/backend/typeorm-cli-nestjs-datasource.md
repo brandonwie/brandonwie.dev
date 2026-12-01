@@ -28,9 +28,9 @@ CannotConnectAlreadyConnectedError: Cannot create a "default" connection
 because connection to the database already established.
 ```
 
-The migration had worked fine before. After some digging, I realized the problem was in how our `ormconfig.ts` was set up — it was bootstrapping the entire NestJS application just to get the DataSource, which meant the database connection was already established before the TypeORM CLI could take control.
+The migration had worked fine before. After some digging, I realized the problem was in how our `ormconfig.ts` was set up. It was bootstrapping the entire NestJS application just to get the DataSource, which meant the database connection was already established before the TypeORM CLI could take control.
 
-## The Problem
+## The problem
 
 Our `ormconfig.ts` was using NestJS's app factory to get the DataSource:
 
@@ -45,7 +45,7 @@ Here's the sequence that causes the collision:
 1. `NestFactory.create(AppModule)` executes
 2. `TypeOrmModule.forRootAsync()` initializes and **connects** the DataSource
 3. TypeORM CLI receives the already-connected DataSource
-4. CLI calls `initialize()` on it — but it's already connected
+4. CLI calls `initialize()` on it, but it's already connected
 5. `CannotConnectAlreadyConnectedError`
 
 The CLI expects to receive an uninitialized DataSource that it can connect on its own terms. But the NestJS bootstrap process connects the DataSource as a side effect.

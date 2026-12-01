@@ -98,7 +98,7 @@ steps:
         --effort high
 ```
 
-## Practical takeaway
+## What to check when the workflow behaves differently
 
 When a Claude Action workflow behaves differently from its YAML, check the
 layers in order:

@@ -61,7 +61,7 @@ I consolidated everything into a five-tool stack that's fast, consistent, and mo
 | **ty**         | Static type checking (fast) | mypy, Pyright          |
 | **pre-commit** | Git hook management         | manual hooks           |
 
-All tools except asdf are from **Astral** — Rust-based, fast, and designed to work together. This consistency matters more than you'd expect: same config philosophy, same release cadence, same quality bar.
+**Astral** makes the Rust-based tools. They share configuration conventions and a release cadence. asdf comes from a separate project.
 
 ## Why These Specific Tools
 
@@ -112,7 +112,7 @@ uv tool install ty@latest
 
 Watch that `asdf set` line if you're following an older tutorial. asdf removed
 `asdf global` and `asdf local` in v0.16 and replaced both with `asdf set`, and
-Homebrew currently ships 0.20 — so `brew install asdf` followed by `asdf local`
+Homebrew currently ships 0.20, so `brew install asdf` followed by `asdf local`
 fails outright.
 
 ### 2. Project Setup
@@ -264,10 +264,10 @@ If you're on mypy and want to try ty:
 
 ## When NOT to Use This Stack
 
-- **Existing projects locked to Poetry** — If a large team already depends on Poetry workflows and `poetry.lock`, migrating mid-sprint adds risk for little immediate benefit
-- **Non-Python projects** — This stack is Python-specific; don't force ruff or ty on polyglot repos
-- **Projects requiring stable type checking** — ty is still beta; for compliance-critical codebases, stick with mypy until ty reaches 1.0
-- **Single-file scripts** — For throwaway scripts or notebooks, the full pre-commit + ruff + ty setup is overkill; run `ruff check` manually
+- **Existing projects locked to Poetry**. If a large team already depends on Poetry workflows and `poetry.lock`, migrating mid-sprint adds risk for little immediate benefit
+- **Non-Python projects**. This stack is Python-specific; don't force ruff or ty on polyglot repos
+- **Projects requiring stable type checking**. Ty is still beta; for compliance-critical codebases, stick with mypy until ty reaches 1.0
+- **Single-file scripts**. For throwaway scripts or notebooks, the full pre-commit + ruff + ty setup is overkill; run `ruff check` manually
 
 ## Takeaway
 

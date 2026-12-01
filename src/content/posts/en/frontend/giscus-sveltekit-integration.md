@@ -21,7 +21,7 @@ references:
 source_content_hash: 3e32b805845e34455b71d910a4ac02a23b92b1dc32ec0241165e4eda26edc1c4
 ---
 
-I wanted comments on my blog. The site is statically generated -- no server, no database, no backend. I also did not want to ship a heavy third-party script that tracks users or injects ads. My readers are developers who already have GitHub accounts, so a solution that leverages GitHub infrastructure made sense. That led me to Giscus, and while the core integration was straightforward, the edge cases around multilingual routing and localhost leaking caught me off guard.
+I wanted comments on my blog. The site is static and has no backend or database. I wanted to avoid a third-party script that tracks readers or serves ads. My readers already have GitHub accounts, so I chose Giscus. The surprises came when I tested multilingual routes and found that comments made on localhost appeared on the live site.
 
 ---
 
@@ -36,7 +36,7 @@ I evaluated four options before committing:
 | Utterances (GitHub Issues)   | Similar to Giscus, simple                              | Uses Issues (not designed for comments), no reactions |
 | Self-hosted (e.g., Commento) | Full control, no third-party                           | Requires server, database, maintenance                |
 
-Disqus was out immediately -- the tracking, ads, and bundle size contradict everything about a personal blog. Utterances looked promising since it uses the same GitHub auth model as Giscus, but it stores comments as GitHub Issues. Issues are designed for bug reports, not conversations. They lack threading, reactions, and the general UX of a discussion forum.
+I ruled out Disqus because of tracking, ads, and bundle size. Utterances looked promising since it uses the same GitHub auth model as Giscus, but it stores comments as GitHub Issues. Issues are designed for bug reports, not conversations. They lack threading, reactions, and the general UX of a discussion forum.
 
 Self-hosting a comment backend was overkill for a blog with maybe a handful of comments per post.
 
@@ -56,7 +56,7 @@ Giscus uses GitHub Discussions, which are purpose-built for conversations. Free,
 
 ### 1. Enable GitHub Discussions on Your Repository
 
-Go to your repository's Settings, scroll to Features, and check "Discussions." Then create a dedicated category for blog comments -- I named mine "Blog Comments" and set it to the Announcements type. The Announcements type means only the repo owner (Giscus, via its bot) can create new discussion threads. Readers can only reply to existing threads, which prevents stray discussions from cluttering the category.
+Go to your repository's Settings, scroll to Features, and check "Discussions." Then create a category for blog comments. I named mine "Blog Comments" and chose the Announcements type. The Announcements type means only the repo owner (Giscus, via its bot) can create new discussion threads. Readers can only reply to existing threads, which prevents stray discussions from cluttering the category.
 
 ### 2. Configure at giscus.app
 
@@ -172,7 +172,7 @@ This caused a cryptic build error that took longer to diagnose than I would like
 <!-- Note: curly braces will be interpreted -->
 ```
 
-If you document Giscus configuration values in HTML comments and any of those values contain curly braces, Svelte's compiler will try to evaluate them as expressions. The error message points to the "undefined variable" rather than the comment, making it hard to trace.
+If you document Giscus configuration values in HTML comments and any of those values contain curly braces, Svelte's compiler will try to evaluate them as expressions. The error message points to the "undefined variable". To find the source, check the HTML comments for curly braces.
 
 The fix is to keep curly braces out of HTML comments entirely. Use `//` JavaScript comments inside `<script>` blocks instead.
 

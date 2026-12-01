@@ -24,7 +24,7 @@ I was running an Amplitude ETL pipeline when I noticed duplicate records showing
 
 This is a problem any data team hits when they need to recover missing data. The natural instinct is to drop the backfill files in the same bucket path as everything else. But once they're there, your automated pipeline treats them as new data and processes them again.
 
-## The Problem
+## The problem
 
 Mixing regular ETL data with manually recovered backfill data in the same S3 path makes it hard to:
 
@@ -33,7 +33,7 @@ Mixing regular ETL data with manually recovered backfill data in the same S3 pat
 3. **Debug issues** — hard to trace which data came from where
 4. **Manage lifecycle** — can't apply different retention policies
 
-In my case, the backfilled files had the same naming convention and format as automated exports. The daily job silently reprocessed them, causing duplicates downstream. I briefly considered S3 object tags as a lighter-weight solution, but tags are not visible in `ListObjects` responses — you'd need a separate `GetObjectTagging` call per object, making filtering expensive at scale.
+In my case, the backfilled files had the same naming convention and format as automated exports. The daily job silently reprocessed them, causing duplicates downstream. I considered filtering by S3 object tag. Since `ListObjects` responses omit tags, filtering would require a separate `GetObjectTagging` call per object. That cost grows with the number of objects.
 
 ## The Solution: Separate Storage Paths
 
@@ -119,7 +119,7 @@ python etl.py \
   --source-path s3://amplitude-raw-bucket/{PROJECT_ID}-backfill/
 ```
 
-## Options I Considered
+## Options I considered
 
 | Option                      | Pros                                                                | Cons                                                    |
 | --------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------- |
@@ -129,7 +129,7 @@ python etl.py \
 
 I chose separate S3 prefixes because the primary need was preventing the daily ETL from accidentally processing backfill data. Prefix-based separation achieves this with zero code changes to the ETL reader — just point it at a different prefix. S3 tags would have required modifying the ETL to filter by tag on every run, adding latency and API cost.
 
-## When NOT to Use This
+## When not to use this
 
 Not every situation warrants prefix separation:
 

@@ -29,9 +29,9 @@ When a session-state dashboard regenerates from a single source (e.g., today's j
 1. **Full-overwrite regeneration** — Priorities section rebuilt only from today's signal, dropping yesterday's unresolved items.
 2. **Single-source discovery** — only one file pattern scanned; project-level "Next Session" sections in `projects/{p}/todos.md` invisible.
 3. **Conversation-only follow-ups** — "next session: do X" mentioned but never journaled die at `/clear`.
-4. **Untagged items** — entries lacking `(project)` prefix can't route downstream.
+4. **Untagged items.** The regeneration step can't route entries without a `(project)` prefix.
 
-The system here is my own session-wrap skill. `/wrap` runs a fixed sequence of numbered steps at the end of a coding session — journal what happened, then regenerate `ACTIVE-STATUS.md`, a dashboard of what is still open across projects. The step numbers below (5.65, 5.7, 9) are positions in that sequence, and v1.3.0 is a version of that skill, not of anything you can install.
+The system here is my own session-wrap skill. `/wrap` follows a fixed order at the end of a coding session. It records what happened in the journal, then regenerates `ACTIVE-STATUS.md`, a dashboard of what is still open across projects. The step numbers below (5.65, 5.7, 9) are positions in that sequence, and v1.3.0 is a version of that skill, not of anything you can install.
 
 ## Design evolution: 2026-04-28 → 2026-04-30
 
@@ -92,11 +92,11 @@ Three things tripped the rollout:
 
 ## When this fits
 
-This pattern fits any cross-session state dashboard (priorities lists, task trackers, follow-up surfaces) that regenerates each session, skills that summarize work across multiple persistent surfaces (journal + project files + actives folders), and any tool where conversation-only mentions need to survive context clears. It does not fit single-source state where overwrite is intentional (generated reports that should reflect only the latest snapshot), real-time dashboards where carry-forward would mask current state, or throwaway debug output.
+This pattern fits any cross-session state dashboard (priorities lists, task trackers, follow-up views) that regenerates each session, skills that summarize work across multiple persistent surfaces (journal + project files + actives folders), and any tool where conversation-only mentions need to survive context clears. It does not fit single-source state where overwrite is intentional (generated reports that should reflect only the latest snapshot), real-time dashboards where carry-forward would mask current state, or throwaway debug output.
 
 ## Practical takeaway
 
-Cross-session state survives only when every loss mode has a defense. Durable-source-only regeneration kills the overwrite mode. Multi-source additive scanning kills the discovery mode. Keyword-triggered conversation extraction with a single batched prompt kills the conversation-only mode. Auto-derived project tags + soft warnings kill the untagged mode. The generator+lock pattern (vs in-skill merge) is what makes the architecture safe under parallel-wrap concurrency — and it's worth the extra Node script even for a one-user tool.
+A dashboard preserves follow-ups across sessions when it handles each way an item can be lost. Durable-source-only regeneration kills the overwrite mode. Multi-source additive scanning kills the discovery mode. Keyword-triggered conversation extraction with a single batched prompt kills the conversation-only mode. Auto-derived project tags + soft warnings kill the untagged mode. The generator+lock pattern (vs in-skill merge) is what makes the architecture safe under parallel-wrap concurrency — and it's worth the extra Node script even for a one-user tool.
 
 ## References
 

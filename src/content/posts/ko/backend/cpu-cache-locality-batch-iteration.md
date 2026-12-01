@@ -81,7 +81,7 @@ const starts = blocks.map((b) => b.start); // pass 3: same block re-accessed
 
 **작은 규모의 테스트에서는 아무것도 안 보여요.** 100개 미만의 아이템에서는
 접근 패턴과 무관하게 전체 배열이 L1 cache에 들어가요. 문제는 규모가 커져야
-나타나요 -- 큰 객체가 1,000개 이상일 때요.
+나타나요. 큰 객체가 1,000개 이상인 경우예요.
 
 **V8 최적화가 비용을 감춰요.** V8의 hidden class와 inline caching이 페널티를
 부분적으로 완화해요. C/C++보다는 성능 저하가 덜 극적이지만, 규모가 크면 여전히
@@ -108,7 +108,7 @@ for (const block of blocks) {
 
 ## 왜 `forEach`가 아니라 `for...of`인가?
 
-혹시 이런 생각이 들 수 있어요 -- 문제가 여러 번 순회하는 거라면, `forEach`도
+문제가 배열을 여러 번 순회하는 것이라면 `forEach`도
 되지 않나? 맞아요, `forEach`도 단일 패스예요:
 
 ```typescript
@@ -126,7 +126,7 @@ cache locality 측면에서는 맞아요. `for...of`와 `forEach` 모두 배열�
 
 차이는 V8의 TurboFan JIT가 각 구문을 최적화하는 방식에 있어요:
 
-**`for...of`** 는 iterator 프로토콜을 사용해요 -- `Symbol.iterator()`로
+**`for...of`** 는 iterator 프로토콜을 사용해요. `Symbol.iterator()`로
 iterator를 얻고, `.next()`를 루프에서 호출해요. iterator 객체와 매 단계마다
 `{value, done}` 결과 객체를 할당하니까 더 무거워 보여요. 하지만 V8의 escape
 analysis가 일반 배열에서는 두 할당을 모두 제거해요. 어느 객체도 루프 스코프를

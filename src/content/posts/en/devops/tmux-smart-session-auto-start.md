@@ -27,7 +27,7 @@ expanded: true
 
 I wanted every new iTerm2 window (`Cmd+N`) to open with its own tmux session, while reusing detached sessions from closed windows. The obvious approach puts `tmux new -A -s main` in iTerm2's "Send text at start", but that always reattaches to the same `main` session. Every window shows the same panes and content instead of giving you independent workspaces.
 
-The solution went through three iterations before I found one that works reliably across contexts.
+I tried three setups before finding one that worked in iTerm2 without affecting other shells.
 
 > **Update (2026-07-04):** A terminal workspace manager (Herdr) now owns that
 > layer in my setup, so this is no longer my default. I briefly wired Herdr's

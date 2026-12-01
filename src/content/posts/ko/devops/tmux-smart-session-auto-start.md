@@ -25,7 +25,7 @@ references:
     type: official
 ---
 
-새 iTerm2 창(`Cmd+N`)마다 자체 tmux 세션으로 열리되, 닫힌 창의 detach된 세션은 재사용하고 싶었어요. 가장 뻔한 방법 — iTerm2의 "Send text at start"에 `tmux new -A -s main`을 넣는 것 — 은 항상 같은 `main` 세션에 다시 attach돼요. 그러면 모든 창이 독립된 작업 공간 대신 같은 pane과 내용을 보여주죠.
+새 iTerm2 창(`Cmd+N`)마다 자체 tmux 세션으로 열리되, 닫힌 창의 detach된 세션은 재사용하고 싶었어요. iTerm2의 "Send text at start"에 `tmux new -A -s main`을 넣으면 항상 같은 `main` 세션에 다시 연결돼요. 그러면 모든 창이 독립된 작업 공간 대신 같은 pane과 내용을 보여주죠.
 
 모든 컨텍스트에서 안정적으로 동작하는 방법에 안착할 때까지 세 번을 갈아엎었어요.
 
@@ -46,11 +46,11 @@ iTerm2의 "Send text at start" 설정에 `tmux new -A -s main\n`을 넣으면 `-
 | iTerm2 Profile Command(선택)  | 셸 프로파일과 분리, 스킵 조건 불필요   | 빠른 닫기/열기 시 알려진 race condition                     |
 | Herdr `default_shell` wrapper | Herdr 네이티브 설정, 앱 재시작 없이 reload | tmux를 Herdr 아래에 중첩, 키·마우스 처리에서 의도적 트레이드오프 필요 |
 
-`.zshrc` 방식은 처음엔 괜찮아 보였어요 — 비iTerm2 컨텍스트를 건너뛰려고 guard 조건(`$TERM_PROGRAM`, `[[ -t 0 ]]`)을 넣었죠. 하지만 zsh 프로파일을 소싱하는 프로그램들(VS Code 통합 터미널, `zsh -l`을 쓰는 셸 스크립트)이 여전히 tmux 블록을 예상치 못하게 실행시킬 수 있었어요. 근본 문제는 이거예요: `.zshrc`는 너무 많은 컨텍스트에서 실행돼서 안전하게 게이트하기 어려워요.
+`.zshrc` 방식은 처음엔 괜찮아 보였어요. 비iTerm2 컨텍스트를 건너뛰려고 guard 조건(`$TERM_PROGRAM`, `[[ -t 0 ]]`)을 넣었죠. 하지만 zsh 프로파일을 소싱하는 프로그램들(VS Code 통합 터미널, `zsh -l`을 쓰는 셸 스크립트)이 여전히 tmux 블록을 예상치 못하게 실행시킬 수 있었어요. 근본 문제는 이거예요: `.zshrc`는 너무 많은 컨텍스트에서 실행돼서 안전하게 게이트하기 어려워요.
 
 ## 해결 방법: iTerm2 Profile Command
 
-tmux 시작을 iTerm2 Profile Command로 옮기면 컨텍스트 문제가 완전히 사라져요 — 스크립트는 iTerm2가 탭을 열 때만 실행되고 VS Code나 SSH, 스크립트 컨텍스트에서는 절대 실행되지 않아요.
+tmux 시작을 iTerm2 Profile Command로 옮기면 컨텍스트 문제가 완전히 사라져요. 스크립트는 iTerm2가 탭을 열 때만 실행되고 VS Code나 SSH, 스크립트 컨텍스트에서는 절대 실행되지 않아요.
 
 **스크립트 위치:** `~/.local/bin/tmux-smart-attach`
 
@@ -101,7 +101,7 @@ Herdr를 원래의 pane 시작 방식으로 되돌리려면, `[terminal]` 오버
 herdr server reload-config
 ```
 
-이걸 opt-in으로 둔 데는 이유가 있어요 — tmux를 Herdr 아래에 중첩시키거든요. 그러니 각 Herdr pane이 그냥 평범한 셸로 열리길 바란다면 `[terminal].default_shell`은 설정하지 않고 두면 돼요.
+이걸 opt-in으로 둔 데는 이유가 있어요. tmux를 Herdr 아래에 중첩시키거든요. 그러니 각 Herdr pane이 그냥 평범한 셸로 열리길 바란다면 `[terminal].default_shell`은 설정하지 않고 두면 돼요.
 
 ## 동작 방식
 
@@ -135,7 +135,7 @@ gap-filling 로직 덕분에 세션 1을 kill하면(`tmux kill-session -t 1`) �
 
 ## 알려진 제한 사항
 
-빠른 닫기/열기 시 race condition이 있어요: `Cmd+W` 직후 바로 `Cmd+N`을 하면 중복 세션이 생길 수 있어요. iTerm2가 창을 완전히 닫는 데 ~1초가 걸리거든요(애니메이션 + pty 정리). 그 사이 tmux 서버는 이전 세션을 여전히 attached로 봐요. `kill -0` PID 체크와 sleep-retry 방식을 시도했지만 iTerm2의 닫기 파이프라인이 non-blocking 해결책을 쓰기엔 너무 느려요. 실제로는 문제를 거의 일으키지 않아요 — 중복 세션은 다음번에 그냥 재사용되거든요.
+창을 닫자마자 다시 열면 경합이 생겨요. `Cmd+W` 직후 `Cmd+N`을 누르면 세션이 중복될 수 있어요. iTerm2가 창을 완전히 닫는 데 ~1초가 걸리거든요(애니메이션 + pty 정리). 그 사이 tmux 서버는 이전 세션을 여전히 attached로 봐요. `kill -0` PID 체크와 sleep-retry 방식을 시도했지만 iTerm2의 닫기 파이프라인이 non-blocking 해결책을 쓰기엔 너무 느려요. 다음에 창을 열 때 중복 세션을 재사용해서 실제로는 문제가 거의 없어요.
 
 ## 언제 사용하면 좋을까
 
@@ -154,7 +154,7 @@ gap-filling 로직 덕분에 세션 1을 kill하면(`tmux kill-session -t 1`) �
 
 ## 마무리
 
-`.zshrc`에서 tmux를 자동 시작하면 비터미널 zsh 컨텍스트가 깨져요. 로직을 iTerm2 Profile Command로 옮기면 완전히 분리돼요 — 스크립트가 iTerm2가 탭을 열 때만 실행되니까요. `#!/bin/zsh -l` shebang이 전체 셸 환경 로드를 보장하고, gap-filling을 쓰는 숫자 세션 이름이 창마다 자체 작업 공간을 주고, detached 세션 재사용 덕분에 창을 닫아도 작업을 잃지 않아요.
+`.zshrc`에서 tmux를 자동 시작하면 비터미널 zsh 컨텍스트가 깨져요. 로직을 iTerm2 Profile Command로 옮기면 완전히 분리돼요. 스크립트가 iTerm2가 탭을 열 때만 실행되니까요. `#!/bin/zsh -l` shebang이 전체 셸 환경 로드를 보장하고, gap-filling을 쓰는 숫자 세션 이름이 창마다 자체 작업 공간을 주고, detached 세션 재사용 덕분에 창을 닫아도 작업을 잃지 않아요.
 
 ## 참고 자료
 

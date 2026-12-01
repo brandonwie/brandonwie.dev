@@ -36,7 +36,7 @@ record**. A recurring series gets one record for the series itself plus one
 **instance record** per occurrence, and each instance points back at its series
 through a parent-link column.
 
-## Two Types of Cleanup
+## Two types of cleanup
 
 After a sync, the local database accumulates records that no longer reflect
 reality. They fall into two categories that look similar and require
@@ -61,7 +61,7 @@ Stale records are absent from the response entirely — the event was deleted fr
 Google, so it shouldn't exist locally either. Orphan records are present in the
 response but point at a series record that is no longer there.
 
-## Why Order Matters
+## Why order matters
 
 This is the bug that made me realize these are two separate problems. I had
 orphan detection running before stale cleanup, which set up a self-inflicted
@@ -77,7 +77,7 @@ The correct order is stale cleanup first, then orphan detection. Stale cleanup
 removes everything absent from the response. Only then can orphan detection
 safely ask whether the remaining instance records still have a valid parent.
 
-## Stale Record Cleanup
+## Stale record cleanup
 
 Stale cleanup runs during full sync only — no sync token, or a resync after a
 410 GONE. Google's sync guide draws this line clearly: a full sync returns the
@@ -104,7 +104,7 @@ Set once turns the whole pass into O(n + m).
 Stale cleanup handles every record type: series, standalone events, and
 instances alike. If it isn't in a full response, it's stale.
 
-## Orphan Record Detection
+## Orphan record detection
 
 Orphan detection runs on all syncs, incremental and full. It walks every
 instance record in the response and decides one of three things: link it to its
@@ -125,7 +125,7 @@ if (record.status === Status.Cancelled && !parentRecord) {
 }
 ```
 
-## Decision Table
+## Decision table
 
 | Scenario                                       | Pass             | Action                |
 | ---------------------------------------------- | ---------------- | --------------------- |
@@ -134,7 +134,7 @@ if (record.status === Status.Cancelled && !parentRecord) {
 | Instance in response, no parent, cancelled     | Orphan detection | Hard delete (orphan)  |
 | Instance in response, no parent, not cancelled | Orphan detection | Keep (partial access) |
 
-## Performance at Scale
+## Performance at scale
 
 For accounts with large calendars (100k+ records), three things mattered:
 
@@ -152,7 +152,7 @@ for (let i = 0; i < staleIds.length; i += BATCH_SIZE) {
 }
 ```
 
-## When This Applies
+## When this applies
 
 Run stale cleanup during full syncs — initial sync, or a resync after a 410
 GONE — where Google returns the complete event set. Run orphan detection on any

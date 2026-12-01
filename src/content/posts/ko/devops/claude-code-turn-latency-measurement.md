@@ -22,7 +22,7 @@ source_updated: 2026-04-14T00:00:00.000Z
 translation_date: '2026-05-10'
 ---
 
-최근 release 이후 Claude Code session이 5배 느려졌다는 보고가 있었어요. config를 만지기 전에 이게 진짜인지부터 확인해야 했어요. perception은 믿을 만하지 않아요 — 사람은 고통스러웠던 case를 평범한 것보다 더 잘 기억하고, 보고된 규모는 양방향으로 2배씩 틀릴 수 있어요. 뭘 investigate할지 정하기 전에 객관적인 숫자가 필요했어요.
+최근 release 이후 Claude Code session이 5배 느려졌다는 보고가 있었어요. config를 만지기 전에 이게 진짜인지부터 확인해야 했어요. perception은 믿을 만하지 않아요. 사람은 고통스러웠던 case를 평범한 것보다 더 잘 기억하고, 보고된 규모는 양방향으로 2배씩 틀릴 수 있어요. 뭘 investigate할지 정하기 전에 객관적인 숫자가 필요했어요.
 
 다행히 Claude Code는 이미 모든 session transcript를 `~/.claude/projects/{project_slug}/*.jsonl`에 자동으로 써요. 줄마다 하나의 message가 있고, 각 줄마다 밀리초 단위의 `timestamp` 필드가 달려 있어요. 모든 과거 session이 ground truth로 측정 가능해요. 추가 instrumentation도 필요 없어요. data는 이미 disk에 있어요.
 
@@ -208,11 +208,11 @@ JSONL transcript parsing이 이긴 이유는 **retroactive 측정이 결정적�
 - 집단이 아니라 단일 turn을 측정할 때 — JSONL timestamp는 모아서 보면 믿을 만하지만, 개별 turn에는 clock skew나 client-side 지연이 끼어들 수 있어요.
 - 서브 100ms 정밀도가 필요할 때 — Claude Code가 밀리초 단위로 timestamp를 찍긴 하지만, 네트워크를 건너간 측정은 그 단위에서 noisy해요.
 
-## 정리
+## 턴 단위로 측정하고 진단 정보 남기기
 
 - **diagnostic column이 스스로의 bug를 잡아 줘요.** 요약 통계만 필요할 것 같아도, 측정 tool엔 항상 per-turn metadata를 포함시키세요. `u_chars=0` diagnostic이 Trap 2로 이어 준 유일한 신호였어요.
 - **가설부터 진술하세요.** 요약 숫자를 신뢰하기 전에 측정이 어떤 assumption을 하고 있는지 나열하고, 그걸 부정할 수 있는 증거를 찾아보세요. 제 첫 pass 분석은 "tail-only blow-up, 2.4x"를 자신 있게 보고했지만, tool 자체의 diagnostic output이 요약 숫자와 모순된 덕분에 "uniform 2x + tail 4x"로 수정됐어요.
-- **perception보다 측정을 먼저 의심하세요.** 멀쩡한 정신의 사용자 보고가 내 측정과 ~2배 넘게 disagree한다면 tool 어딘가에 문제가 있을 가능성이 높아요. Trap 2가 정확히 이 error를 반대 방향으로 만들었어요 — tool이 tool cycle을 user turn으로 세면서 slowdown을 과소평가했어요.
+- **perception보다 측정을 먼저 의심하세요.** 멀쩡한 정신의 사용자 보고가 내 측정과 ~2배 넘게 disagree한다면 tool 어딘가에 문제가 있을 가능성이 높아요. Trap 2가 정확히 이 error를 반대 방향으로 만들었어요. Tool이 tool cycle을 user turn으로 세면서 slowdown을 과소평가했어요.
 - **baseline commit hash는 싼 보험이에요.** 모든 before/after 측정에서 baseline 숫자 옆에 commit hash를 기록하세요. parallel-session 오염이 invisible 대신 detectable해져요.
 - **"data가 없다"가 자동으로 "활동이 없다"를 뜻하지 않아요.** instrumentation과 측정 대상이 같은 config 파일로 제어될 때, sparse한 tracking data는 "활동이 적었다"가 아니라 "측정이 꺼진 대상을 가리키고 있었다"일 수 있어요. tracking window의 시작 시점을 측정 대상의 config 변경 이력과 항상 cross-reference하세요. 관련 flag가 window 도중에 바뀌었다면 실제 window는 그 flip 시점부터예요.
 - **data가 이미 disk에 있다면, retroactive 측정이 "probe를 추가"보다 나아요.** JSONL transcript는 이미 거기 있어요. instrument하지 말고 parse하세요.

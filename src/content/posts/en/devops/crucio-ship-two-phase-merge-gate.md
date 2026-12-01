@@ -34,7 +34,7 @@ source_content_hash: 203e433da9adb3117c78ba17d046a1a1d350d56d5cde89f4552c36d13df
 | 1.5   | `gh pr merge --merge --delete-branch` | **Irreversible** (without revert PR) |
 | 2     | Dispatch deploy + verify chain fires  | **Production-affecting**             |
 
-Phase 1.5 is the one that matters. Once `gh pr merge --merge` lands the commit on the base branch, the way back is a second pull request that reverts the merge commit — cheap, but no longer free, and it leaves a trail.
+Phase 1.5 is the approval step. Once `gh pr merge --merge` lands the commit on the base branch, reverting the merge takes a second pull request and leaves a record.
 
 The skill supports `+merge` as an arg that runs all three phases in one invocation. Convenient — but it removes the "operator looks at green CI and decides to authorize merge" step. For a portfolio prod environment with manual smoke tests, that gate has real value. The skill itself doesn't need modification — invoking with vs without `+merge` IS the gate.
 

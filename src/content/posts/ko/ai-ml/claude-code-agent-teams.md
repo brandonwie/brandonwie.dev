@@ -254,7 +254,6 @@ session이 안전해요.
 write를 serialize하지 않고 teammate를 띄웠다고 결과가 lead에게 도착하는 것도
 아니에요.
 
-공식 동작과 version별 증거도 분리해야 해요. 현재 문서를 기준으로 시작하고,
-설정과 다르게 움직일 때 설치한 release의 runtime log를 봐요. 과거 binary
-string과 pane 우회는 당시 incident를 설명할 수 있지만 오늘의 contract는
-아니에요.
+현재 문서에서 예상 동작을 확인하고, 설정과 다르게 동작하면 설치한
+버전의 런타임 로그를 보세요. 과거 바이너리 문자열과 pane 우회는 당시
+버전에서 무슨 일이 있었는지 설명하는 자료예요.

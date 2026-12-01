@@ -22,21 +22,20 @@ references:
 ---
 
 AI code review tools (GitHub Copilot, Claude, Codex) catch real bugs and save
-time. But they also generate false positives -- flagging code that is correct,
-suggesting features that already exist, or raising concerns about scenarios that
-cannot happen. After reviewing dozens of AI-generated PR comments across
+time. They can also flag correct code, suggest features that already exist, or
+flag scenarios that cannot happen. After reviewing dozens of AI-generated PR comments across
 multiple projects, I noticed the same failure modes repeating. This post
 catalogs six patterns of invalid AI feedback and provides a triage workflow for
 each.
 
 ---
 
-## The Problem
+## The problem
 
 AI reviewers analyze code without full project context. They see diffs in
 isolation, miss cross-file dependencies, and apply general best practices
 without evaluating whether those practices apply to your specific situation.
-The result: a mix of genuinely useful feedback buried under false positives.
+The false positives made it harder to find the useful feedback.
 
 Without a systematic way to triage AI reviews, you either waste time
 implementing unnecessary changes or dismiss everything and miss real issues.
@@ -167,7 +166,7 @@ code already accounts for it.
 
 **Mitigation**:
 
-- Add inline comments explaining WHY the approach is correct, not just WHAT it
+- Add inline comments explaining why the approach is correct and what it
   does
 - Document the invariant directly in the code:
   `// NOTE: ±1 day buffer covers all IANA offsets (max ±14h < 24h)`
@@ -242,7 +241,7 @@ specific deployment context.
 
 ---
 
-## Why This Matters
+## Why This matters
 
 AI code reviews are a net positive. They catch typos, security issues, and logic
 errors that humans miss during fatigue. But treating every AI comment as a
@@ -254,7 +253,7 @@ minutes: check if the code has changed, check if the feature exists, verify
 whether the design is intentional, assess whether the concern is realistic.
 
 The most effective long-term mitigation is the same across all patterns:
-**write comments that explain WHY, not just WHAT.** AI reviewers (and human
+**Explain the reason for the code in a comment.** AI reviewers (and human
 ones) cannot infer design intent from code alone. A one-line comment explaining
 the invariant, the pre-filter, or the intentional trade-off prevents the same
 false positive from surfacing on every future review.

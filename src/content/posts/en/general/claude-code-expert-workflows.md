@@ -34,7 +34,7 @@ references:
 source_content_hash: cd26667629957c2b984388156e2947aa3c6bbd5ca61424dc680d0f7545da697d
 ---
 
-Claude Code works well out of the box, but without a structured workflow the sessions drift. Context windows fill with history that no longer matters, parallel work goes unused, and the quality of generated code swings between fine and subtly broken.
+Claude Code works with the default settings. Long sessions still need clear instructions and review. Context windows fill with history that no longer matters, parallel work goes unused, and the quality of generated code swings between fine and subtly broken.
 
 Experienced practitioners have worked out patterns for this. The problem is that the advice is scattered across tweets, blog posts, and GitHub repos, and some of it looks contradictory until you notice that each person is optimizing a different layer.
 

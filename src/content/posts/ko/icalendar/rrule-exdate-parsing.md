@@ -56,7 +56,7 @@ Google Calendar은 recurrence를 혼합된 내용의 배열로 저장합니다:
 ];
 ```
 
-순서를 보세요: EXDATE가 먼저, RRULE이 나중. `rrulestr()`가 이걸 파싱하려고 하면:
+EXDATE가 먼저 나오고 RRULE이 뒤따라요. 이 순서로 `rrulestr()`을 호출하면 다음과 같이 동작해요.
 
 - RRULE이 먼저 오고 EXDATE가 뒤에 오길 기대
 - EXDATE의 TZID 파라미터를 제대로 처리 못함

@@ -59,7 +59,7 @@ API가 반환한 시간 기준으로 정리돼요. 하지만 그 파일 안의 �
 | event_time으로 파티셔닝 (선택됨)       | 정확한 날짜 배치; 늦은 데이터 처리 | event payload 파싱 필요; append mode에 downstream dedup 필요 |
 | 둘 다로 파티셔닝 (dual write)          | 두 가지 접근 패턴 지원             | 이중 스토리지 비용; 두 파티션 스킴 유지 복잡성               |
 
-arrival time으로 파티셔닝하는 게 가장 간단한 접근이에요 -- 파일명에서
+arrival time으로 파티셔닝하는 게 가장 간단한 접근이에요. 파일명에서
 날짜를 사용하고 event payload를 파싱하지 않아도 되니까요. 하지만
 analytical 쿼리는 거의 항상 "이벤트가 언제 발생했는지"로 필터링하지, "파일을
 언제 받았는지"로 필터링하지 않아요. 제가 본 파이프라인에서는 자기 event
@@ -226,16 +226,16 @@ GCS, HDFS)에 수집하는 모든 ETL 파이프라인에 적용돼요. 특히 �
 
 ## 사용하지 않아도 되는 경우
 
-- **실시간 스트리밍** -- Amplitude의 실시간 이벤트 스트리밍(webhook이나
+- **실시간 스트리밍**. Amplitude의 실시간 이벤트 스트리밍(webhook이나
   Kafka)을 사용한다면, 이벤트가 타임스탬프가 이미 첨부된 채로 개별적으로
   도착해요. 파일 수준 파티셔닝 로직은 적용되지 않아요.
-- **소규모 analytics** -- Amplitude 데이터가 단일 쿼리에 맞는 규모(일
+- **소규모 analytics**. Amplitude 데이터가 단일 쿼리에 맞는 규모(일
   100만 이벤트 미만)라면, CSV로 내보내거나 Dashboard API를 사용하는 게
   ETL 파이프라인을 구축하는 것보다 간단해요.
-- **Amplitude 외 소스** -- nested ZIP+GZIP 형식과 파일 명명 규칙은
+- **Amplitude 외 소스**. Nested ZIP+GZIP 형식과 파일 명명 규칙은
   Amplitude 고유해요. 다른 이벤트 플랫폼은 다른 export 형식을 사용해요.
 
-## 핵심 요약
+## 수집 시각 대신 event_time으로 파티셔닝하기
 
 arrival time이 아닌 `event_time`으로 파티셔닝하세요. raw 버킷의 파일
 이름은 Amplitude가 데이터를 export한 시간이지, 이벤트가 발생한 시간이

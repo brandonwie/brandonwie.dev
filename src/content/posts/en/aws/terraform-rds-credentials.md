@@ -28,11 +28,11 @@ source_content_hash: 4eb3bcd5d3ac64a954c14f427420dbbf47aeb372113fa67fe5648097249
 
 Run `git log -p` over an old Terraform repository and there is a decent chance a database password shows up in plaintext inside some `main.tf`. Deleting it in a later commit does not undo that. Git never forgets: the value stays in history, readable by anyone who can clone the repo. And unless somebody rotated the credential, the password in that old commit is still the password.
 
-That is the failure mode Terraform's variable handling exists to prevent. The fix is not complicated -- Terraform has several built-in mechanisms for handling sensitive values -- but you need to pick the right one for your situation.
+That is the failure mode Terraform's variable handling exists to prevent. Terraform has several built-in ways to handle sensitive values. The right one depends on where you run Terraform and how you store credentials.
 
 ---
 
-## The Four Methods
+## The four methods
 
 There are four ways to pass RDS credentials to Terraform without hardcoding them. Each suits a different workflow.
 
@@ -50,7 +50,7 @@ terraform apply
 
 This is the recommended approach for CI/CD pipelines. GitHub Actions, GitLab CI, and AWS CodeBuild all support injecting secrets as environment variables. The credentials never touch disk, never appear in Terraform files, and are scoped to the execution environment.
 
-The naming convention is strict: `TF_VAR_` followed by the exact variable name from your `variables.tf`. For a variable named `rds_master_password`, the environment variable has to be `TF_VAR_rds_master_password`. A mismatched suffix does not raise an error -- Terraform simply treats the variable as unset and falls back to its default, or prompts for it.
+The naming convention is strict: `TF_VAR_` followed by the exact variable name from your `variables.tf`. For a variable named `rds_master_password`, the environment variable has to be `TF_VAR_rds_master_password`. A mismatched suffix does not raise an error. Terraform treats the variable as unset and falls back to its default, or prompts for it.
 
 ### Method 2: terraform.tfvars (Best for Local Development)
 
@@ -63,7 +63,7 @@ rds_master_password = "your-password"
 
 This is convenient for local development because you set it once and forget it. But the file contains secrets in plaintext, so it must be in `.gitignore`. Every developer on the team needs their own copy, distributed through a secure channel (password manager, encrypted Slack message, etc.).
 
-Auto-loading covers more filenames than the obvious one. Terraform picks up `terraform.tfvars`, `terraform.tfvars.json`, and anything ending in `.auto.tfvars` or `.auto.tfvars.json`. Any other name -- `prod.tfvars`, say -- needs the explicit flag:
+Auto-loading covers more filenames than the obvious one. Terraform picks up `terraform.tfvars`, `terraform.tfvars.json`, and anything ending in `.auto.tfvars` or `.auto.tfvars.json`. For another name such as `prod.tfvars`, pass the flag explicitly:
 
 ```bash
 terraform apply -var-file="prod.tfvars"
@@ -118,7 +118,7 @@ Here is how the four methods compare:
 
 ## Variable Configuration
 
-Regardless of which method you use to supply the values, you need corresponding variable declarations in `variables.tf`. The `sensitive = true` flag is critical -- it tells Terraform to keep the value out of CLI output, plan diffs included.
+Regardless of which method you use to supply the values, you need corresponding variable declarations in `variables.tf`. The `sensitive = true` flag is critical. It tells Terraform to keep the value out of CLI output, plan diffs included.
 
 ```hcl
 # variables.tf
@@ -146,7 +146,7 @@ terraform plan
 # ~ master_password = (sensitive value)
 ```
 
-The redaction applies wherever Terraform displays values: plan output, `terraform show`, and state representations printed to the user. The value is still written to the state file itself -- `sensitive = true` controls display, not storage, and Terraform's docs say so plainly. A local state file is plaintext, secrets included. If the state needs to be encrypted at rest, that comes from the backend: S3 with encryption enabled, GCS with customer-managed keys, HCP Terraform.
+The redaction applies wherever Terraform displays values: plan output, `terraform show`, and state representations printed to the user. Terraform still writes the value to the state file. `sensitive = true` hides the value in output. A local state file is plaintext, secrets included. If the state needs to be encrypted at rest, that comes from the backend: S3 with encryption enabled, GCS with customer-managed keys, HCP Terraform.
 
 ---
 
@@ -170,6 +170,6 @@ Five rules for keeping RDS credentials out of trouble:
 
 The right method depends on where Terraform runs. For local development, a `.tfvars` file in `.gitignore` is the path of least resistance. For CI/CD, environment variables keep secrets out of files entirely. For production, AWS Secrets Manager provides the strongest guarantees.
 
-Whatever method you choose, the `sensitive = true` flag on your variable declarations is non-negotiable. It costs nothing and prevents the most common credential leak vector: someone running `terraform plan` in a shared terminal or CI log and the password appearing in plaintext.
+Whatever method you choose, the `sensitive = true` flag on your variable declarations is non-negotiable. It costs nothing and helps keep the password out of the output when someone runs `terraform plan` in a shared terminal or CI job.
 
-Start with environment variables. Graduate to Secrets Manager when your team or compliance requirements demand it. And if you find hardcoded credentials in an existing Terraform repo, rotate them immediately -- removing them from the current code does not remove them from Git history.
+Start with environment variables. Graduate to Secrets Manager when your team or compliance requirements demand it. And if you find hardcoded credentials in an existing Terraform repo, rotate them immediately. Removing them from the current code does not remove them from Git history.

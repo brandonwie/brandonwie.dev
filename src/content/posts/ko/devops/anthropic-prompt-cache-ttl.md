@@ -58,7 +58,7 @@ cache key는 prefix 전체를 순서대로 해시한 값이에요. system prompt
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | 세션 중간에 `CLAUDE.md` 편집                  | prefix 변경 → cache 전부 사망 → 이후 모든 메시지를 다시 처리                                                                         |
 | 세션 중간에 MCP server 추가/제거               | 도구 정의 변경 → 전부 무효화. **Claude Code는 시작 때 도구 목록을 잠가서** 이걸 막아요.                                              |
-| 모델 전환 (Opus ↔ Sonnet)                     | 다른 모델 = 다른 cache. `tool_choice` 변경도 무효화.                                                                                  |
+| Opus와 Sonnet 간 전환                     | 다른 모델 = 다른 cache. `tool_choice` 변경도 무효화.                                                                                  |
 | system prompt에 timestamp나 동적 콘텐츠       | 매 turn마다 prefix가 달라져요 → 절대 hit 안 해요                                                                                       |
 | `/compact`                                    | **안전해요.** Claude Code가 같은 cache prefix(system + tools + CLAUDE.md) 뒤에 대화 요약을 다시 만들어요. prefix 재사용은 의도된 동작이에요. |
 | `/clear`                                      | 세션을 통째로 비워요. 다음 메시지는 cold.                                                                                              |
@@ -94,7 +94,7 @@ Pro/Max 구독자는 cache miss로 \$가 청구되진 않아요(정액 요금). 
 | 세션을 활성으로 유지                      | 작업 도중 cache가 만료되지 않게 해요. 자리 비우기 전에 한 turn 채우고 가요. keepalive pinger는 API/token billing에서는 도움이 되지만, Pro/Max에서는 quota를 태워요. |
 | CLAUDE.md를 가볍게                        | 세션 시작 때 한 번 로드돼서 cache prefix에 영원히 박혀요. 세부 워크플로는 호출 시점에 lazy load되는 **skill**로 옮겨요.            |
 | MCP server는 처음부터 잠가서              | 세션 도중에 server를 켰다 껐다 하지 말아요. `.mcp.json`을 한 번만 설정해요.                                                       |
-| 한 세션 안에서 모델 고정                  | 한 작업 안에서 Opus ↔ Sonnet을 갈아끼우지 않아요.                                                                                  |
+| 한 세션 안에서 모델 고정                  | 한 작업에서는 처음 고른 Opus나 Sonnet 모델을 계속 쓰세요.                                                                                  |
 | 길이가 큰 작업엔 subagent                  | 무거운 파일 읽기, 로그 덤프 같은 건 subagent로 빼요. 길이가 큰 토큰은 subagent 컨텍스트에 머물고, 요약만 돌아와요.                |
 | `/compact`은 써도 돼요                    | cache를 의식해서 만들어졌어요. 컨텍스트가 차오르면 부담 없이 써요.                                                                |
 | `/usage` 모니터링                         | cache hit 비율이 90% 미만이면 prefix 어딘가가 무효화되고 있다는 뜻이에요. 원인을 찾아요.                                          |
@@ -115,7 +115,7 @@ Claude Code 사용자에겐 의미가 없는 얘기예요. Anthropic이 5분을 
 
 ## 실용적인 정리
 
-cache TTL regression은 조용해요. 대신 비용은 진짜로 들어요. 200K 토큰 Opus 세션에서 cold write 한 번에 \$1.25, 그리고 5분을 넘기는 idle 구간 수만큼 곱해서요. 직접 만질 수 있는 레버는 이거예요. 세션을 활성으로 유지(자리 비우기 전 filler turn, API/token billing에서만 keepalive가 맞는 trade-off인지 확인), CLAUDE.md를 가볍게 유지(세부 워크플로는 lazy load되는 skill로), MCP server를 처음부터 잠그기, 한 세션 안에서 모델 고정, 길이 큰 작업은 subagent로 빼서 무거운 토큰이 cache prefix에 안 들어오게 하기. `/compact`은 cache 친화적으로 디자인됐어요. 그냥 써요. `/usage`에서 cache hit 비율이 90% 아래로 떨어지면 그게 신호예요. 어디선가 prefix가 무효화되고 있다는 뜻이에요.
+200K 토큰 Opus 세션에서 cold write 한 번에 \$1.25가 들어요. 5분 넘게 쉬어 캐시가 만료될 때마다 다시 드는 비용이에요. 직접 바꿀 수 있는 설정과 습관은 다음과 같아요. 세션을 활성으로 유지(자리 비우기 전 filler turn, API/token billing에서만 keepalive가 맞는 trade-off인지 확인), CLAUDE.md를 가볍게 유지(세부 워크플로는 lazy load되는 skill로), MCP server를 처음부터 잠그기, 한 세션 안에서 모델 고정, 길이 큰 작업은 subagent로 빼서 무거운 토큰이 cache prefix에 안 들어오게 하기. `/compact`은 cache 친화적으로 디자인됐어요. 그냥 써요. `/usage`에서 cache hit 비율이 90% 아래로 떨어지면 그게 신호예요. 어디선가 prefix가 무효화되고 있다는 뜻이에요.
 
 ## References
 

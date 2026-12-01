@@ -65,9 +65,7 @@ cross-session buffer, and the friction logs. There is no second copy to keep in
 sync, because there is no second copy. `.agents/` is the canonical store, and
 every runtime is a _view_ onto it.
 
-That makes one operating rule load-bearing for both humans and agents: **edit
-the source of truth, never the symlink.** Hold onto that: it sounds like a
-style preference, and it is actually a correctness constraint. We will see why
+**Edit the canonical file.** Editing a symlink can replace it and leave the canonical file untouched. We will see why
 in a moment.
 
 A single canonical folder buys you authoring discipline, but it does not, by

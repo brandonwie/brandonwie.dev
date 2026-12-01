@@ -24,7 +24,7 @@ references:
 source_content_hash: bedab54b9abc1be02baaa311ca81c21010f975cc6a9a20451f47f68a845de635
 ---
 
-두 session이 같은 repo를 건드려요. 하나가 먼저 들어가고, 나머지 하나는 conflict를
+두 세션이 같은 저장소를 수정해요. 한쪽 변경이 먼저 반영되면 다른 쪽은 충돌을
 만나죠. 그러면 다들 "시작하기 전에 branch부터 확인하자"라는 교훈을 얻어요. agent를
 병렬로 굴리면 보통 이런 Git 문제처럼 보여요.
 

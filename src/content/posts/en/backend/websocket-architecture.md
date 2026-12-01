@@ -31,17 +31,17 @@ source_content_hash: d760abb213f1b5a1b43ffd3f3c9c15578eae6d644fdc957645fbc8e40dd
 
 Our users kept refreshing the page to check if their calendar sync was done. We needed the server to push a "sync complete" notification in real time, but our NestJS backend ran on multiple ECS containers behind an ALB. So if a background job finishes on Container 2, how does User A, connected to Container 1, ever hear about it?
 
-Answering that took us through the whole path: how ALB handles the HTTP upgrade, how Redis Pub/Sub bridges containers, and what actually happens when a connection drops.
+To answer that, I traced the HTTP upgrade through ALB, checked how Redis Pub/Sub relayed messages between containers, and looked at what happened when a connection dropped.
 
 ---
 
-## The Problem
+## The problem
 
 A NestJS backend running on AWS ECS needs to push real-time notifications to browser clients (e.g., "sync complete" after a background job finishes). HTTP polling wastes resources and adds latency. WebSockets solve this, but introducing them in a containerized, load-balanced environment raises questions: How does ALB handle the HTTP-to-WebSocket upgrade? How do multiple containers broadcast to clients connected to different instances? What happens when connections drop?
 
 ---
 
-## Difficulties Encountered
+## Difficulties encountered
 
 - We assumed ALB actively manages WebSocket state. It does not. Once the HTTP
   upgrade handshake is done, ALB is a TCP tunnel and nothing more. That
@@ -61,7 +61,7 @@ A NestJS backend running on AWS ECS needs to push real-time notifications to bro
 
 ---
 
-## Architecture Overview
+## Architecture overview
 
 ```mermaid
 flowchart LR
@@ -70,7 +70,7 @@ flowchart LR
     Container --> Redis["Redis"]
 ```
 
-### Connection Flow
+### Connection flow
 
 1. **Client** sends HTTP request with `Upgrade: websocket` header
 2. **ALB** receives request, routes to a container
@@ -80,7 +80,7 @@ flowchart LR
 
 ---
 
-## Component Responsibilities
+## Component responsibilities
 
 | Component            | Role                                                             |
 | -------------------- | ---------------------------------------------------------------- |
@@ -97,7 +97,7 @@ So if Socket.io manages the connection, why keep an ALB at all? Because of netwo
 
 ## Why We Need ALB
 
-### Initial Connection Routing
+### Initial connection routing
 
 ```text
 Without ALB:
@@ -117,7 +117,7 @@ That covers how clients reach containers. The harder problem is how containers r
 
 ## Redis for Multi-Container Broadcasting
 
-### The Problem
+### The problem
 
 With multiple ECS containers, User A might connect to Container 1, but the sync job runs on Container 2.
 
@@ -287,7 +287,7 @@ Sticky sessions route reconnections back to the same container:
 
 ---
 
-## When to Use
+## When to use
 
 - Real-time notifications to browser clients, where the server has to push
   updates (sync status, live collaboration, chat) without the client polling
@@ -299,7 +299,7 @@ Sticky sessions route reconnections back to the same container:
 
 ---
 
-## When NOT to Use
+## When not to use
 
 - Simple request-response APIs. If the client only needs data when it explicitly
   asks, REST or GraphQL is simpler and carries no persistent connection overhead
@@ -347,7 +347,7 @@ On paper the architecture looks heavy. The mental model turns out to be small on
 
 4. Know the three disconnect scenarios. A normal tab close sends a TCP FIN and is detected instantly. A network drop sends nothing and only surfaces through the ping/pong timeout after roughly 25 seconds. The ALB idle timeout at 60 seconds rarely fires, thanks to the heartbeat. Socket.io handles all three on its own, but knowing which one you are looking at makes production debugging much faster.
 
-If you are adding real-time features to a containerized backend, Socket.io with the Redis adapter behind an ALB covers connection management, reconnection, and cross-container messaging without writing any of it yourself.
+For a containerized backend that needs real-time updates, Socket.io with the Redis adapter behind an ALB covers connection management, reconnection, and cross-container messaging without writing any of it yourself.
 
 ---
 

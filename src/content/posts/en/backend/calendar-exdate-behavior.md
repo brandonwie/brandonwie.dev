@@ -24,15 +24,15 @@ expanded: true
 
 I was debugging why single-occurrence deletions from Apple Calendar were silently vanishing from our app. A user deleted "this only" on a recurring weekly event in Apple Calendar. Google Calendar synced the change. Our webhook processed the update. But the deleted occurrence kept showing up in the app as if nothing happened.
 
-The root cause: Apple and Google handle recurring event deletions in completely different ways, and our sync system only understood Google's pattern.
+Apple and Google represent recurring event deletions differently, and our sync system only understood Google's pattern.
 
-## The Problem
+## The problem
 
-When you delete a single occurrence of a recurring event ("this only"), Apple Calendar and Google Calendar produce different signals. Google creates a cancelled exception event — a separate event object with `status: "cancelled"`. Apple adds an `EXDATE` line to the parent event — no separate event is created.
+When you delete a single occurrence of a recurring event ("this only"), Apple Calendar and Google Calendar produce different signals. Google creates a cancelled exception event, a separate event object with `status: "cancelled"`. Apple records the deletion only on the parent event by adding an `EXDATE` line.
 
 If your sync system only looks for cancelled exception events (the Google pattern), Apple Calendar deletions are invisible. The EXDATE line is the only signal, and it's easy to miss because Google passes it through without converting it to a cancelled event.
 
-## The Critical Distinction
+## The critical distinction
 
 | Scenario                  | Parent has EXDATE | Exception Event Exists |
 | ------------------------- | ----------------- | ---------------------- |
@@ -43,7 +43,7 @@ If your sync system only looks for cancelled exception events (the Google patter
 
 The asymmetry only applies to deletions. Both Apple and Google create exception events for modifications ("edit this only"). It's specifically the "delete this only" action where they diverge.
 
-## How Apple Calendar Deletions Work
+## How Apple Calendar deletions work
 
 When a user deletes "this only" from Apple Calendar, Apple adds an `EXDATE` line to the parent recurring event. No exception event is created:
 
@@ -54,7 +54,7 @@ EXDATE;TZID=Asia/Seoul:20250819T090000
 
 The EXDATE property (defined in RFC 5545 Section 3.8.5.1) specifies dates to exclude from the recurrence set. It's a perfectly valid approach per the iCalendar specification — but it's the opposite of what Google does.
 
-## How Google Calendar Deletions Work
+## How Google Calendar deletions work
 
 Google creates a separate exception event with `status: "cancelled"`:
 
@@ -70,7 +70,7 @@ No EXDATE is added to the parent event. The deletion signal is entirely in the e
 
 ## The Google API Passthrough
 
-When data flows Apple Calendar → Google Calendar → Your App, Google **preserves** Apple's EXDATE lines but does **not** convert them to cancelled exception events. This passthrough behavior is undocumented — I only discovered it by testing with real Apple-to-Google synced calendars and inspecting the raw recurrence data.
+When data flows Apple Calendar → Google Calendar → Your App, Google **preserves** Apple's EXDATE lines but does **not** convert them to cancelled exception events. I found this undocumented passthrough behavior by testing with real Apple-to-Google synced calendars and inspecting the raw recurrence data.
 
 This means your app must handle both patterns simultaneously for the same recurring event series: EXDATE lines from Apple deletions and cancelled exception events from Google deletions.
 
@@ -86,7 +86,7 @@ EXDATE;TZID=Asia/Seoul:20250819T090000
 EXDATE:20250819T000000Z
 ```
 
-The library silently ignores the EXDATE when TZID is present. The excluded dates still appear in the recurrence expansion. The only clue was comparing expected vs actual occurrence counts — a subtle bug that's easy to miss.
+The library silently ignores the EXDATE when TZID is present. The excluded dates still appear in the recurrence expansion. I found the discrepancy by comparing the expected and actual occurrence counts.
 
 ### The Fix: Parse EXDATE Separately
 
@@ -130,7 +130,7 @@ The Apple-vs-Google distinction also doesn't apply to Outlook/Exchange calendars
 
 ## Takeaway
 
-A robust calendar sync system must handle both deletion patterns: Apple's EXDATE on the parent event and Google's cancelled exception event. Don't assume exception events exist for every deletion — Apple doesn't create them. Parse EXDATE separately from RRULE when using rrule.js, because the library silently ignores EXDATE with TZID parameters. Always test your recurrence expansion with real Apple-to-Google synced calendars, not just Google-native events.
+A robust calendar sync system must handle both deletion patterns: Apple's EXDATE on the parent event and Google's cancelled exception event. Apple does not create exception events for single-occurrence deletions. Parse EXDATE separately from RRULE when using rrule.js, because the library silently ignores EXDATE with TZID parameters. Always test your recurrence expansion with Google-native events and calendars synced from Apple to Google.
 
 ## References
 

@@ -29,7 +29,7 @@ source_content_hash: 3285f906bc61fcf8432b700b6ac14e8c87bbbc1e5fcc08379f6136bd030
 A bootstrap path I worked on wrote rows to Postgres, fired off per-row events
 to a queue listener, then stamped a `syncedAt` sentinel. The code looked
 correct. But when Redis blipped, the listener's `queue.add` rejected into the
-void — the emit was synchronous fire-and-forget, so the promise was detached —
+void. The emit was synchronous fire-and-forget, so the promise was detached —
 and the stamp landed anyway. The next call short-circuited on the stamp, never
 re-fanned-out, and the downstream search index stayed empty. Users searched and
 got zero results with no exception surfaced anywhere.
@@ -135,7 +135,7 @@ Returning the promise (or `await`ing inside an `async` handler) is what
 makes `emitAsync` actually wait. A handler that swallows the promise
 (`void` return, fire-and-forget inside) defeats the gating.
 
-## Key Points
+## Check that workers finish before writing the stamp
 
 - **Gating contract:** sentinel writes only land if `await emitAsync`
   resolves. Any rejection in any listener leaves the sentinel un-set, so the
@@ -169,10 +169,9 @@ and `emitAsync` sees a resolved listener even though enqueue is in flight.
 Worse: a post-resolve rejection becomes an unhandled rejection with no
 visible error on the gating path.
 
-The fix is mechanical: every awaited-emit handler has to `return await`
-(or just `await`) the work it depends on. A unit test that mocks
-`queue.add` to reject and asserts the publisher's `*Async` method rejects
-is what pins the contract in place.
+Each awaited-emit handler must `return await` or just `await` the work it
+depends on. Test this by mocking `queue.add` to reject and checking that the
+publisher's `*Async` method also rejects.
 
 ## A Deterministic Failure Turns the Gate Into a Permanent Loop
 
@@ -242,7 +241,7 @@ atomicity. A txn doesn't fix the gating problem, and it adds a
 long-running transaction holding row locks across an `await` to a queue
 server, which is bad practice.
 
-## When to Use
+## When to use this approach
 
 - One-shot bootstrap paths where a sentinel decides whether to
   re-fan-out (TTL stamps, "first sync done" flags, materialized-view
@@ -253,7 +252,7 @@ server, which is bad practice.
 - Multi-listener fan-outs where all listeners must succeed before the
   caller can claim the operation completed.
 
-## When NOT to Use
+## When to avoid this approach
 
 - Hot-path single-emit fire-and-forget, where `emit` stays the right
   call for low-latency cases, provided the listener failure is

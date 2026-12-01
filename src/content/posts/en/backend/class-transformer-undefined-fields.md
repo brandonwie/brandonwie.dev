@@ -28,7 +28,7 @@ expanded: true
 
 I was building a sync-relevance guard that checked which DTO fields the client actually sent, so the service could skip unnecessary Google Calendar API calls. The logic was simple: iterate `Object.keys(dto.detail)` and see if any Google-relevant fields are present. It worked in unit tests with plain objects. Then I tested it with a real HTTP request, and every single field showed up as "present" — even fields the client never sent. The culprit was `class-transformer`'s `plainToInstance()` interacting with a TypeScript compiler change that happened in ES2022.
 
-## The Problem
+## The problem
 
 When TypeScript targets ES2022 or later, the `useDefineForClassFields` compiler option defaults to `true`. This changes how TypeScript compiles optional class properties — instead of leaving them off the instance, it defines them as own properties with `undefined` values.
 
@@ -64,7 +64,7 @@ The client sends `{ detail: { allDay: true, title: 'Standup' } }` — only two f
 
 This is invisible in `tsconfig.json` because `useDefineForClassFields` isn't explicitly set — it's an implicit default tied to your target version. You can upgrade from ES2021 to ES2022 and break every `Object.keys()` check on class-transformer instances without touching a single line of application code.
 
-## The Solution
+## The solution
 
 The fix is to check `value !== undefined`, not key presence:
 
@@ -86,7 +86,7 @@ for (const key of Object.keys(detailRecord)) {
 
 Note that `null` is intentionally **not** skipped. When a client sends `{ title: null }`, that means "clear this field" — it's a meaningful change that should be detected. The guard only filters out `undefined`, which is the phantom value created by class field definitions.
 
-## Which Check Methods Are Safe?
+## Which check methods are safe?
 
 Not all property-checking approaches are affected equally:
 

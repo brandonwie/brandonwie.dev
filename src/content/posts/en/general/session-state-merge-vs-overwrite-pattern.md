@@ -20,8 +20,7 @@ references:
 source_content_hash: 470857247dee307e9f9cd90991b387fb7386846287eb2e74cd57e3403dd7b922
 ---
 
-I have a dashboard that summarizes work across sessions — what's in progress,
-what's still open, what got finished recently. Every time a session ends, the
+My dashboard lists work in progress, unresolved items, and recently completed work across sessions. Every time a session ends, the
 session-wrap script in my own tooling repo regenerates it. The first time I
 wrote that script, I reached for the obvious thing: read the current sources,
 render the file, overwrite it. Done.
@@ -40,7 +39,7 @@ fail in mirror-image ways.
 current source says and replace the file. The trap is silent state loss: if
 something was true last session but isn't present in the source this session, it
 vanishes with no trace. For a dashboard whose whole job is "what's still open,"
-that's the worst possible failure — the open items are exactly the things that
+that's losing open items is especially costly because they are the items that
 don't always re-derive cleanly from a single session's source.
 
 **Merge-with-carry-forward** is the other one. You read the prior state, fold in
@@ -48,24 +47,24 @@ the fresh data, and keep what's still relevant. It preserves unresolved state
 across sessions — but it costs you a dedup-and-resolution step, and if you skip
 that step, the dashboard slowly fills with stale entries that were resolved long
 ago. So one strategy loses real data, the other accumulates dead data. Picking
-the wrong one for a given surface is what produces either the silent-loss or the
+the wrong one for a given dashboard section causes either the silent-loss or the
 stale-clutter symptom.
 
 ## The rule I landed on
 
 After getting bitten by overwrite, I didn't want to swing to "merge everything"
 — merge is more expensive and has its own failure mode. The rule that actually
-held up is to decide per surface, by purpose:
+held up is to choose a strategy based on what each section shows:
 
-- **Default to merge** when the surface answers _"what's still open across all
+- **Default to merge** when the section answers _"what's still open across all
   sessions?"_ — priorities lists, follow-up trackers, in-progress task views.
   These are the surfaces where silent loss hurts.
-- **Default to overwrite** when the surface answers _"what is the current
+- **Default to overwrite** when the section answers _"what is the current
   source's state right now?"_ — build status, last-deploy hash, a goal-tracker's
   current progress. These _should_ reflect filesystem truth, and carrying
   forward stale rows would actively mislead.
 
-When I'm unsure which bucket a new surface falls into, I run it through four
+When I'm unsure which strategy fits a new section, I run it through four
 questions:
 
 | Question                                           | Merge | Overwrite |
@@ -75,10 +74,7 @@ questions:
 | Does "still open" mean something across sessions?  |   ✓   |           |
 | Is the source the only authority?                  |       |     ✓     |
 
-If two or more answers land in the "Merge" column, I merge. The implementation
-cost is small — one read of prior state, plus dedup and drop-resolved — and the
-user-experience cost of silent state loss is high. The asymmetry is the whole
-argument.
+If two or more answers land in the "Merge" column, I merge. The merge reads the prior state once, removes duplicates, and drops resolved items. Losing open work without warning is more costly.
 
 This is the same instinct TanStack Query encodes with
 [structural sharing](https://tanstack.com/query/latest/docs/framework/react/guides/render-optimizations):
@@ -92,7 +88,7 @@ whoever is looking at it.
 It's easy to say "merge" and underestimate it. A real carry-forward merge needs
 three things:
 
-1. **Resolution detection** — figure out what's now done and drop it.
+1. **Resolution detection.** Identify and remove completed items.
 2. **Dedup** — the same item showing up in multiple sources should appear once,
    keeping the best version.
 3. **A cap and a drop policy** — otherwise carried-forward items accumulate
@@ -136,7 +132,7 @@ entirely, because there's nothing to read back.
 Once the dashboard was a 100% projection of durable sources, I noticed it had
 become a liability in git. Every regeneration rewrites essentially the whole
 file, so any two branches or worktrees that both ran a session would conflict on
-nearly every line — a guaranteed merge conflict surface with zero benefit, since
+nearly every line — a source of merge conflicts, since
 the file carries no information that isn't already in the tracked sources.
 
 I tried to paper over this with an in-checkout advisory lock first, and it
@@ -156,14 +152,14 @@ Merge is the right default for open-state surfaces, but it's the wrong tool when
   filesystem; merging stale entries into a view of it would only mislead.
 - Resolution detection is genuinely impossible — there's no signal anywhere that
   an item is "done," so carried-forward items would never leave.
-- The surface is meant to be a fresh report per invocation by design, like
+- The section is meant to be a fresh report per invocation by design, like
   `git log --oneline -5`. There's nothing to carry forward; a snapshot is the
   point.
 
 ## What I'd tell past-me
 
 The one-line version: for a cross-session dashboard, **merge "what's still open,"
-overwrite "what's true right now,"** and decide per surface rather than per file.
+overwrite "what's true right now,"** and make the decision for each dashboard section.
 But the deeper lesson is the ordering of the three mistakes. Overwrite loses
 data. Naive merge races against itself. And a fully-derived file doesn't belong
 in version control at all. Each fix exposed the next problem, and the end state —

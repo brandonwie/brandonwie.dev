@@ -27,7 +27,7 @@ references:
 source_content_hash: 746aa9a9d201aec4108a0a27e898bae5ae3e5427be1747afcf1094d08a58fcba
 ---
 
-skill 하나를 세 agent에 똑같이 깔려다 보니 이상한 점이 보였어요. 같은 workflow인데
+skill 하나를 agent 세 곳에 설치하면서, 같은 workflow라도 로딩 방식이 다르다는 걸 확인했어요.
 Claude는 symlink로 원본을 그대로 읽고, Codex는 따로 둔 adapter를 읽고, AGY는 또
 다른 방식으로 받더라고요. 처음엔 이게 어긋난 건가 싶었는데, 들여다보니 어긋난 게
 아니라 원래 이래야 하는 거였어요.

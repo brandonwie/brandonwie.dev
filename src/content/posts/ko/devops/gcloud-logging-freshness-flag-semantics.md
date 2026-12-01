@@ -39,7 +39,7 @@ references:
     type: official
 ---
 
-crucio라는 제 개인 프로젝트에 24시간짜리 로그 관찰 gate를 걸어뒀어요. MinIO `stat_object` 호출에 재시도 helper를 붙여 배포하고, 하루 동안 운영 로그를 지켜본 다음에야 고쳐졌다고 인정하기로 한 거예요. 하루 뒤에 gate를 닫으러 와서는 `gcloud logging read`에 `--freshness=48h`를 붙였어요. 48이면 확인해야 할 24시간보다 넉넉하겠거니 했거든요.
+개인 프로젝트인 crucio에서 배포 뒤 24시간 동안 로그를 확인하기로 했어요. MinIO `stat_object` 호출에 재시도 helper를 붙여 배포하고, 하루 동안 운영 로그를 지켜본 다음에야 고쳐졌다고 인정하기로 한 거예요. 하루 뒤에 gate를 닫으러 와서는 `gcloud logging read`에 `--freshness=48h`를 붙였어요. 48이면 확인해야 할 24시간보다 넉넉하겠거니 했거든요.
 
 결과는 깨끗했어요. 그런데 실제로 훑은 구간은 gate가 열린 시점보다 6시간 *뒤*에서 시작하고 있었어요.
 

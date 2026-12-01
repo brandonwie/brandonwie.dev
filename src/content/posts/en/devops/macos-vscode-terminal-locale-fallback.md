@@ -24,7 +24,7 @@ references:
     type: official
 ---
 
-I opened VSCode today, ran `git status` in a repo with some changes, and the output came back in Korean. My login shell was still English. Nothing else on my system was misbehaving — Terminal.app, iTerm2, tmux, and every other shell I had open were showing standard `en_US.UTF-8` output. Only VSCode's integrated terminal had decided git should speak Korean to me.
+I opened VSCode today, ran `git status` in a repo with some changes, and the output came back in Korean. My login shell was still English. Terminal.app, iTerm2, tmux, and my other shells still used `en_US.UTF-8`. Only VSCode's integrated terminal showed Git output in Korean.
 
 The root cause turned out to be a macOS locale configuration I did not know was possible, combined with a VSCode setting I had never read the documentation for. This post walks through what was actually happening, the misleading debugging signals that slowed me down, the fix I applied, and three alternative fixes I considered and rejected.
 
@@ -79,13 +79,13 @@ Finding the actual cause took longer than it should have because the debugging s
 
 **`grep -i locale` on your shell rc returns nothing.** That sends you hunting for process-level injection in the wrong places: shell startup files, tmux config, dotfiles repos, `/etc/profile`. The culprit is actually the editor's own `settings.json`, which is not something you would normally grep for a locale problem.
 
-**An existing empty-ish `terminal.integrated.env.osx` block does not help.** I already had `{"TERM": "xterm-256color"}` set for other reasons, which felt like it should prevent VSCode's auto-detection from running. It does not. `terminal.integrated.env.osx` *merges* with auto-detected values, it does not replace them. Partial blocks do not disable auto-detection — you have to explicitly set the specific env vars you want to override.
+**An existing empty-ish `terminal.integrated.env.osx` block does not help.** I already had `{"TERM": "xterm-256color"}` set for other reasons, which felt like it should prevent VSCode's auto-detection from running. It does not. `terminal.integrated.env.osx` *merges* with auto-detected values, it does not replace them. Partial blocks do not disable auto-detection. You have to explicitly set the specific env vars you want to override.
 
 **`LANG` alone is not enough.** If anything downstream sets `LC_MESSAGES` or `LC_ALL`, `LANG` loses. `LC_ALL` is the nuclear override — it wins over everything, including `LANG` itself. Setting both `LANG` and `LC_ALL` is the defensive choice.
 
 ## The fix
 
-Pin `LANG` and `LC_ALL` explicitly in VSCode's `terminal.integrated.env.osx`. Explicit env vars override VSCode's locale auto-detection — there is no need to disable `detectLocale` separately.
+Pin `LANG` and `LC_ALL` explicitly in VSCode's `terminal.integrated.env.osx`. Explicit env vars override VSCode's locale auto-detection. There is no need to disable `detectLocale` separately.
 
 ```json
 // settings.json
@@ -104,7 +104,7 @@ Reload VSCode or open a fresh terminal tab — existing tabs keep their old envi
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
 | **A. Pin `LANG`/`LC_ALL` in `terminal.integrated.env.osx`** | Scoped to VSCode only, survives shell rc failures, explicit and reviewable in settings.json diff | Does not affect VSCode tasks or debug processes — only the integrated terminal      |
 | B. Set `terminal.integrated.detectLocale: "off"`            | Smaller config, relies on shell rc as the single source of truth                                 | Silently breaks if shell rc does not set `LANG` (minimal containers, remote SSH)    |
-| C. Change macOS `AppleLocale` via System Settings           | Fixes every tool system-wide, not just VSCode; root-root fix                                     | Loses Korean-region defaults (calendar, currency, phone number formatting)          |
+| C. Change macOS `AppleLocale` via System Settings           | Affects every tool system-wide; root-root fix                                     | Loses Korean-region defaults (calendar, currency, phone number formatting)          |
 | D. Set `LANG` in `~/.zshrc` or `~/.zprofile`                | One-line shell-level fix                                                                         | Does not override VSCode's injected env — gettext reads it before shell rc runs     |
 
 I chose **Option A** because it is scoped, reviewable, and fault-tolerant. It survives shell rc regressions (Option B's weakness), does not compromise macOS regional formatting (Option C's cost), and actually works — unlike Option D, which loses the race to gettext. Setting both `LANG` and `LC_ALL` adds the `LC_ALL` nuclear override as a safety net in case some other process injects `LC_MESSAGES` later.
@@ -119,16 +119,16 @@ If you trust your shell rc to reliably set `LANG` and you want one less layer of
 "terminal.integrated.detectLocale": "off"
 ```
 
-This stops VSCode from injecting any locale vars at all, deferring entirely to whatever your shell and system provide. The explicit-env approach above is safer because it works even when shell rc support is missing — minimal containers, SSH remote hosts, dev containers with bare-bones shells — but `detectLocale: "off"` is a valid minimal-config alternative for users with well-configured shells.
+This stops VSCode from injecting any locale vars at all, deferring entirely to whatever your shell and system provide. The explicit-env approach above is safer because it works even when shell rc support is missing — minimal containers, SSH remote hosts, dev containers with bare-bones shells, but `detectLocale: "off"` is a valid minimal-config alternative for users with well-configured shells.
 
 ## Debugging checklist
 
 If this happens to you, here is the order I would check next time:
 
-1. `locale` — what does your login shell report?
-2. `defaults read -g AppleLocale` — what does macOS advertise?
-3. `defaults read -g AppleLanguages` — what is the fallback list?
-4. `locale -a | grep -i '^en_'` — what English locales does the system actually have?
+1. `locale`. What does your login shell report?
+2. `defaults read -g AppleLocale`. What does macOS advertise?
+3. `defaults read -g AppleLanguages`. What is the fallback list?
+4. `locale -a | grep -i '^en_'`. What English locales does the system actually have?
 5. Open a VSCode integrated terminal, run `echo $LANG $LC_ALL $LC_MESSAGES` — what did VSCode inject?
 6. Compare step 5 against step 1. If they differ, VSCode is the source of the locale override.
 

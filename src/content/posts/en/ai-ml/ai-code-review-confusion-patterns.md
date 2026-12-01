@@ -31,7 +31,7 @@ references:
 
 Recently I started running a `/pr-review-rectify` workflow that takes every inline comment Claude, Copilot, and Codex leave on a diff and classifies each as valid, invalid, controversial, or good-to-have. The point is to catch real bugs from the signal side while filtering out false positives with structure.
 
-Two back-to-back PRs in early April produced enough classification material to start naming the failure modes. Two more PRs later in the month added a second class of failure — temporal, not semantic. By late April, a multi-round PR surfaced something different: a *productive* behavior worth amplifying. May added three more failure modes — including the first analyst-side error class — and one PR-body-vs-source-conflation pattern. Mid-May added two more: a cross-reviewer convergence on a phantom formatting bug, and a second productive behavior where the reviewer audits siblings the analyst missed. A September PR on my own site repo added no new modes, just two more samples for the two oldest ones. I can now point at ten failure modes, two productive behaviors, and one analyst-side class, each with a concrete example, a detection signal, and a prevention or amplification technique. These patterns are still small (one to four samples each), and I expect the catalog to grow as I validate more PRs. What I want to share today is the shape of the observation, because naming the failure mode made the next triage dramatically faster.
+Two back-to-back PRs in early April produced enough classification material to start naming the failure modes. Two more PRs later in the month exposed failures caused by stale information. By late April, a PR with several review rounds showed a behavior worth keeping. May added three more failure modes — including the first analyst-side error class — and one PR-body-vs-source-conflation pattern. Mid-May added two more: a cross-reviewer convergence on a phantom formatting bug, and a second productive behavior where the reviewer audits siblings the analyst missed. A September PR on my own site repo added no new modes, just two more samples for the two oldest ones. I can now point at ten failure modes, two productive behaviors, and one analyst-side class, each with a concrete example, a detection signal, and a prevention or amplification technique. These patterns are still small (one to four samples each), and I expect the catalog to grow as I validate more PRs. What I want to share today is the shape of the observation, because naming the failure mode made the next triage dramatically faster.
 
 ## The setup
 
@@ -77,7 +77,7 @@ I wrote the technical deep-dive for this specific case in a separate post — se
 
 > **One-line definition:** The reviewer flags a known, already-documented trade-off as a problem.
 
-On the same NestJS PR, Claude flagged a client-type shortcut in an auth guard as a security issue. Two lines above the flagged code, an inline NOTE already recorded the same risk as a pre-existing, accepted trade-off — written in plain English, in the same file, immediately adjacent.
+On the same NestJS PR, Claude flagged a client-type shortcut in an auth guard as a security issue. Two lines above the flagged code, an inline NOTE already described the risk in the same file and explained that the team had accepted it.
 
 The same PR #45 on this site's repo produced a second instance with a different flavor. CodeRabbit, another reviewer bot I run there, [suggested renaming](https://github.com/brandonwie/brandonwie.dev/pull/45#pullrequestreview-5125835297) the `is-active` and `is-current` state classes to BEM modifiers. The suggestion is defensible as naming advice and wrong as a change to make here: the migration this PR is part of deliberately preserves the baseline's state tokens, because the structural assertions that check the migration inspect those exact class names. Renaming them means touching the CSS, the components, and the test harness in one coordinated sweep, a larger change that fixes no defect and removes the very thing the assertions compare against. I kept the names and recorded the preservation rationale in a comment beside the CSS selector, then closed the [compatibility discussion](https://github.com/brandonwie/brandonwie.dev/pull/45#discussion_r3944507764) with that reasoning.
 
@@ -87,7 +87,7 @@ This second example sharpens the pattern's definition. The first instance was a 
 
 **Detection signal.** Check whether the flagged region is immediately preceded or followed by a NOTE, TODO, or comment that acknowledges the same issue. If yes, the flag is redundant with existing documentation.
 
-**Prevention.** Harder than it looks. "Already documented" is not a reliable skip reason, because the AI reviewer flagged the code *despite* the documentation. The documentation format may not be machine-readable enough for the reviewer to recognize as a deliberate acknowledgment. I do not have a great fix for this one yet — I just classify it as INVALID and move on.
+**Prevention.** Harder than it looks. "Already documented" is not a reliable skip reason, because the AI reviewer flagged the code *despite* the documentation. The documentation format may not be machine-readable enough for the reviewer to recognize as a deliberate acknowledgment. I currently classify these findings as INVALID.
 
 ## Pattern 3 — Disagreeing Claim
 
@@ -112,7 +112,7 @@ def mk(name):
 # Result: ['C', 'B', 'A'] — last-added runs first. Codex correct.
 ```
 
-The experiment took 0.2 seconds. The resolution could not have been derived from source inspection alone — both reviewers described the Starlette source correctly, but one of them drew the wrong conclusion from it.
+The experiment took 0.2 seconds. Both reviewers described the Starlette source correctly and reached different conclusions. The experiment settled which conclusion matched execution.
 
 **Detection signal.** Look for cases where one reviewer's finding directly contradicts another reviewer's INFO or LGTM comment on the same lines. This is rare, but catastrophic when missed — shipping a fix based on the wrong reviewer's assurance typically produces a structurally broken deploy. If you only validate FINDINGS and skim INFO comments, you miss the disagreement entirely.
 
@@ -148,7 +148,7 @@ The first four patterns are all _semantic_ misunderstandings — the reviewer pr
 
 On a Python PR, Copilot inline-commented on a test file flagging a redundant assertion — `assert not any("http" in t for t in tags)` — as brittle to future tags like `"http2"`. The assertion had already been removed a few commits earlier. Copilot's review timestamp was newer than the removing commit, but Copilot's _indexing_ of the PR had happened against an earlier snapshot. Both mirror sites (Ollama and Gemini) were flagged because both had the same pattern at the indexed snapshot.
 
-**Why it happens.** Copilot's review-indexing pass runs 1–5 minutes after the trigger event. During `/pr-review-rectify` workflows, Round 1 fixes frequently push within that same window. If the fetch timestamp lags HEAD by even a minute, the reviewer reviews the old tree.
+**Why it happens.** Copilot's review-indexing pass runs 1-5 minutes after the trigger event. During `/pr-review-rectify` workflows, Round 1 fixes frequently push within that same window. If the fetch timestamp lags HEAD by even a minute, the reviewer reviews the old tree.
 
 **Detection signal.** The flagged line does not appear in current HEAD. A quick `git log --all -S "<exact quoted claim text>"` usually finds the commit where the flagged code was removed, and its timestamp precedes the review post.
 
@@ -163,13 +163,13 @@ On a Python PR, Copilot inline-commented on a test file flagging a redundant ass
 
 > **One-line definition:** GitHub's `isOutdated=true` flag on a review thread means "GitHub couldn't anchor this comment to a current diff line", not "the concern is resolved".
 
-GitHub marks a review thread `isOutdated` when the flagged line is no longer on the current diff — typically because a subsequent commit touched nearby lines. My pr-review-rectify skill used to auto-skip these threads on that signal, treating the flag as "no longer applicable". It isn't.
+GitHub marks a review thread `isOutdated` when the flagged line leaves the current diff, usually after another commit touches nearby lines. My pr-review-rectify skill used to auto-skip these threads on that signal, treating the flag as "no longer applicable". It isn't.
 
-On a recent NestJS PR, Copilot raised an empty-string validation concern on a DTO: `""` passing `@IsString()` and hitting a `WHERE IS NOT NULL` partial unique index. The skill auto-skipped the thread because a later commit had reformatted the DTO and GitHub marked the thread outdated. The reformat didn't fix the underlying concern — it just moved the lines. When I looked at the thread manually, the problem was still real, and a Round 2 pass promoted it to a VALID IMPROVEMENT fix.
+On a recent NestJS PR, Copilot raised an empty-string validation concern on a DTO: `""` passing `@IsString()` and hitting a `WHERE IS NOT NULL` partial unique index. The skill auto-skipped the thread because a later commit had reformatted the DTO and GitHub marked the thread outdated. The reformat moved the lines and left the validation issue in place. When I looked at the thread manually, the problem was still real, and a Round 2 pass promoted it to a VALID IMPROVEMENT fix.
 
 **Why it happens.** `isOutdated` is a heuristic about anchoring, not about correctness. It fires whenever the line numbers shift, for any reason — autoformatter runs, neighboring edits, stacked-PR rebases. None of these events say anything about whether the original concern is resolved.
 
-**Detection signal.** Any skipped `isOutdated` thread on a PR that ships with a real bug in the same area. Harder to detect in advance — requires a habit of sampling skipped threads, not just trusting the skip.
+**Detection signal.** Any skipped `isOutdated` thread on a PR that ships with a real bug in the same area. To detect this before merging, sample skipped threads.
 
 **Prevention.**
 
@@ -183,7 +183,7 @@ Operationally, `isOutdated` is correlated with cross-PR line shifts (stacked PRs
 
 > **One-line definition:** The reviewer applies a fix from an earlier round as a template and catches the same shape in a sibling file or class on the next round.
 
-The first six patterns are all things you want to *suppress*. Pattern 7 is the opposite — a behavior worth deliberately *amplifying*, because it converts one fix into a structural cleanup across a codebase.
+Use pattern 7 to find other places that need the same fix.
 
 Pattern 7 emerged on a multi-round NestJS PR in late April. Across four rounds, the bot kept applying earlier fixes as templates:
 
@@ -192,15 +192,15 @@ Pattern 7 emerged on a multi-round NestJS PR in late April. Across four rounds, 
 - **Proactive pass:** the bot flagged a missing bulk-with-error-capture helper in one search-index listener. Fix landed.
 - **Next round:** the bot flagged the same gap in a sibling search-index listener. Same fix applied.
 
-**Why it works.** The bot reads the PR's diff context — prior commits plus summary comments — when it reviews a new round. When a fix lands in commit N, commit N+1's review prompt includes that fix as input. The bot applies it as a template, looking for the same shape elsewhere in changed files. The PR diff context is acting as semantic memory across rounds.
+**Why it works.** In each review round, the bot reads the PR diff, earlier commits, and summary comments. When a fix lands in commit N, commit N+1's review prompt includes that fix as input. The bot applies it as a template, looking for the same shape elsewhere in changed files. The PR diff context is acting as semantic memory across rounds.
 
 **How to amplify.**
 
-- **Use the round summary comment to describe the fix shape, not just the file:line.** The bot reads the comment. "Replaced the per-item emit inside the loop with a single bulk publish, consumed by the listener's bulk handler" is a template; "Fixed N+1 emit in the listener" is not.
+- **Describe what the fix changes in the round summary comment.** The bot reads the comment. "Replaced the per-item emit inside the loop with a single bulk publish, consumed by the listener's bulk handler" is a template; "Fixed N+1 emit in the listener" is not.
 - **After fixing one site, deliberately leave nearby twin code for the next cascade.** Let the bot find it. Triggering `@claude review` on every commit gives it the surface to scan.
 - **Multi-round validation (R1 → R5+) is what surfaces these.** Single-round PRs miss the twins entirely. Plan for multiple rounds when the change shape is likely to repeat.
 
-**Anti-pattern that suppresses Pattern 7.** Marking the round-4 finding as a `DUPLICATE` of the round-3 one by location/file alone. They're not duplicates — they're the same shape on a different surface. Dedup rules in `/pr-review-rectify` Phase 1.5 should distinguish "exact location match" (real duplicate) from "pattern repeat" (twin detection). Mark as RELATED-NOT-DUP and classify as a new finding.
+**Anti-pattern that suppresses Pattern 7.** Marking the round-4 finding as a `DUPLICATE` of the round-3 one by location/file alone. The new finding applies the same check to a different part of the PR. Dedup rules in `/pr-review-rectify` Phase 1.5 should distinguish "exact location match" (real duplicate) from "pattern repeat" (twin detection). Mark as RELATED-NOT-DUP and classify as a new finding.
 
 ## Pattern 8 — PR Diff Scope Confusion (analyst-side)
 
@@ -265,7 +265,7 @@ This is a variant of Cross-File Blindness, but inverted: instead of missing cont
 2. The quoted text DOES exist in the PR description.
 3. The reviewer treats the PR-body prose as authoritative ("the comment says X — but the actual lines don't match").
 
-**Resolution.** DISMISS as INVALID. No reinforcing comment needed in the source — the source comment was already correct. Optionally: add a note to the round file's confusion-pattern log; if the pattern recurs, add a tag in the PR description prose like `(PR-body description; not a code comment)` to disambiguate.
+**Resolution.** DISMISS as INVALID. The existing source comment is correct and can stay as written. Optionally: add a note to the round file's confusion-pattern log; if the pattern recurs, add a tag in the PR description prose like `(PR-body description; not a code comment)` to disambiguate.
 
 **Mitigation strategies.**
 
@@ -276,7 +276,7 @@ This is a variant of Cross-File Blindness, but inverted: instead of missing cont
 
 > **One-line definition:** Two or more reviewers independently flag a long markdown table row as missing formatting when the formatting is already present.
 
-Patterns 1 through 11 are mostly single-reviewer failures. Pattern 12 is the first one I've seen where two reviewers converge on the same false positive — which is exactly the signal that *normally* indicates a real bug.
+Patterns 1 through 11 are mostly single-reviewer failures. Pattern 12 is the first one I've seen where two reviewers converge on the same false positive, which is exactly the signal that *normally* indicates a real bug.
 
 On 3B PR #84, both Copilot (`copilot-pull-request-reviewer`) and Claude (`claude[bot]`) flagged the `failure-state-routing.md` row in `_index.md:55` as having unwrapped trigger globs. The row IS backtick-wrapped — verified at the commit hash in the diff — and Copilot's `suggestion` block was a literal byte-for-byte copy of the existing markup. The row in question is roughly 8 globs wide, two to three times the typical 2-3 globs in neighboring rows.
 
@@ -295,7 +295,7 @@ On 3B PR #84, both Copilot (`copilot-pull-request-reviewer`) and Claude (`claude
 - Add an inline HTML comment NOTE above any deliberately long table row warning future reviewers to verify the raw markdown rather than the rendered width: `<!-- NOTE: row is backtick-wrapped despite length. Verify raw markdown, not rendered width. -->`
 - Aggregate the pattern when 2+ INVALID reviews land on the same row in one round.
 
-This one shifted my mental model on convergence — *what kind* of convergence matters more than the count of reviewers.
+I now check why reviewers agree before I count their votes.
 
 ## Pattern 13 — Sibling-Fix Holdout (Strength)
 
@@ -335,7 +335,7 @@ The most surprising observation is that articulation and confidence are not prox
 
 - **Thirteen patterns are worth naming even at count=1-3 each.** The goal of classification is not statistical significance — it is faster triage on the next PR. Once you have a name for the pattern, you recognize it in the wild.
 - **Reinforcing NOTEs are the most effective prevention, but only for Patterns 1, 2, 5, and (partially) 9.** For Disagreeing Claim and Confidently Wrong, no amount of inline documentation helps — you need an empirical check. Stale Snapshot benefits from NOTEs because they help future re-indexes pick up current intent. Cross-File Mirror Drift can use back-references as a halfway fix while a CI consistency check is the real solution.
-- **The Empirical Tiebreaker Protocol is the highest-leverage technique in the workflow.** When two reviewers disagree, the workflow's job is to flag the disagreement and force an experiment. This is the moment where the whole process pays for itself — it catches the one critical bug that would otherwise have been dismissed via confident but wrong reassurance.
+- **The Empirical Tiebreaker Protocol gives the workflow its most reliable way to settle a disagreement.** When two reviewers disagree, the workflow's job is to flag the disagreement and force an experiment. The experiment can catch a critical bug that a confident but incorrect reviewer would dismiss.
 - **Cross-round twin detection is multi-round PR validation's killer feature.** Single-round PRs miss the second and third twins entirely. The bot needs prior-fix context (commits + summary comment trailer) to apply the pattern. Always use the round summary comment to describe the fix *shape* so the next cascade has it as template input.
 - **Read INFO comments closely when they touch library internals.** They are the natural home for Pattern 4.
 - **Don't trust tooling heuristics as correctness signals.** `isOutdated` (Pattern 6) feels like it means "concern resolved" but means "comment cannot be anchored to a current diff line." Log skipped threads so you can re-examine them on a second pass.
@@ -345,4 +345,4 @@ The most surprising observation is that articulation and confidence are not prox
 - **Convergence isn't always signal.** Pattern 12 (Long-Row Formatting Hallucination) showed that two reviewers can converge on a false positive when both share a prior — "long table rows often have formatting drift" — rather than each independently observing the content. The Pattern 7 / Pattern 13 kind of convergence (each reviewer reasoning about actual content) is the productive shape. Distinguish them by checking whether the reviewer's `suggestion` block actually changes anything.
 - **Sweep folders before committing convention fixes.** Pattern 13 (Sibling-Fix Holdout) is the second productive cross-round behavior, but it pays for itself only on multi-round PRs. On a single-round PR, missed siblings ship. The discipline is: when fix touches files A and B in a folder, audit the rest of the folder before pushing. The reviewer's structural read is a safety net, not a substitute.
 
-I expect this catalog to grow. The point is not to produce a comprehensive taxonomy — it is to make each next bug easier to triage than the last. If you are running AI code review on your PRs and have not started classifying the false positives, naming the shapes of the failures is where I would start. And when you spot a *productive* behavior like cross-round twin detection or sibling-fix holdout, treat it the same way — name it, find ways to amplify it, and protect it from dedup rules that would otherwise suppress it.
+I expect this catalog to grow as I use it to triage bugs. If you are running AI code review on your PRs and have not started classifying the false positives, naming the shapes of the failures is where I would start. And when you spot a *productive* behavior like cross-round twin detection or sibling-fix holdout, treat it the same way — name it, find ways to amplify it, and protect it from dedup rules that would otherwise suppress it.

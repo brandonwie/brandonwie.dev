@@ -33,7 +33,7 @@ One run produced a notification full of empty `0` values. The job itself had
 succeeded, and the logs plainly said it found no missing hours. It had done the
 right thing and told nobody.
 
-## The Problem
+## The problem
 
 The job had a clean early-exit path for the case where there was nothing to
 recover. The manifest write sat further down, on the path that actually
@@ -52,12 +52,12 @@ def run(start, end):
     save_run_stats(stats)  # ← never reached on the early exit
 ```
 
-The callback ran anyway — that is what a success callback is for. Airflow, as
+The callback ran anyway. That is what a success callback is for. Airflow, as
 one example, documents `on_success_callback` as invoked when the task succeeds,
 with callbacks executed after tasks complete. So the callback went looking for a
 manifest that was never written, and fell back to zeros with no context.
 
-## The Fix
+## The fix
 
 Write the manifest on every exit path, including the boring one:
 
@@ -124,7 +124,7 @@ and raise an alert as soon as one does not.
 Two habits keep the manifest trustworthy once more than one run can touch it.
 
 Key it deterministically by the window it describes — something like
-`stats/{start}_{end}.json` — so a re-run overwrites its own record instead of
+`stats/{start}_{end}.json`, so a re-run overwrites its own record instead of
 leaving two half-truths side by side.
 
 And write it once, at the end of the path it belongs to, rather than

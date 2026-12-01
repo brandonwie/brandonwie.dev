@@ -32,13 +32,11 @@ source_content_hash: 2c729b3f3bd8a7cf058f24a6568853ee49e1ebd262f51e69a125fad0c14
 ---
 
 I shipped a helper script to a skill, ran it locally, watched the output, called
-it good. The Round 1 PR review came back with three findings — all three from
-the same root: the helper assumed a richer environment than the consumer's
+it good. The first PR review found three cases where the helper relied on tools or packages missing from the consumer's
 machine actually had. PyYAML wasn't in stdlib. The shell pipeline used flags
 that diverge between BSD and GNU. The fallback path hardcoded my username.
 
-None of that was malice. All of it was the convenience trap: the author's
-machine has the dependency, so the tests pass. CI is the first place the helper
+The tests passed on my machine because I already had the dependency installed. CI is the first place the helper
 sees a stripped-down environment, and that's where it fails.
 
 ## The problem

@@ -38,7 +38,7 @@ Kubernetes 클러스터의 모든 서비스가 열려 있었어요. URL만 알�
 
 다섯 가지 문제가 이 통합을 문서에서 시사하는 것보다 훨씬 어렵게 만들었어요.
 
-**네임스페이스 간 미들웨어 참조가 문서화되지 않음.** Traefik의 ForwardAuth 미들웨어는 IngressRoute와 같은 네임스페이스에 있거나, 문서에 거의 언급되지 않는 `middleware@namespace` 구문을 사용해야 해요. 네임스페이스 간 참조 시도가 에러 없이 조용히 실패했어요 -- 요청이 인증을 완전히 우회했어요.
+**네임스페이스 간 미들웨어 참조가 문서화되지 않음.** Traefik의 ForwardAuth 미들웨어는 IngressRoute와 같은 네임스페이스에 있거나, 문서에 거의 언급되지 않는 `middleware@namespace` 구문을 사용해야 해요. 네임스페이스 간 참조 시도가 에러 없이 조용히 실패했어요. 요청이 인증을 완전히 우회했어요.
 
 **OAuth2-Proxy 설정이 방대함.** OAuth2-Proxy는 100개 이상의 설정 플래그가 있어요. Keycloak OIDC에 맞는 올바른 조합(issuer URL 형식, scope 요구사항, 쿠키 도메인 설정)을 찾으려면 많은 시행착오가 필요했어요. 대부분의 온라인 예제가 Keycloak이 아닌 Google이나 GitHub을 provider로 사용하거든요.
 
@@ -266,7 +266,7 @@ kubectl logs -n kube-system -l app.kubernetes.io/name=traefik -f
 
 이 아키텍처는 관심사를 깔끔하게 분리하기 때문에 동작해요. Traefik은 라우팅을 처리하고 인증에 대해 아무것도 몰라요. OAuth2-Proxy는 OAuth2/OIDC 프로토콜을 처리하고 라우팅에 대해 아무것도 몰라요. Keycloak은 사용자와 토큰을 관리하고 둘 다에 대해 아무것도 몰라요. 각 컴포넌트가 하나의 일을 하고, 표준 HTTP와 OIDC 프로토콜을 통해 함께 조합돼요.
 
-새로운 보호 서비스를 추가하는 건 Traefik 미들웨어 어노테이션 한 줄이에요 -- 인증 코드도, 토큰 검증도, 로그인 페이지도 필요 없어요.
+새로운 보호 서비스를 추가하는 건 Traefik 미들웨어 어노테이션 한 줄이에요. 인증 코드도, 토큰 검증도, 로그인 페이지도 필요 없어요.
 
 ## 실무 팁
 

@@ -175,5 +175,6 @@ change impact. Serena is for symbols. context-mode is for transient output.
 Context7 fetches current library docs. Markitdown converts binary documents.
 Each lane has a job.
 
-The token stack works because it refuses to call all of that "memory." Memory is
-only one waste vector. The rest need routing.
+It is easy to group every kind of context waste under "memory." Agents also
+waste context by re-reading logs and repeating searches. Route each question
+to the tool that can answer it.

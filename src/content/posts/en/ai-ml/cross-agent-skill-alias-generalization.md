@@ -28,12 +28,12 @@ source_content_hash: 47934c6ae14814bff89c32e575ace38436a17d2414ccb6f650654bac88c
 
 A skill I shipped under 3B's `.agents/skills/` directory worked fine under
 Claude Code and silently no-op'd under Codex. The frontmatter listed the right
-tool — `mcp__plugin_context-mode_context-mode__ctx_batch_execute` — but Codex
-had registered the same tool as `mcp__context_mode__ctx_batch_execute`. Same
+tool as `mcp__plugin_context-mode_context-mode__ctx_batch_execute`. Codex had
+registered the same tool as `mcp__context_mode__ctx_batch_execute`. Same
 underlying MCP server, different alias family, and the skill body had hardcoded
 the Claude form everywhere.
 
-Round 1 review caught it. The fix wasn't a rename — that would just shift the
+Round 1 review caught it. Renaming the tool would just shift the
 breakage to whichever agent I didn't pick. The fix was admitting that aliases
 are runtime-resolved and stopping the skill body from caring which form is
 live.
@@ -72,7 +72,7 @@ output looks subtly off rather than catastrophically wrong.
 The fix is a two-tier alias declaration. Frontmatter carries every alias the
 skill might encounter; prose stays generic and never names a specific alias.
 
-### Tier 1 — Frontmatter `allowed-tools` (formal alias list)
+### Tier 1 lists formal aliases in frontmatter `allowed-tools`
 
 Declare ALL alias families the skill might encounter, plus all tool names within
 each:
@@ -91,7 +91,7 @@ allowed-tools:
 The binary consumes this list. Whichever alias is registered at runtime is the
 one the agent invokes. Both forms in the list = both agents work.
 
-### Tier 2 — Body prose (generic names only)
+### Tier 2 uses generic names in the body
 
 In the workflow body, refer to tools by the trailing generic name:
 
@@ -111,7 +111,7 @@ Generic prose:
 - Works for whichever alias the runtime resolves to
 - Survives alias renames without prose churn
 
-### Tier 3 — Alias-resolution note
+### Tier 3 documents alias resolution
 
 Add a short note explaining the mechanism so future readers don't bind prose
 back to a specific alias:
@@ -185,9 +185,8 @@ lie.
 
 Frontmatter is where the binding lives because the binary is the part that
 needs to know which alias is registered. Prose is for humans, and humans don't
-need the prefix to understand which tool you're talking about. Splitting those
-two concerns is what makes the skill survive every alias rename without
-touching the workflow text.
+need the prefix to recognize the tool. Keeping the prefix in metadata lets you
+rename the alias without editing the workflow text.
 
 ## See also
 

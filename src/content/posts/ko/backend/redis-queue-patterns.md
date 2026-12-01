@@ -43,8 +43,8 @@ references:
     type: official
 ---
 
-Node.js 애플리케이션의 백그라운드 작업들 -- API 호출, 동기화 작업, 알림 --
-은 프로세스 내 실행으로는 제공할 수 없는 안정성 보장이 필요해요. 서버가 작업
+API 호출, 동기화, 알림 같은 백그라운드 작업은 Node.js 프로세스가
+종료돼도 이어서 처리할 수 있어야 해요. 서버가 작업
 도중에 크래시하면 작업은 사라져요. 외부 API가 rate limit을 걸면 기본 재시도
 메커니즘이 없어요. 트래픽이 급증하면 시스템이 부하를 흡수하고 분산할 방법이
 없죠. 바로 여기서 Redis 기반 작업 큐가 필요해져요.
@@ -101,7 +101,7 @@ await queue.add(
 
 Redis는 작업 큐에서 네 가지 핵심 문제를 해결해요:
 
-**영속성과 안정성** -- 작업은 Redis에 저장되어 앱 크래시에서도 살아남아요:
+**영속성과 안정성**. 작업은 Redis에 저장되어 앱 크래시에서도 살아남아요:
 
 ```javascript
 // Job stored in Redis:
@@ -114,7 +114,7 @@ Redis는 작업 큐에서 네 가지 핵심 문제를 해결해요:
 // Survives app crashes, will be retried on restart
 ```
 
-**분산 조정** -- 원자적 연산으로 정확히 하나의 worker만 각 작업을 가져가요:
+**분산 조정**. 원자적 연산으로 정확히 하나의 worker만 각 작업을 가져가요:
 
 ```javascript
 // Atomic operation (BRPOPLPUSH):
@@ -259,7 +259,7 @@ BullMQ를 선택하기 전에 다섯 가지 접근법을 평가했어요:
 | Worker Threads          | CPU 작업의 진정한 병렬 처리                        | 영속성 없음; 수동 재시도; 복잡한 IPC            |
 | AWS SQS / Microservices | 관리형; 독립적 스케일링; 서비스 간 통신            | 높은 지연; 더 많은 인프라; 단일 서비스에는 과도 |
 
-EventEmitter와 Promise chain은 영속성이 없어요 -- 가장 중요한 요구사항인데
+EventEmitter와 Promise chain은 영속성이 없어요. 가장 중요한 요구사항인데
 말이에요. Worker Threads는 다른 문제(CPU 병렬 처리)를 해결해요. SQS는 이미
 Redis를 사용하는 단일 NestJS 서비스에는 과도했어요.
 
@@ -399,7 +399,7 @@ await queue.add("sync", data, {
 
 ### 재시도 가능 vs 재시도 불가능 에러
 
-모든 에러가 재시도할 가치가 있는 건 아니에요. `400 Bad Request`는 매번 같은 방식으로 실패해요 -- 재시도하면 재시도 예산만 낭비하고 다른 작업을 지연시켜요. `503 Service Unavailable`이나 `429 Too Many Requests`는 일시적이니 재시도할 가치가 있어요. 영구적인 클라이언트 에러와 일시적인 서버 에러를 구별하세요:
+모든 에러가 재시도할 가치가 있는 건 아니에요. `400 Bad Request`는 매번 같은 방식으로 실패해요. 재시도하면 재시도 예산만 낭비하고 다른 작업을 지연시켜요. `503 Service Unavailable`이나 `429 Too Many Requests`는 일시적이니 재시도할 가치가 있어요. 영구적인 클라이언트 에러와 일시적인 서버 에러를 구별하세요:
 
 ```typescript
 function isRetryableError(error: any): boolean {
@@ -438,7 +438,7 @@ async process(job: Job): Promise<void> {
 
 핵심 패턴은 **예외 계층 경계**예요. 모든 비즈니스 로직 예외가 공통 기본 클래스(위 예시의 `AppException`)를 확장하고, 인프라 에러는 일반 `Error`로 남겨요. 이렇게 하면 `instanceof` 하나로 재시도 가능/불가능을 안정적으로 구분할 수 있고, 명시적인 에러 타입 목록을 따로 관리하지 않아도 돼요. 새 비즈니스 예외(예: `ResourceNotFoundException`)를 추가하면 기본 클래스를 상속하면서 `UnrecoverableError` 처리를 그대로 받아요.
 
-이 패턴이 막아주는 건 재시도 폭풍이에요. 오래된 외부 이벤트 ID 때문에 업데이트 호출이 비즈니스 로직 예외를 10초 안에 20번 던진 적이 있어요 -- 재시도 설정(`attempts: 20, delay: 100ms`)은 Redis lock contention에 맞춰 튜닝한 값이었는데, 영구적인 실패까지 같은 속도로 재시도한 거죠. 그 부류의 에러에 `UnrecoverableError`를 던지면서 폭풍이 멈췄어요.
+이 패턴이 막아주는 건 재시도 폭풍이에요. 오래된 외부 이벤트 ID 때문에 업데이트 호출이 비즈니스 로직 예외를 10초 안에 20번 던진 적이 있어요. 재시도 설정(`attempts: 20, delay: 100ms`)은 Redis lock contention에 맞춰 튜닝한 값이었는데, 영구적인 실패까지 같은 속도로 재시도한 거죠. 그 부류의 에러에 `UnrecoverableError`를 던지면서 폭풍이 멈췄어요.
 
 ### 계층적 재시도 전략
 
@@ -452,13 +452,13 @@ Layer 2: Queue-level retry (exponential, 5 attempts, ~10min total)
 Layer 3: DLQ (manual inspection + alerting)
 ```
 
-**Layer 1**은 일시적인 네트워크 순간 장애를 잡아요 -- 끊어진 연결, 짧은 DNS 문제. 몇 초 안에 해결돼요. **Layer 2**는 더 긴 장애를 처리해요 -- 유지보수 중인 외부 API, rate limit 윈도우. **Layer 3**는 사람의 조사가 필요한 실패예요 -- 만료된 API 키, 외부 서비스의 스키마 변경, 직렬화 로직의 버그 등.
+**1단계**에서는 연결 끊김이나 짧은 DNS 장애처럼 몇 초 안에 해소되는 문제를 처리해요. **2단계**에서는 외부 API 유지보수나 호출 제한처럼 더 오래 걸리는 문제에 대응해요. **3단계**에서는 만료된 API 키, 외부 스키마 변경, 직렬화 버그처럼 사람이 조사해야 하는 실패를 처리해요.
 
 ### Rate Limit 인식 (429)
 
-API가 `429 Too Many Requests`를 반환할 때, 보통 `Retry-After` 헤더로 정확히 얼마나 기다려야 하는지 알려줘요. 이 헤더를 무시하고 자체 고정 백오프를 사용하면 비효율적이에요 -- 너무 오래 기다리거나 충분히 기다리지 않거나.
+API가 `429 Too Many Requests`를 반환할 때, 보통 `Retry-After` 헤더로 정확히 얼마나 기다려야 하는지 알려줘요. 고정된 지연 시간을 쓰면 헤더가 요구하는 시간보다 일찍 재시도하거나 필요 이상으로 기다리게 돼요.
 
-BullMQ 문서는 바로 이 상황을 [manual rate limiting](https://docs.bullmq.io/guide/rate-limiting)으로 다뤄요. API가 알려준 지연 시간으로 `worker.rateLimit(duration)`을 호출하고, 그다음 `Worker.RateLimitError()`를 던지는 방식이에요. 이 특수한 에러가 핵심이에요 -- 이 에러가 있어야 BullMQ가 "실패"가 아니라 "rate limit에 걸린 것"으로 구분해서, 시도 횟수를 소모하지 않고 작업을 다시 waiting 상태로 되돌려요.
+BullMQ 문서는 바로 이 상황을 [manual rate limiting](https://docs.bullmq.io/guide/rate-limiting)으로 다뤄요. API가 알려준 지연 시간으로 `worker.rateLimit(duration)`을 호출하고, 그다음 `Worker.RateLimitError()`를 던지는 방식이에요. 이 특수한 에러가 핵심이에요. 이 에러가 있어야 BullMQ가 "실패"가 아니라 "rate limit에 걸린 것"으로 구분해서, 시도 횟수를 소모하지 않고 작업을 다시 waiting 상태로 되돌려요.
 
 ```typescript
 const worker = new Worker(
@@ -502,7 +502,7 @@ exactly-once가 아니에요. 중복 처리가 데이터 손상을 일으킬 수
 
 ## 핵심 정리
 
-1. **Redis는 캐시가 아니에요** - 조정 시스템(coordination system)이에요
+1. **Redis는 캐시가 아니에요**. 조정 시스템(coordination system)이에요
 2. **단일 스레드 Redis** = 원자적 연산 = Race condition 없음
 3. **worker concurrency는 병렬 처리가 아니에요** = worker의 `concurrency` 설정은 하나의 이벤트 루프를 나눠 쓰는 거예요. 진짜 병렬 처리는 worker 프로세스를 여러 개 띄울 때 나오고, 그 안전성은 Redis가 보장해요
 4. **영속성** = 작업이 크래시와 재시작에서 살아남아요
@@ -514,7 +514,7 @@ exactly-once가 아니에요. 중복 처리가 데이터 손상을 일으킬 수
 
 ## 더 공부할 주제
 
-- **Redis Streams** -- Lists의 대안으로 큐 워크로드에 사용할 수 있어요. Consumer group, 메시지 확인(acknowledgment), 스트림의 임의 지점부터 재생(replay)을 지원해요
+- **Redis Streams**. Lists의 대안으로 큐 워크로드에 사용할 수 있어요. Consumer group, 메시지 확인(acknowledgment), 스트림의 임의 지점부터 재생(replay)을 지원해요
 - **Redis Pub/Sub** -- 다수의 구독자에게 실시간 이벤트 브로드캐스팅. 영속성이 없어서 구독자가 없으면 메시지가 유실돼요
 - **Redis Cluster** -- 데이터를 여러 노드에 샤딩해서 수평 확장. 단일 Redis 인스턴스가 처리량이나 메모리 요구사항을 감당할 수 없을 때 필요해요
 - **BullMQ Pro 기능** -- Job group(그룹별 rate limit), 중첩 큐, 고급 흐름 제어

@@ -161,7 +161,7 @@ Prometheus is the one service in an observability stack that is a database, and 
 
 ## References
 
-- [Storage — Prometheus documentation](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects) — the current block is kept in memory and secured by a WAL, plus the semantics of `--storage.tsdb.retention.time` and `--storage.tsdb.retention.size` and the disk-sizing formula
+- [Storage — Prometheus documentation](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects). Prometheus keeps the current block in memory and protects it with a WAL. The docs also explain `--storage.tsdb.retention.time`, `--storage.tsdb.retention.size`, and the disk sizing formula.
 - [Do not overuse labels — Instrumentation | Prometheus](https://prometheus.io/docs/practices/instrumentation/#do-not-overuse-labels) — every labelset is another time series with a RAM cost, and the suggested cardinality ceilings
 - [Resource constraints — Docker Docs](https://docs.docker.com/engine/containers/resource_constraints/) — what `--memory` (and therefore Compose's `mem_limit`) enforces, and the OOM behavior behind the kill
 - [Start containers automatically — Docker Docs](https://docs.docker.com/engine/containers/start-containers-automatically/) — `unless-stopped` semantics and the ten-second rule that does not protect a container which starts successfully and then dies

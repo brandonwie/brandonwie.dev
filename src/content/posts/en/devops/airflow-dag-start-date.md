@@ -22,7 +22,7 @@ I manually triggered a backfill DAG and it showed "success" instantly — 0.02 s
 
 When Airflow's trigger date falls before the DAG's `start_date`, it silently marks the run as successful without executing any tasks. No error, no warning, no indication that anything went wrong.
 
-## The Trap
+## The trap
 
 Here's the code that caused the issue:
 
@@ -40,7 +40,7 @@ When manually triggered on January 27th:
 - Airflow marks the DAG run as success **without executing tasks**
 - Total duration: ~0.02 seconds (no actual work done)
 
-## How to Spot This
+## How to spot this
 
 The symptoms are distinctive once you know what to look for:
 
@@ -52,7 +52,7 @@ The symptoms are distinctive once you know what to look for:
 
 The key giveaway is the duration. A real DAG run takes seconds to minutes. A skipped run completes in milliseconds.
 
-## The Fix
+## The fix
 
 Use a safe past date that will always be before any trigger date:
 
@@ -66,7 +66,7 @@ with DAG(
 
 That's it. Change one line. The `start_date` just needs to be far enough in the past that no manual trigger will ever fall before it.
 
-## Which Approach to Use
+## Which approach to use
 
 | Approach               | Pros                               | Cons                       |
 | ---------------------- | ---------------------------------- | -------------------------- |
@@ -76,7 +76,7 @@ That's it. Change one line. The `start_date` just needs to be far enough in the 
 
 I recommend `datetime(2024, 1, 1)` as a standard convention across all DAGs. It's predictable, always safe, and eliminates this class of bug entirely.
 
-## Won't This Cause Unwanted Scheduled Runs?
+## Won't this cause unwanted scheduled runs?
 
 No. The `start_date` primarily controls when **scheduled** runs begin, but for DAGs with `catchup=False`, Airflow won't create runs for past dates anyway. Using a past `start_date` doesn't trigger a flood of backfill runs — it only ensures manual triggers always work.
 

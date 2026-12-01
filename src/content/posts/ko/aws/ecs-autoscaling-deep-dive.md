@@ -24,7 +24,7 @@ references:
     type: official
 ---
 
-ECS auto-scaling은 온도 조절기처럼 보이지만, 실제로 동작하는 방식은 비례 제어예요. 설정이 납득되기까지 제가 먼저 정리해야 했던 것들을 모았어요. Target tracking 알고리즘, 두 쿨다운을 왜 다르게 잡아야 하는지, scaling policy와 CloudWatch alarm이 어떻게 다른지, 그리고 그렇게 늘어난 task 수가 얼마의 비용이 되는지요.
+ECS auto-scaling은 측정값과 목표값의 차이에 비례해 태스크 수를 조정해요. 설정이 납득되기까지 제가 먼저 정리해야 했던 것들을 모았어요. Target tracking 알고리즘, 두 쿨다운을 왜 다르게 잡아야 하는지, scaling policy와 CloudWatch alarm이 어떻게 다른지, 그리고 그렇게 늘어난 task 수가 얼마의 비용이 되는지요.
 
 ## 왜 중요한가
 
@@ -37,7 +37,7 @@ ECS auto-scaling은 온도 조절기처럼 보이지만, 실제로 동작하는 
 설정을 만지면서 직관과 어긋났던 부분들이에요:
 
 - **Target tracking은 임계값 기반이 아니에요.** "CPU > 70%면 컨테이너 하나 추가"라고 생각했는데, 실제 알고리즘은 메트릭을 목표로 되돌리기 위해 필요한 비례적 task 수를 계산해요. 한 번에 여러 개를 추가할 수 있어요.
-- **쿨다운 비대칭이 눈에 안 들어와요.** Scale-in과 scale-out에 같은 쿨다운을 쓰면 flapping이 생겨요. Scale-in은 훨씬 길어야(300초 이상) 해요 -- 용량을 너무 빨리 제거하면 바로 scale-out이 다시 일어나요.
+- **쿨다운 비대칭이 눈에 안 들어와요.** Scale-in과 scale-out에 같은 쿨다운을 쓰면 flapping이 생겨요. Scale-in은 훨씬 길어야(300초 이상) 해요. 용량을 너무 빨리 줄이면 곧바로 scale-out이 다시 일어나요.
 - **Auto-scaling과 CloudWatch alarm은 다른 것이에요.** 둘 다 CPU 임계값을 참조하지만 목적이 완전히 달라요. Alarm은 사람에게 알리고, scaling policy는 자동으로 동작해요. 같은 값으로 설정하면 alarm의 조기 경보 목적이 사라져요.
 - **메모리 스케일링을 자주 빠뜨려요.** CPU만으로는 메모리 누수를 감지 못 해요. Node.js 앱이 메모리 95%에서 OOM-kill되는 동안 CPU는 30%에 앉아 있고, 스케일링 이벤트가 안 발생해요.
 - **컨텍스트 없는 최대 용량은 위험해요.** `max_capacity = 100`을 "안전한 큰 숫자"로 설정하면, 그 수에 도달하기 훨씬 전에 데이터베이스 커넥션 풀이 고갈되거나 API rate limit에 걸릴 수 있어요.
@@ -64,7 +64,7 @@ Auto-scaling 세부 사항에 들어가기 전에, ECS가 컨테이너 생태계
 
 ### ECS vs EKS vs Fargate
 
-흔한 혼동: Fargate는 오케스트레이터가 아니에요. 컴퓨팅 엔진이에요.
+Fargate는 컨테이너를 실행할 컴퓨팅 용량을 제공해요. ECS나 EKS가 컨테이너를 관리해요.
 
 ```text
 ORCHESTRATORS:
@@ -234,7 +234,7 @@ if current_cpu > target_cpu:
 12:30 PM: 4 Task, 65% CPU
 ```
 
-핵심 관찰: 최대 용량(4 task)에서 CPU 65%로 서비스를 처리해요. 4개 task로 감당 못 하는 트래픽이 들어오면 85% CloudWatch alarm이 발동해서 팀에 알려요.
+태스크가 최대 4개까지 늘었을 때 서비스의 CPU 사용률은 65%였어요. 4개 task로 감당 못 하는 트래픽이 들어오면 85% CloudWatch alarm이 발동해서 팀에 알려요.
 
 ### 시나리오 3: 저녁 축소
 
@@ -351,7 +351,7 @@ CloudWatch 대시보드:
     └── Active Connections
 ```
 
-CPU Utilization과 Memory Usage가 auto-scaling 결정을 주도하고, 상태 메트릭이 알림을 트리거해요.
+CPU 사용률과 메모리 사용량에 따라 태스크 수를 조정하고, 상태 메트릭에 따라 알림을 보내요.
 
 ### CloudWatch 대시보드 설정
 
@@ -618,7 +618,7 @@ aws application-autoscaling describe-scaling-policies \
 
 ## 실전 정리
 
-ECS auto-scaling은 비례적이지 임계값 기반이 아니라는 걸 이해하면 잘 동작해요. Target value는 트리거가 아니에요 -- 알고리즘이 지속적으로 달성하려는 목표예요.
+ECS auto-scaling은 비례적이지 임계값 기반이 아니라는 걸 이해하면 잘 동작해요. 알고리즘은 측정값을 target value에 맞추도록 태스크 수를 계속 조정해요.
 
 이 설정으로 시작하세요: CPU target 70%, memory target 80%, scale-out 쿨다운 60초, scale-in 쿨다운 300초. 그다음 실제 트래픽 패턴에 맞춰 조정하세요. 그리고 max capacity는 다운스트림 서비스(데이터베이스, API)가 실제로 감당할 수 있는 값을 기준으로 설정하세요. "안전해 보이는 큰 숫자"가 아니라요.
 

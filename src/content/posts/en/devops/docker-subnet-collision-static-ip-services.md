@@ -27,7 +27,7 @@ I ran `docker compose up` on a Typesense cluster and got `Pool overlaps with oth
 
 ## Why This Happens
 
-Docker bridge networks with custom IPAM subnets must not overlap with any other network on the same host. When two Docker Compose projects independently define the same subnet range — say, `172.22.0.0/16` — the second project fails at startup.
+Docker bridge networks with custom IPAM subnets must not overlap with any other network on the same host. If one Docker Compose project uses `172.22.0.0/16` and another tries to create the same subnet, the second project fails at startup.
 
 This is especially painful with services that require static IPs for cluster peering. Typesense, for example, needs each node to have a hardcoded IP address for raft consensus. Those IPs appear in three places that must all agree:
 
@@ -49,9 +49,9 @@ docker network ls --filter 'driver=bridge' --format '{{.Name}}' | \
   done
 ```
 
-This shows you the full landscape. Docker allocates from `172.17-31.0.0/16` by default, so you need to pick a range that nothing else uses.
+Docker allocates from `172.17-31.0.0/16` by default. Check the listed networks before choosing an unused range.
 
-## The Fix
+## The fix
 
 1. Run the inspection command above to find which subnet is taken
 2. Pick a free `/16` range (e.g., if `172.22.0.0/16` is taken, use `172.23.0.0/16`)
@@ -70,6 +70,6 @@ This problem surfaces whenever you run multiple Docker Compose projects with cus
 
 For single-project setups or services that use Docker's DNS-based service discovery instead of static IPs, subnet collisions are not a concern. In production, you would typically use host networking or overlay networks, which avoid this class of problem entirely.
 
-## Key Takeaway
+## Check existing networks before picking the CIDR
 
-When you see `Pool overlaps with other one on this address space`, inspect all Docker networks with `docker network inspect`, find the collision, and pick a free subnet. The error message will never tell you which network is conflicting — you have to find it yourself.
+When you see `Pool overlaps with other one on this address space`, inspect all Docker networks with `docker network inspect`, find the collision, and pick a free subnet. The error message will never tell you which network is conflicting. You have to find it yourself.

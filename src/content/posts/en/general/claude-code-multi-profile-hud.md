@@ -57,7 +57,7 @@ usage. The personal profile works fine since it's the default.
 This isn't a bug in the obvious sense — the HUD still shows data. It just shows
 the wrong data. That makes it harder to catch than a crash.
 
-## Difficulties Encountered
+## Difficulties encountered
 
 These all come from the patched v0.0.x setup. Several of them — the keychain
 reads, the usage cache, the lock, `usage-api.ts` — no longer apply to current
@@ -115,7 +115,7 @@ detect or work around this.
 With 3+ concurrent CLI sessions sharing one cache file per profile, all sessions
 expired the 60-second cache simultaneously and fired parallel API requests. The
 Anthropic usage API (rate-limited) returned 429 to all of them. Once
-rate-limited, the 3-minute failure cache kicked in — but it created a retry
+rate-limited, the 3-minute failure cache kicked in, but it created a retry
 loop: cached failure expired, all sessions retried, 429 again, never recovered.
 My emergency fix was raising the failure TTL to 5 minutes, but the real solution
 came from the upstream repo: a file-based lock using `O_EXCL` atomic create so
@@ -144,7 +144,7 @@ TypeErrors — triggered only when speed was non-null, which is rare due to the
 crashes between `fs.openSync(lockPath, 'wx')` and
 `fs.writeFileSync(fd, timestamp)`, the lock file is created but empty (0 bytes).
 `readLockTimestamp()` returns `null` for empty files, and the stale-lock cleanup
-checks `if (lockTimestamp != null && ...)` — so the `null` case is never cleaned
+checks `if (lockTimestamp != null && ...)`, so the `null` case is never cleaned
 up. The lock stays permanently "busy," and the HUD returns stale cache data
 forever. I submitted an upstream fix (PR #203) that adds a
 `lockTimestamp === null` guard using `statSync().mtimeMs` to distinguish crash
@@ -158,7 +158,7 @@ a single tmux session, this hammered the API continuously. The fix: call
 `writeCache(homeDir, cacheState.data, now)` to give the stale data a fresh 60s
 TTL, limiting retries to once per minute instead of every render.
 
-## The Solution
+## The solution
 
 Embed `CLAUDE_CONFIG_DIR` directly in each profile's `settings.json` statusline
 command. This bypasses the env var passthrough problem entirely.
@@ -381,7 +381,7 @@ expired. You can diagnose the dual-expiry scenario by checking for
 `apiUnavailable: true` in the cache file combined with expired `expiresAt`
 timestamps in keychain entries.
 
-## Common Pitfalls
+## Common pitfalls
 
 These are the mistakes I made (and you should avoid):
 
@@ -425,7 +425,7 @@ These are the mistakes I made (and you should avoid):
     script instead, as shown in
     [The Same Trap in Launcher Scripts](#the-same-trap-in-launcher-scripts).
 
-## Why This Works
+## Why this works
 
 The inline environment variable approach works because it completely bypasses
 the passthrough problem. Instead of relying on Claude Code to forward env vars
@@ -451,8 +451,7 @@ all. The basic multi-profile setup (`CLAUDE_CONFIG_DIR`) works without HUD
 patches. On v0.0.x the patches were needed for accurate statusline stats; the
 current patches only change appearance.
 
-The key insight: Claude Code's subprocess environment may not match your
-expectations. When in doubt, embed values directly in the command string rather
-than relying on environment variable inheritance. The same goes for shell
+Claude Code's subprocess may inherit a different environment from the shell
+you use. Put values the subprocess needs directly in the command string. The same goes for shell
 functions: a process that execs the binary directly never sees them, so set the
 variable where the process starts.

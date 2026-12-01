@@ -18,10 +18,9 @@ references:
 source_content_hash: 5d9ffcbb6845a37bd7476a3e537b3f485a16b5964280c755af7b0b156407c249
 ---
 
-Agent tools that load an always-on context file — Claude Code's `CLAUDE.md`,
-Codex's `AGENTS.md`, Gemini's `GEMINI.md` — put that file into
-[every session's context window](https://code.claude.com/docs/en/memory).
-That's the point of it, and it's also a finite budget. Claude Code shows a
+Claude Code reads `CLAUDE.md`, Codex reads `AGENTS.md`, and Gemini reads
+`GEMINI.md`. These files take up space in
+[every session's context window](https://code.claude.com/docs/en/memory). Claude Code shows a
 session-start performance warning once the file gets large; in my setup I started
 seeing "Large CLAUDE.md will impact performance" around 40,000 characters.
 

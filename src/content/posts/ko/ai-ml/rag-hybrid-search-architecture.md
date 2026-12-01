@@ -18,11 +18,11 @@ translation_date: '2026-03-24'
 source_content_hash: b810baeb1c6d126cff7c1759ae3585731cd67162eeabfb6fec97e6d33572a503
 ---
 
-RAG 파이프라인을 만들면서 계속 같은 문제에 부딪혔어요. Vector search가 의미적으로 관련된 문서는 찾아내는데, 사용자가 입력한 정확한 키워드가 포함된 문서는 놓치는 거예요. "kubernetes deployment YAML"을 검색하면 컨테이너 오케스트레이션 개념에 대한 글이 나오는데 — 관련은 있지만, 사용자가 원하는 건 그 특정 YAML 레퍼런스였거든요. Keyword search는 반대 문제를 가지고 있었고요. 둘 다 필요했고, 이 둘이 함께 동작해야 했어요.
+RAG 파이프라인을 만들면서 계속 같은 문제에 부딪혔어요. Vector search가 의미적으로 관련된 문서는 찾아내는데, 사용자가 입력한 정확한 키워드가 포함된 문서는 놓치는 거예요. "kubernetes deployment YAML"을 검색하면 컨테이너 오케스트레이션 개념에 대한 글이 나왔어요. 사용자가 찾던 특정 YAML 레퍼런스는 결과에 없었어요. Keyword search는 반대 문제를 가지고 있었고요. 둘 다 필요했고, 이 둘이 함께 동작해야 했어요.
 
 ## 단일 검색 방식의 근본적인 문제
 
-Vector search (dense retrieval)는 텍스트를 고차원 embedding으로 인코딩하고 cosine similarity로 문서를 찾아요. "dogs"와 "puppies"가 관련 있다는 걸 이해하죠. 하지만 정확한 매칭에서는 실패할 수 있어요 — "kubernetes"로 쿼리해도 주변 컨텍스트가 벡터를 밀어내면 "kubernetes"가 포함된 문서가 상위에 안 나올 수 있거든요.
+Vector search (dense retrieval)는 텍스트를 고차원 embedding으로 인코딩하고 cosine similarity로 문서를 찾아요. "dogs"와 "puppies"가 관련 있다는 걸 이해하죠. 다만 단어가 정확히 일치해도 놓칠 수 있어요. 예를 들어 "kubernetes"로 쿼리해도 주변 컨텍스트가 벡터를 밀어내면 "kubernetes"가 포함된 문서가 상위에 안 나올 수 있거든요.
 
 Keyword search (sparse retrieval)는 정반대예요. BM25 같은 알고리즘은 정확한 용어 매칭에 강해요. "kubernetes"를 검색하면 그 단어가 포함된 모든 문서가 나오고, term frequency로 랭킹돼요. 하지만 "container orchestration platform"으로 검색하면 그 정확한 단어가 없는 이상 아무것도 안 나와요.
 
@@ -45,7 +45,7 @@ BM25와 Typesense를 나눈 건 선호의 문제가 아니라 배포 환경의 �
 
 두 경로 모두 pgvector로 semantic search를 시작하고, sparse 쪽에서 갈라져요:
 
-**RAG 경로 (Worker):** pgvector + BM25 결과를 RRF fusion에 넣어서 LLM context injection용 상위 3개 문서를 뽑아요. Context injection은 try/except로 감싸져 있어서 — 검색이 실패해도 LLM은 여전히 응답해요. 근거가 없어질 뿐 크래시하지는 않아요.
+**RAG 경로 (Worker):** pgvector + BM25 결과를 RRF fusion에 넣어서 LLM context injection용 상위 3개 문서를 뽑아요. Context injection에는 try/except를 써요. 검색이 실패해도 LLM은 검색 결과 없이 응답해요.
 
 **사용자 검색 경로 (API):** pgvector + Typesense 결과를 RRF fusion에 넣어서 검색 UI에 상위 10개 결과를 반환해요. Typesense는 BM25에 없는 내장 typo tolerance를 제공하는데, 이건 RAG 컨텍스트보다 사용자 대면 검색에서 더 중요해요.
 
@@ -59,15 +59,15 @@ RRF_score = Σ (1 / (k + rank_i))
 
 여기서 `k`는 상수(보통 60)이고 `rank_i`는 각 검색 리스트에서 해당 문서의 순위예요. Vector search에서 1위이고 BM25에서 3위인 문서의 결합 점수는 `1/61 + 1/63 = 0.0323`이에요. 한 리스트에서만 1위인 문서는 `1/61 = 0.0164`가 되고요.
 
-핵심 인사이트는 이거예요: 여러 리스트에 동시에 등장하는 문서가 한 리스트에만 있는 문서보다 항상 높은 점수를 받아요. 이렇게 시맨틱과 키워드 기준을 동시에 만족하는 결과가 자연스럽게 상위로 올라가요.
+여러 리스트에 동시에 등장하는 문서가 한 리스트에만 있는 문서보다 항상 높은 점수를 받아요. 이렇게 시맨틱과 키워드 기준을 동시에 만족하는 결과가 자연스럽게 상위로 올라가요.
 
 ## Write 경로
 
 노트가 COMPLETED 상태에 도달하면 세 가지가 일어나요:
 
-1. **Embedding 생성** — embedding API를 통해 콘텐츠를 임베딩하는데, 콘텐츠의 SHA256 해시가 저장된 해시와 다를 때만 실행돼요. 변경되지 않은 문서를 다시 임베딩하는 걸 방지하는 거죠.
-2. **Search index 동기화** — 문서를 Typesense에 푸시하고 BM25 인덱스를 리빌드 대상으로 표시해요.
-3. **tsvector 트리거** — PostgreSQL 트리거가 pg_trgm fuzzy matching용 `tsvector` 컬럼을 업데이트해요.
+1. **Embedding 생성.** 콘텐츠의 SHA256 해시가 저장된 해시와 다를 때만 embedding API를 호출해요. 변경되지 않은 문서를 다시 임베딩하는 걸 방지하는 거죠.
+2. **Search index 동기화.** 문서를 Typesense에 보내고 BM25 인덱스를 리빌드 대상으로 표시해요.
+3. **tsvector 트리거.** PostgreSQL 트리거가 pg_trgm fuzzy matching용 `tsvector` 컬럼을 업데이트해요.
 
 SHA256 중복 체크는 보기보다 중요해요. Embedding API 호출은 비용과 시간이 들거든요. 500개 문서를 다시 동기화하는데 3개만 변경됐다면, 500개가 아니라 3개만 임베딩하고 싶잖아요.
 

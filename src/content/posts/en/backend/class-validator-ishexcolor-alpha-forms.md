@@ -25,7 +25,7 @@ references:
 source_content_hash: 4e898408d5651b77b66fa29518451ed918a87b847fbfa21d5554230c50dd6c16
 ---
 
-A DTO accepted a color that the corresponding normalizer did not understand.
+The DTO accepted a hex color the normalizer could not parse.
 Both pieces looked reasonable alone: `@IsHexColor()` validated the input, and
 the normalizer handled the familiar three- and six-digit forms. Together they
 allowed a value that violated the storage invariant.

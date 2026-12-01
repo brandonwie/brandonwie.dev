@@ -26,7 +26,7 @@ Deleting a row is easy. Deleting a row that also has to disappear from someone
 else's system is not, because the second half can fail after the first half has
 already committed.
 
-## The Problem
+## The problem
 
 When a record must also be removed from an external service — a calendar
 provider, a payment processor, a CRM — an immediate hard-delete is a bet on a
@@ -112,7 +112,7 @@ The log line matters more than the delete. A rising orphan count is the signal
 that the queue path is broken; without it, the sweep silently hides the failure
 it exists to clean up after.
 
-## Flow Diagram
+## Flow diagram
 
 ```text
 Request → Service layer (soft-delete) → Queue job
@@ -128,16 +128,16 @@ Request → Service layer (soft-delete) → Queue job
                             Reconcile sweep (safety net)
 ```
 
-## When to Use
+## When to use
 
 | Scenario                     | Use two-phase?        |
 | ---------------------------- | --------------------- |
-| External API must also delete | ✅ Yes                |
-| Database-only delete          | ❌ No (direct delete) |
-| No rollback mechanism         | ✅ Yes                |
-| Critical user data            | ✅ Yes                |
+| External API must also delete | Yes                   |
+| Database-only delete          | No (direct delete)    |
+| No rollback mechanism         | Yes                   |
+| Critical user data            | Yes                   |
 
-## Key Implementation Details
+## Key implementation details
 
 ### Soft-delete vs. a status field
 
@@ -186,7 +186,7 @@ first class on its own; a reference buried in a JSON payload has no constraint
 behind it, so the only thing standing between you and a stale row is remembering
 to query for it.
 
-## Key Lessons
+## Key lessons
 
 1. **Separate the concerns** — the service layer marks, the queue confirms, the
    reconcile sweeps.

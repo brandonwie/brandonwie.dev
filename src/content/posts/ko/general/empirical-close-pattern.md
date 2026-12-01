@@ -20,8 +20,7 @@ source_updated: '2026-08-02'
 translation_date: '2026-05-10'
 ---
 
-`wrap-followup-persistence-fix` 작업을 닫으려는데 test 두 개가 끝까지 안
-풀렸어요. 19개 중 17개는 통과, 두 개는 fixture로 재현이 안 되는 종류였어요.
+`wrap-followup-persistence-fix` 작업을 닫으려는데 테스트 두 개를 실행할 방법을 찾지 못했어요. 19개 중 17개는 통과, 두 개는 fixture로 재현이 안 되는 종류였어요.
 진짜 대화 안에서 "next session: do X" 같은 follow-up이 발생해야 검증되는
 skill-side 동작이었거든요. 어떻게든 close해야 하는데, 거짓 trigger를
 짜내자니 session state가 오염되고, 그렇다고 task를 열어두자니 7일 뒤 stale

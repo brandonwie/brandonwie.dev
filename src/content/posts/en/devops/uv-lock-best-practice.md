@@ -25,13 +25,13 @@ I was setting up uv for a new ETL project and paused at `.gitignore`: should `uv
 
 ## Why This Gets Confusing
 
-**Misleading analogy to `.venv`** — Developers familiar with Python often equate `uv.lock` with `.venv/` (which is gitignored). This leads to reflexively adding `uv.lock` to `.gitignore`, but they serve completely different purposes.
+**Misleading analogy to `.venv`**. Developers familiar with Python often equate `uv.lock` with `.venv/` (which is gitignored). This leads to reflexively adding `uv.lock` to `.gitignore`, but they serve completely different purposes.
 
-**Large diffs on first commit** — The initial `uv.lock` can be hundreds of lines for projects with many transitive dependencies. The first PR that adds it looks intimidating, triggering pushback from reviewers who don't understand why it's needed.
+**Large diffs on first commit**. The initial `uv.lock` can be hundreds of lines for projects with many transitive dependencies. The first PR that adds it looks intimidating, triggering pushback from reviewers who don't understand why it's needed.
 
-**CI/CD silent divergence** — Without a committed lockfile, `uv sync` in CI resolves dependencies fresh each run. Builds pass for weeks until a transitive dependency releases a breaking change, causing a mysterious failure with no code change in the repo.
+**CI/CD silent divergence**. Without a committed lockfile, `uv sync` in CI resolves dependencies fresh each run. Builds pass for weeks until a transitive dependency releases a breaking change, causing a mysterious failure with no code change in the repo.
 
-**Library vs application confusion** — For libraries, the answer is genuinely debatable, which makes teams think it's also debatable for applications. It's not.
+**Library vs application confusion**. For libraries, the answer is genuinely debatable, which makes teams think it's also debatable for applications. It's not.
 
 ## The Options
 
@@ -77,17 +77,17 @@ Without a committed lockfile, two developers running `uv sync` on the same day m
 
 For libraries, consumers generate their own lockfile based on the library's version constraints. Committing the library's lockfile doesn't affect consumers, but it does help the library's own CI be reproducible. The trade-off is less clear-cut.
 
-## When to Use This
+## When to use this approach
 
 - All Python application repositories managed with uv (APIs, CLIs, ETL pipelines, Airflow DAGs)
 - Monorepos where multiple services share a lockfile for consistent dependency versions
 - Any project with CI/CD pipelines that should produce identical builds across environments
 
-## When NOT to Use This
+## When to avoid this approach
 
-- **Published libraries** — If you're building a pip-installable library, consumers generate their own lockfiles; committing yours adds noise without benefit
-- **Exploratory/throwaway scripts** — Single-file experiments or Jupyter notebooks that will never be deployed don't need lockfile discipline
-- **Projects not using uv** — If the project uses Poetry or pip-tools, commit `poetry.lock` or `requirements.txt` respectively; don't mix lockfile strategies
+- **Published libraries**. If you're building a pip-installable library, consumers generate their own lockfiles; committing yours adds noise without benefit
+- **Exploratory/throwaway scripts**. Single-file experiments or Jupyter notebooks that will never be deployed don't need lockfile discipline
+- **Projects not using uv**. If the project uses Poetry or pip-tools, commit `poetry.lock` or `requirements.txt` respectively; don't mix lockfile strategies
 
 ## Takeaway
 

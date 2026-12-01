@@ -25,9 +25,9 @@ source_content_hash: f8472d723499e53b67d9e646ada8c4740103bb523e991af8fdcc7ae9d60
 expanded: true
 ---
 
-I was debugging a calendar sync bug where a user's event kept reverting to its old title after they'd already updated it. The webhook from Google Calendar was arriving with stale data — data from before the user's edit — and the sync path was blindly overwriting the local record with it. The fix was a timestamp comparison that took ten lines of code, but the concept behind it applies to any system that processes asynchronous updates.
+I was debugging a calendar sync bug where a user's event kept reverting to its old title after they'd already updated it. The Google Calendar webhook carried data from before the user's edit, and the sync handler overwrote the local record with it. The fix was a timestamp comparison that took ten lines of code, but the concept behind it applies to any system that processes asynchronous updates.
 
-## The Problem
+## The problem
 
 In any system with webhook-driven updates or bidirectional sync, async notifications can arrive **after** the local system has already processed a newer change. Here's how the race condition plays out:
 
@@ -38,13 +38,13 @@ T2: T0's async notification arrives (carries data from T0)
 T3: System applies T0 data → overwrites T1 changes ❌
 ```
 
-This is a last-write-wins race condition, but the twist is that the "last write" (the webhook at T2) carries the **oldest** data. The user's change at T1 is correct, but the delayed webhook from T0 overwrites it. The result: the user sees their change disappear.
+This is a last-write-wins race condition, but the twist is that the "last write" (the webhook at T2) carries the **oldest** data. The user's change at T1 is correct, but the delayed webhook from T0 overwrites it. The user's change disappears.
 
 This problem shows up everywhere — webhook-driven sync, event-sourced systems, bidirectional sync between services, and any async pipeline where processing lag creates a window for local modifications.
 
-## The Solution
+## The solution
 
-The fix is to compare timestamps before applying field updates. When a webhook arrives, check whether the local record was modified more recently than the remote source's `updatedAt`. If the local record is newer, the webhook is carrying stale data — preserve the local values for protected fields:
+The fix is to compare timestamps before applying field updates. When a webhook arrives, check whether the local record was modified more recently than the remote source's `updatedAt`. If the local record is newer, the webhook is carrying stale data. Preserve the local values for protected fields:
 
 ```typescript
 // Generic pattern
@@ -64,7 +64,7 @@ if (localUpdatedAt > remoteUpdatedAt) {
 
 The critical design choice here is **field-level protection, not record-level rejection**. You don't throw away the entire webhook payload. Only the fields you've identified as "protected" keep their local values — everything else can still be updated from the remote source. This gives you the safety of staleness detection without losing legitimate updates to non-protected fields.
 
-## Decision Matrix
+## Decision matrix
 
 When a webhook arrives, the decision is straightforward:
 
@@ -74,19 +74,19 @@ When a webhook arrives, the decision is straightforward:
 | `local.updatedAt <= remote.updated` | Accept remote  | Remote is newer or caught up |
 | `remote.updated` is null            | Accept remote  | No timestamp to compare      |
 
-If the remote source doesn't provide a timestamp, you can't compare — default to accepting the remote data. This keeps the guard from blocking legitimate updates from sources that don't track modification times.
+If the remote source doesn't provide a timestamp, accept the remote data by default. This keeps the guard from blocking legitimate updates from sources that don't track modification times.
 
-## Key Design Decisions
+## Key design decisions
 
 **Why field-level, not record-level?** Rejecting the entire update throws away valid data. A webhook might carry stale title data but fresh attendee data. Field-level protection lets you keep what's fresh and discard what's stale.
 
-**Why not use locking instead?** This guard protects against stale async overwrites — it's complementary to locking, not a replacement. Pessimistic or optimistic locking handles concurrent writes from multiple writers. The staleness guard handles delayed async notifications that arrive after the local state has moved forward.
+**Why not use locking instead?** Use this guard alongside locking to protect against stale asynchronous writes. Pessimistic or optimistic locking handles concurrent writes from multiple writers. The staleness guard handles delayed async notifications that arrive after the local state has moved forward.
 
 **What about move-sensitive fields?** In calendar sync, this pattern extends beyond basic content fields. When a user moves an event between calendars, stale webhooks from the source calendar can carry `event.status='cancelled'`, which would overwrite the move result. Protecting the local record's status field, its parent-calendar reference, and its soft-delete marker keeps these stale cancellation signals from undoing the move.
 
 **Queue-side timestamp refresh:** After an async API call (like a Google Calendar move), explicitly refresh the local record's `updatedAt` before the response webhook arrives. That guarantees `local.updatedAt > remote.updated` for any webhook the call itself triggers, giving the staleness guard the right data to work with.
 
-## The ORM Gotcha
+## The ORM gotcha
 
 This pattern requires accurate local timestamps, which brings up a subtle ORM issue. Many ORMs skip auto-timestamp decorators for bulk or raw update methods:
 
@@ -115,7 +115,7 @@ If your `updatedAt` doesn't reflect the true last-modification time, the stalene
 
 `.upsert()` turned out to be the sneakiest of the three. It doesn't just skip the auto-timestamp — on the ON CONFLICT path it emits `updated_at = EXCLUDED.updated_at`, meaning whatever timestamp the entity happens to be carrying gets written back verbatim. If that value is stale, the record's `updatedAt` never advances no matter how many times the upsert runs. I ran into this with re-edits of a single instance of a recurring event: each edit flowed through an upsert, the entity still carried the old timestamp, and `updatedAt` stayed frozen until the entity was refreshed right before the upsert — the same manual assignment `.update()` needs. The mechanism (at least in the TypeORM version I checked) is that `EntityManager.upsert` adds a column to the conflict-overwrite list only when the entity defines it; it does not inject `CURRENT_TIMESTAMP` when the column is already present.
 
-## When NOT to Use This
+## When not to use this
 
 Not every system needs a staleness guard. Skip it when:
 

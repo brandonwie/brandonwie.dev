@@ -29,7 +29,7 @@ Apple Calendar에서 반복 일정의 단일 항목을 삭제하고 있었는데
 삭제를 전혀 인식하지 못했어요. 아무 일도 없었던 것처럼 이벤트가
 나타났어요.
 
-원인은 이거였어요: Apple Calendar과 Google Calendar이 반복 일정의 "이
+Apple Calendar와 Google Calendar는 반복 일정의 "이
 항목만 삭제"를 완전히 다른 방식으로 처리해요. sync 시스템이 Google
 패턴만 처리하고 있어서, Apple 삭제가 보이지 않았던 거예요.
 
@@ -161,7 +161,7 @@ EXDATE 파싱은 직접 처리하세요. `parseExdates` 함수는
    exception event를 생성하지 않아요. 유일한 신호는 parent의 EXDATE예요.
 2. **항상 EXDATE를 파싱하세요** -- Google Calendar API를 통해 sync할 때
    Apple 스타일 삭제를 감지하는 유일한 방법이에요.
-3. **rrule.js 한계를 처리하세요** -- EXDATE를 RRULE과 별도로 파싱하세요.
+3. **rrule.js.** EXDATE를 RRULE과 별도로 파싱하세요.
    TZID가 있는 EXDATE 줄을 `rrulestr()`에 넘기지 마세요.
 4. **Google은 passthrough예요** -- Apple EXDATE가 보존되지, 변환되지
    않아요. 앱에서 두 삭제 모델을 동시에 처리해야 해요.
@@ -179,7 +179,7 @@ Apple Calendar이 소스인 사용자가 있을 수 있는 Google Calendar API�
 - **Google 전용 캘린더 시스템** -- 모든 사용자가 Google Calendar에
   있다면, 삭제는 항상 cancelled exception event를 생성해요. EXDATE 파싱은
   가치가 없어요.
-- **비반복 일정** -- EXDATE는 반복 일정 시리즈에만 적용돼요. 단일
+- **비반복 일정.** EXDATE는 반복 일정에만 적용돼요. 단일
   이벤트는 표준 삭제를 사용해요.
 - **Outlook/Exchange 캘린더** -- Outlook은 자체적인 exception 처리
   모델이 있어요(Exchange API의 modified/deleted occurrences). 이

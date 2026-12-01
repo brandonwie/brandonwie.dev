@@ -151,7 +151,7 @@ That matches both `scheme://user:pass@host` and `scheme://token@host`, and leave
 
 Two things this pattern does not cover, which I would rather state than imply.
 
-It only addresses commands *I* run. The same values are reachable through other doors, including container inspection output, which prints the configured environment of a container without executing anything in it. A boolean probe protects the diagnostic path, not the whole surface.
+It only addresses commands *I* run. The same values are reachable through other doors, including container inspection output, which prints the configured environment of a container without executing anything in it. A boolean check keeps the value out of this diagnostic's output. It does not protect other ways the value can be exposed.
 
 And it is prevention only. If a credential has already reached scrollback that got pasted, a session recording on a bastion host, or an indexed knowledge store, rotation is the remediation. Everything above exists to keep that from becoming necessary.
 

@@ -62,8 +62,7 @@ shadcn/ui 문서는 `npx shadcn-ui init`을 실행하라고 권장해요. 작동
 ## shadcn/ui가 실제로 무엇인가
 
 shadcn/ui는 Radix UI 프리미티브 위에 구축된 copy-paste 컴포넌트 모음이에요.
-Radix가 어려운 접근성 작업을 다 처리해줘요 -- 키보드 내비게이션, 포커스 관리,
-ARIA 속성. shadcn/ui는 이 프리미티브를 Tailwind 스타일로 감싸면서 일관된 API를
+Radix는 키보드 내비게이션, 포커스 관리, ARIA 속성을 처리해요. shadcn/ui는 이 프리미티브를 Tailwind 스타일로 감싸면서 일관된 API를
 제공해요.
 
 핵심 의존성은 작고 조합 가능해요:

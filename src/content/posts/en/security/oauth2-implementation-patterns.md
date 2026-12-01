@@ -42,18 +42,17 @@ This post covers the practical patterns I've learned implementing OAuth flows ag
 
 ---
 
-## The Problem
+## The problem
 
-Integrating third-party services (like Slack) requires secure delegated authorization. Without a well-structured OAuth 2.0 implementation, you risk token leaks, CSRF attacks on callbacks, and broken auth flows that are hard to debug — especially when the provider's error responses are opaque.
+Integrating third-party services (like Slack) requires secure delegated authorization. Without a well-structured OAuth 2.0 implementation, you risk token leaks, CSRF attacks on callbacks, and broken auth flows that are hard to debug when the provider's errors give you little detail.
 
 ---
 
-## Difficulties Encountered
+## Difficulties encountered
 
 - **State parameter CSRF attacks are silent**: Forgetting the state parameter
-  does not cause any visible error — the flow works fine. The vulnerability only
-  becomes apparent under attack, making it easy to ship insecure code that
-  passes all functional tests.
+  produces no visible error. The flow can pass functional tests even while it
+  is vulnerable to an attack.
 - **Token exchange errors are vague**: When `oauth.v2.access` returns
   `{"ok": false, "error": "invalid_grant"}`, it could mean the code expired
   (10-minute window), the redirect URI does not match exactly, or the code was
@@ -165,7 +164,7 @@ async def callback(code: str, state: str):
 
 ## Token Exchange
 
-Once the callback arrives with a valid state, the next step is exchanging the authorization code for an access token. This happens server-to-server — the code is short-lived (typically 10 minutes) and single-use:
+Once the callback arrives with a valid state, the next step is exchanging the authorization code for an access token. This happens server-to-server. The code is short-lived (typically 10 minutes) and single-use:
 
 ```python
 async def exchange_code_for_token(code: str) -> dict:
@@ -233,14 +232,14 @@ OAuth providers return cryptic error codes that need to be mapped to user-friend
 
 ## Best Practices
 
-1. **Never log tokens** - Mask in logs, never print full values
-2. **Use HTTPS** - OAuth requires TLS for redirect URIs
-3. **Validate state** - Check state before processing callback
-4. **Minimal scopes** - Request only what you need
-5. **Token rotation** - Implement refresh flow if provider supports it
+1. **Never log tokens**. Mask in logs, never print full values
+2. **Use HTTPS**. OAuth requires TLS for redirect URIs
+3. **Validate state**. Check state before processing callback
+4. **Minimal scopes**. Request only what you need
+5. **Token rotation**. Implement refresh flow if provider supports it
 6. **Secure storage** - Use Vault or equivalent, not database
-7. **Audit trail** - Log OAuth events (connect, disconnect, errors)
-8. **Keep callback DTOs extensible** - Providers add parameters without notice
+7. **Audit trail**. Log OAuth events (connect, disconnect, errors)
+8. **Keep callback DTOs extensible**. Providers add parameters without notice
    (RFC 9207 `iss`, `authuser`, `hd`, `prompt`). If using strict DTO validation
    (`forbidNonWhitelisted`), accept the maintenance cost of updating the DTO
    when providers evolve their protocol
@@ -319,7 +318,7 @@ validation passthrough, the other is new behavioral logic.
 
 ---
 
-## When to Use
+## When to use this approach
 
 - **Server-side applications** integrating with third-party APIs (Slack, Google,
   GitHub) where you need delegated user authorization
@@ -330,7 +329,7 @@ validation passthrough, the other is new behavioral logic.
 
 ---
 
-## When NOT to Use
+## When to avoid this approach
 
 - **Internal service-to-service communication**: Use API keys, mTLS, or service
   mesh identity instead. OAuth 2.0 is designed for delegated user authorization,
@@ -348,7 +347,7 @@ validation passthrough, the other is new behavioral logic.
 
 ---
 
-## Practical Takeaways
+## What to verify in production OAuth integrations
 
 OAuth 2.0 is a mature protocol with well-understood patterns, but production implementations still surprise you because providers evolve their behavior independently — often without notice. Here's what to carry with you:
 

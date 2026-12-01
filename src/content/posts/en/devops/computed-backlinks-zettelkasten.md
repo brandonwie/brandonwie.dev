@@ -126,7 +126,7 @@ schema documents the linking strategy directly: external references are URLs,
 forward links are internal `related:` entries, and reverse edges are computed
 from those forward links.
 
-The generated `knowledge/_index.md` is one downstream surface of that choice.
+That choice determines what appears in the generated `knowledge/_index.md`.
 Graph tools and retrieval layers can read the same forward-link facts and build
 whatever reverse view they need. The source notes stay simple.
 
@@ -156,10 +156,7 @@ notes. That constraint matters. Without it, every note can argue for its own
 folder, and the taxonomy becomes another thing to maintain. With it, categories
 emerge only after enough pressure accumulates.
 
-The result is a two-level model: folders give a stable primary home, tags
-describe cross-cutting dimensions, and forward links connect concepts across
-homes. The graph can stay rich without turning the directory tree into a graph
-itself.
+Folders give each note a stable home. Tags mark topics that cut across folders, and forward links connect notes in different folders.
 
 ## Why the difficulty section matters
 
@@ -195,8 +192,7 @@ support publication credibility. `when_used:` records reuse. The `blog:` block
 lets selected entries sync to `brandonwie.dev`. The privacy matrix keeps private
 areas, including work-specific categories, out of public/index surfaces.
 
-That means the Zettelkasten is not separate from the agent harness. It is one of
-the harness's memory surfaces. The same note can help a future session retrieve
+Agents can retrieve Zettelkasten notes in later sessions. The same note can help a future session retrieve
 a design pattern, feed a blog post, and explain why a past workaround was
 rejected.
 

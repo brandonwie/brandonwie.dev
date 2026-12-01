@@ -39,9 +39,9 @@ references:
 source_content_hash: 4433f3f5d04a9270fa7614b3c8381fee447b64af5ec141e9f4da8580b836b23a
 ---
 
-For a personal repo with polyglot services — Python, Go, Rust, and TypeScript — which CI system should you use? The naive answer is "pick one." The better answer is: use both, each for what it was designed for.
+I use GitHub Actions and Jenkins for different CI jobs in a personal repository with Python, Go, Rust, and TypeScript services. The usual advice is "pick one."
 
-## The Split Principle
+## The split principle
 
 Every tool has a sweet spot. GitHub Actions excels at lightweight, fast PR gates that run in hosted environments. Jenkins excels at compute-heavy jobs where you control the hardware. Forcing either tool to do the other's job creates friction.
 
@@ -51,7 +51,7 @@ Here is how the split works:
 
 **GitHub Actions (hosted):** Lint, typecheck, lock file checks, and Cloud Run deployments. Workload Identity Federation and OIDC for GCP require GitHub Actions' native integration. These jobs finish in under 2 minutes, and Actions usage is free for public repositories on standard GitHub-hosted runners.
 
-## Decision Matrix
+## Decision matrix
 
 | Dimension          | Jenkins (self-hosted NAS)      | GitHub Actions (hosted)                            |
 | ------------------ | ------------------------------ | -------------------------------------------------- |
@@ -66,24 +66,24 @@ Two notes on that table. The GitHub Actions limits come from the official docs �
 
 One correction to an earlier version of this post: I had the Docker row as "requires the setup-docker action." That is not right. Docker is already running on GitHub-hosted Linux runners, and that action exists mainly for platforms where it is not. The limitation that does bite is narrower — Docker container actions only execute on runners with a Linux operating system.
 
-## What the Split Forces You to Decide
+## What the split forces you to decide
 
 The value here is not that two tools are in play. It is that the split makes you state, for every job, why it lives where it does. Heavy compute goes where the minutes are free and the hardware is mine. OIDC-dependent deploys go where the identity federation is native. A job that fits neither description is worth a second look.
 
-Running Jenkins myself is not free either — it is paid in operations instead of minutes. Server maintenance, plugin upgrades, backups, and the occasional stuck agent are all mine now. That is the real cost of the "free" compute, and it belongs in the decision before the split, not after.
+I maintain the Jenkins server, upgrade plugins, manage backups, and troubleshoot stuck agents. Include that maintenance time when you weigh Jenkins's "free" compute.
 
-## When This Architecture Makes Sense
+## When this architecture makes sense
 
 - When hosted-runner minutes are consumed by a small number of long integration jobs that could run on hardware you already own
 - Polyglot repositories where compute-heavy tests would exhaust the monthly minute quota
 - When a single job would run past the six-hour limit on hosted runners
 
-## When It Does Not
+## When it does not
 
 - If you genuinely only need lint and deploy — GitHub Actions alone is sufficient
 - If the host is memory-constrained. Jenkins' own hardware guidance gives no single number, spanning "200 MB for a small installation to 70+ GB for a single and massive Jenkins controller," and the figure grows with plugins and concurrent builds. Size it for your build, not for the floor.
 - Any project where a team has standardized on one tool — do not split for the sake of splitting
 
-## Key Takeaway
+## Key takeaway
 
 CI tool selection is an architecture decision. The right answer is rarely "pick the most popular one." Match the tool to the workload: hosted runners for fast, lightweight gates; self-hosted for compute-heavy, long-running jobs. The hybrid buys free compute with real operational overhead, so it only pays when the compute you are moving is large enough to notice.

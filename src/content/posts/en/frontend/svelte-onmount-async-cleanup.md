@@ -24,7 +24,7 @@ expanded: true
 ---
 
 Svelte turns the value you return from `onMount` into the component's cleanup
-function. It runs on unmount — but **only when that value is a function**. An
+function. It runs on unmount, but **only when that value is a function**. An
 `async` callback always returns a `Promise`, not a function, so Svelte quietly
 ignores it and the cleanup never runs. No error, no warning. I ran into this
 while adding a focus trap to a modal, and the way it fails is worth sharing
@@ -66,7 +66,7 @@ is missing. In practice that shows up as leaked event listeners, focus that is
 never restored, and timers that are never cleared: the class of bug that doesn't
 surface until much later.
 
-## The fix: move teardown to `onDestroy`
+## Move teardown to `onDestroy`
 
 `onDestroy` has no return-value contract. It just runs when the component is
 destroyed, so it does not care whether the mount logic is sync or async. Keep the
@@ -112,8 +112,7 @@ side by side made it stick for me:
 The type checker and the build are both happy with the broken version. An async
 function that returns a function is valid TypeScript, so `svelte-check` stays
 green. I only caught it because the focus trap was exercised in a real browser
-and focus visibly stayed stuck after closing the palette. A passing type check is
-not evidence that your cleanup actually runs.
+and focus visibly stayed stuck after closing the palette. Exercise the component in a browser to check whether the cleanup runs.
 
 ## Takeaway
 

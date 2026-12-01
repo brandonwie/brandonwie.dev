@@ -225,7 +225,7 @@ environment that already ran the original body stays on the old schema.
 ### Why TypeORM cannot detect this
 
 The `migrations` table tracks applied migrations by `id`, `timestamp`, and
-`name` — that is the whole table. TypeORM v1.1.0 creates exactly those three
+`name`. That is the whole table. TypeORM v1.1.0 creates exactly those three
 columns in
 [`MigrationExecutor`](https://github.com/typeorm/typeorm/blob/1.1.0/src/migration/MigrationExecutor.ts#L514-L547),
 and nothing in that file hashes or re-validates a migration body. Once a row
@@ -331,5 +331,5 @@ already have run.
 
 Migration-table parity is only one signal because TypeORM records identity, not
 a checksum of historical file contents. When environments disagree, compare the
-live catalog and the data that would violate the intended constraint. The
-database state, not the current migration file, is the final evidence.
+live catalog and the data that would violate the intended constraint. Use the
+live database state to confirm what each environment actually applied.

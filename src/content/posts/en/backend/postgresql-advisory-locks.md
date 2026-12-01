@@ -20,7 +20,7 @@ expanded: true
 
 I needed to prevent two calendar sync operations from running simultaneously for the same integration. Row-level locks wouldn't work — there was no shared row to lock on, and the operations spanned multiple tables. PostgreSQL advisory locks were the right fit: application-level locks that live in shared memory, visible across all connections, and automatically released when the connection closes. The catch was making them work correctly with TypeORM's connection pool.
 
-## What Are Advisory Locks?
+## What are advisory locks?
 
 Unlike row or table locks that PostgreSQL manages automatically, advisory locks are entirely application-controlled. You acquire and release them manually using SQL functions, and PostgreSQL stores them in shared memory rather than tying them to any particular table or row.
 
@@ -92,7 +92,7 @@ await qr.release();     // Return to pool
 
 Use `QueryRunner` any time you need connection affinity: transactions, advisory locks, or any sequence of SQL statements that must run on the same session.
 
-## Implementation Pattern
+## Implementation pattern
 
 The key design decision is storing the `QueryRunner` reference so you can release the lock on the same connection that acquired it. A `Map<number, QueryRunner>` does this cleanly:
 
@@ -168,16 +168,16 @@ The auto-release on disconnect is a critical safety feature. If a pod crashes mi
 
 A common concern: "Won't the in-memory `Map` cause problems when containers scale horizontally?" The answer is no, because acquire and release happen within the same HTTP request on the same container. The `Map` tracks which `QueryRunner` holds which lock during a single request lifecycle. Cross-container coordination is handled entirely by PostgreSQL's session-scoped locking mechanism — the `Map` is an implementation detail that never needs to be shared.
 
-## Common Pitfalls
+## Common pitfalls
 
 1. **Using `dataSource.query()` for locks** — gets a random connection each time, breaking the session affinity that advisory locks require
 2. **Trying to force-release another session's lock** — impossible by design; only the acquiring connection can release
 3. **Relying on timeouts for recovery** — unnecessary, since PostgreSQL auto-releases locks when the connection closes
-4. **Connection pool hiding bugs** — with a small pool, you might accidentally reuse the same connection for acquire and release, making broken code appear to work until the pool grows
+4. **Connection pools can hide bugs.** A small pool might reuse the same connection to acquire and release a lock. The code then appears to work until the pool grows
 
 ## Takeaway
 
-PostgreSQL advisory locks give you distributed coordination without external infrastructure (Redis, ZooKeeper). The one rule you can't break: acquire and release must happen on the same database connection. In TypeORM, that means `QueryRunner` — never `dataSource.query()`. Store the `QueryRunner` reference, release it in a `finally` block, and let PostgreSQL's auto-release handle crash recovery.
+PostgreSQL advisory locks coordinate work without Redis or ZooKeeper. Use the same database connection to acquire and release a lock. TypeORM's `QueryRunner` keeps the connection for both operations. `dataSource.query()` can use different connections. Store the `QueryRunner` reference, release it in a `finally` block, and let PostgreSQL's auto-release handle crash recovery.
 
 ## References
 

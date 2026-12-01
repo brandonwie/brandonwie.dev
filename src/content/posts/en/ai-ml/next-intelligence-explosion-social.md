@@ -20,31 +20,31 @@ references:
     type: authoritative
 ---
 
-The singularity narrative has a clean arc: make one mind smarter, repeat until it rewrites reality. A new paper from Google's Paradigms of Intelligence team — James Evans, Benjamin Bratton, and Blaise Agüera y Arcas — challenges that story head-on. Their argument: every major intelligence explosion in history emerged not from upgrading individual cognitive hardware, but from new forms of social organization. AI will be no different.
+The singularity narrative assumes that one intelligence can keep improving until it can reshape the world. A new paper from Google's Paradigms of Intelligence team challenges that account. James Evans, Benjamin Bratton, and Blaise Agüera y Arcas argue that every major intelligence explosion in history emerged not from upgrading individual cognitive hardware, but from new forms of social organization. AI will be no different.
 
 The paper is called "Agentic AI and the next intelligence explosion," and reading it shifted how I think about what we're actually building when we build AI systems.
 
 ---
 
-## What the Paper Argues
+## What the paper argues
 
-The core thesis is historical. Primate social groups, human language, writing, institutions — each of these was an intelligence explosion. None of them worked by making a single brain faster. They worked by creating new ways for many minds to coordinate, specialize, and build on each other's work.
+The core thesis is historical. The authors give primate social groups, human language, writing, and institutions as examples of intelligence explosions. None of them worked by making a single brain faster. They worked by creating new ways for many minds to coordinate, specialize, and build on each other's work.
 
 The authors argue the current AI moment follows the same pattern. The next explosion won't look like one colossal superintelligence. It will look like a sprawling, specialized city — many agents with different capabilities, organized through protocols and institutions, producing collective intelligence that no individual agent could match.
 
-## Reasoning Models Already Think Socially
+## Reasoning models already think socially
 
-This is the part that surprised me most. DeepSeek-R1 and QwQ-32B don't just "think longer" — they spontaneously generate internal debates between distinct cognitive perspectives. One part proposes a solution, another part pushes back, a third reconciles. A "society of thought" that nobody explicitly trained for.
+This is the part that surprised me most. DeepSeek-R1 and QwQ-32B "think longer" by generating internal arguments from several perspectives. One part proposes a solution, another part pushes back, a third reconciles. A "society of thought" that nobody explicitly trained for.
 
-When you optimize for reasoning accuracy, social cognition emerges on its own. The model doesn't get smarter by thinking harder in one voice. It gets smarter by simulating a room of people arguing. That's not a metaphor for what's happening — it's a description of what the attention patterns actually do.
+When you optimize for reasoning accuracy, social cognition emerges on its own. The model doesn't get smarter by thinking harder in one voice. It gets smarter by simulating a room of people arguing. That's not a metaphor for what's happening. It describes what the attention patterns actually do.
 
-This challenges the assumption that reasoning is fundamentally individual. If the most capable reasoning models achieve their results through internal social dynamics, then social organization isn't just how we *deploy* intelligence — it's how intelligence *works*.
+This challenges the assumption that reasoning is fundamentally individual. If the most capable reasoning models achieve their results through internal social dynamics, then social organization isn't just how we *deploy* intelligence. The paper argues that collaboration is part of how intelligence *works*.
 
 ## Centaurs, Not Oracles
 
-The path forward isn't building one AI brain that answers all questions. It's composing hybrid human-AI systems — what the paper calls "centaur actors."
+The path forward isn't building one AI brain that answers all questions. It's composing hybrid human-AI systems, which the paper calls "centaur actors."
 
-The chess world figured this out years ago. After Deep Blue beat Kasparov, the most interesting development wasn't stronger chess engines — it was centaur chess, where human-AI teams consistently outperformed both humans and engines playing alone. The human provided strategic intuition and creativity; the engine provided calculation depth.
+The chess world figured this out years ago. After Deep Blue beat Kasparov, centaur chess showed what human-AI teams could do. They consistently outperformed both humans and engines playing alone. The human provided strategic intuition and creativity; the engine provided calculation depth.
 
 The paper extends this to AI agents:
 
@@ -54,7 +54,7 @@ The paper extends this to AI agents:
 | **Centaur** | Human + AI collaborate | Combines complementary strengths | Requires good collaboration design |
 | **Multi-centaur** | Many humans + many AIs | Scales collective intelligence | Requires institutional coordination |
 
-The key configurations: one human directing many agents, one AI serving many humans, or many of each collaborating in shifting arrangements. The bottleneck is never the individual intelligence — it's the quality of the collaboration protocol.
+One person can direct many agents, or one AI can serve many people. People and agents can also collaborate in groups whose composition changes over time. Their argument is that the collaboration protocol limits what the group can accomplish.
 
 ## Agent Institutions, Not Just Alignment
 
@@ -62,11 +62,11 @@ This is where the paper gets genuinely provocative. RLHF — the dominant approa
 
 Their alternative: institutional alignment. Instead of training each agent to be individually virtuous, build the courtrooms, markets, and governance protocols that make the system work even when individual agents aren't perfect.
 
-Think about how human societies handle this. We don't rely on every person being individually aligned with the common good. We build institutions — legal systems, markets, democratic processes — where roles and norms constrain behavior and channel self-interest toward collective outcomes. The paper argues AI needs the same thing.
+Think about how human societies handle this. We don't rely on every person being individually aligned with the common good. In institutions such as legal systems, markets, and democratic processes, roles and norms constrain behavior and channel self-interest toward collective outcomes. The paper argues AI needs the same thing.
 
-This is a fundamental shift from alignment-as-training to alignment-as-governance. And it implies that the most important AI safety work might not be happening in model labs — it might need to happen in organizational design, protocol engineering, and mechanism design.
+This shifts the focus of alignment work toward governance. And it implies that the most important AI safety work might not be happening in model labs — it might need to happen in organizational design, protocol engineering, and mechanism design.
 
-## The Harness Design Connection
+## The harness design connection
 
 Reading this paper, I kept connecting it to something I see at the practitioner level. More and more people building with AI are talking about the importance of harness design — how you structure the collaboration between human and AI, how you configure the tools, how you design the feedback loops.
 

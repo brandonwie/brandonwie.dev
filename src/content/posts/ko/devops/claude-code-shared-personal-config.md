@@ -214,7 +214,7 @@ Claude Code의 로딩 계층 구조가 `~/.claude/CLAUDE.md`를 모든 세션에
   압축했다가(2026-02-23), 도구 백스톱이 충분하다고 증명되자 아예 없앴어요
 - Mermaid 섹션을 약 89줄에서 6줄로 압축(동작 규칙만 남기고 예시/테이블/체크리스트는
   제거했어요. Mermaid 선호를 강제하는 도구가 없으니까요.)
-- 순수 결과: 전역 `CLAUDE.md`가 491줄에서 371줄로 (~24.4% 절약)
+- 전역 `CLAUDE.md`가 491줄에서 371줄로 줄었어요. 약 24.4% 감소했어요.
 - Tier 2(2026-03-09): 3개 섹션을 `.claude/rules/` 파일로 더 추출했어요.
   변경 규율(`change-discipline`), frontmatter 형식(`yaml-frontmatter-schema`),
   개인 폴더 관리 규칙(`personal-folder-governance`)이에요.

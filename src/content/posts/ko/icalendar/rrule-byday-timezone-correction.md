@@ -58,11 +58,11 @@ rrule 라이브러리는 `tzid` 파라미터를 받아요. 이걸로 문제가 �
 실제로는 안 풀려요. 라이브러리에 타임존 관련해서 문서화된 이슈가 여러 개
 열려 있어요.
 
-1. **BYDAY가 잘못된 날짜를 반환** -- 타임존 변환 시
+1. **BYDAY가 잘못된 날짜를 반환**. 타임존 변환 시
    ([GitHub #556](https://github.com/jkbrzt/rrule/issues/556))
 2. **tzid 전달 시 잘못된 날짜 출력**
    ([GitHub #523](https://github.com/jkbrzt/rrule/issues/523))
-3. **"유사 UTC" 날짜** -- 라이브러리가 UTC처럼 보이는(Z 접미사가 붙은 ISO 문자열)
+3. **"유사 UTC" 날짜**. 라이브러리가 UTC처럼 보이는(Z 접미사가 붙은 ISO 문자열)
    날짜를 반환하지만 실제로는 TZID 타임존으로 해석해야 하는 값
 4. **일부 연산에서 TZID 무시**
    ([GitHub #364](https://github.com/jkbrzt/rrule/issues/364))
@@ -151,11 +151,11 @@ const dayCode = day.replace(/^[+-]?\d+/, ""); // "1MO" → "MO", "-1FR" → "FR"
 
 ## 이런 경우에는 사용하지 마세요
 
-- **UTC 타임존 이벤트** -- 자정 경계 오프셋이 없으니 표준 rrule 확장이
+- **UTC 타임존 이벤트**. 자정 경계 오프셋이 없으니 표준 rrule 확장이
   보정 없이도 잘 돌아가요.
 - **BYDAY가 아닌 규칙** (예: `FREQ=DAILY`, `BYMONTHDAY`) -- 요일 해석 버그가
   없어요. 일 오프셋 보정은 BYDAY에만 해당돼요.
-- **다른 rrule 라이브러리** -- 이 우회법은 `jkbrzt/rrule` JavaScript
+- **다른 rrule 라이브러리**. 이 우회법은 `jkbrzt/rrule` JavaScript
   라이브러리에만 해당돼요. Python의 `dateutil.rrule` 같은 건 타임존을 올바르게
   처리할 수 있어요.
 

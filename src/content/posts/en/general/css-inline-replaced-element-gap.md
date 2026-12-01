@@ -21,21 +21,21 @@ references:
 source_content_hash: a82d6048ef146b313c36c9bf372e9389d3b1b95289cef026c2708f11bd36afe4
 ---
 
-I was building a chat input component -- a textarea with a microphone button absolutely positioned in the corner. The button should have been vertically centered relative to the textarea. It was not. It sat about 3 pixels too low, and no amount of adjusting `top`, `padding`, or `margin` fixed it.
+I was building a chat input with a microphone button absolutely positioned in the corner of the textarea. The button should have been vertically centered relative to the textarea. It was not. It sat about 3 pixels too low, and no amount of adjusting `top`, `padding`, or `margin` fixed it.
 
 I opened DevTools, inspected the box model, and found nothing. No unexpected margin. No padding. No border. The textarea was 50 pixels tall, but its parent div was 56.5 pixels tall. Something was adding 6.5 pixels of phantom height, and the box model inspector had no explanation for it.
 
 This is one of the most common CSS "gotchas," and it is invisible to the tools most developers reach for first.
 
-## What Are Inline-Replaced Elements?
+## What are inline-replaced elements?
 
 Elements like `<textarea>`, `<img>`, `<input>`, and `<video>` are "inline-replaced" elements in CSS. Unlike normal inline elements (like `<span>`), their dimensions are determined by their content or explicit attributes, not by the text flow. But they still participate in inline formatting context, which means they sit on the text baseline by default.
 
-The text baseline is where the bottom of letters like "a" and "x" rest. Below the baseline, there is extra space reserved for descenders -- the tails of letters like g, y, p, and q. That descender space is always reserved, even when there is no text in the parent container.
+The text baseline is where the bottom of letters like "a" and "x" rest. Below the baseline, there is extra space reserved for descenders, the portions below the baseline in letters like g, y, p, and q. That descender space is always reserved, even when there is no text in the parent container.
 
 This is where the phantom gap comes from. The parent container allocates vertical space for a line of text (determined by `font-size` and `line-height`), and the inline-replaced element sits on the baseline with descender space below it. The gap between the element's bottom edge and the parent's bottom edge is that descender space.
 
-## Seeing the Problem
+## Seeing the problem
 
 Here is the exact scenario that tripped me up:
 
@@ -52,7 +52,7 @@ The mic button's `top-1/2` calculates 50% of 56.5px (28.25px), not 50% of the te
 
 The gap size depends on the parent's `font-size` and `line-height`. With typical body text settings, it ranges from 3 to 7 pixels. Smaller font sizes produce smaller gaps, but the gap never reaches zero as long as the element participates in inline formatting.
 
-## Three Fixes, Ranked
+## Three fixes, ranked
 
 There are three ways to eliminate the gap. They all work by removing the element from inline formatting context, but they differ in how broadly they affect the layout.
 
@@ -89,7 +89,7 @@ In Tailwind CSS, the flex approach is one class:
 </div>
 ```
 
-## How to Verify the Gap
+## How to verify the gap
 
 When you suspect the inline-replaced element gap, use the browser console or Playwright to compare computed heights:
 
@@ -104,7 +104,7 @@ console.log("Gap:", parentRect.height - childRect.height);
 
 If the gap is positive and the box model shows no padding or border, you are looking at descender space. In my case, Playwright measured the parent at 56.5px and the textarea at 50px -- a 6.5px delta that came entirely from the descender allocation.
 
-## Where to Watch for This
+## Where to watch for this
 
 This gap affects any layout where an inline-replaced element sits inside a block container and you need pixel-perfect vertical alignment:
 

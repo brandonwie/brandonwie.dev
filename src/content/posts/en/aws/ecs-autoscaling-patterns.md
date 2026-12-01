@@ -35,7 +35,7 @@ That incident taught me the most important lesson about ECS autoscaling: separat
 
 ## Migration Task Separation
 
-### The Problem
+### The problem
 
 When ECS scales out, it launches multiple containers in parallel. If your container entrypoint runs migrations before starting the application server, every new container runs migrations simultaneously:
 
@@ -47,7 +47,7 @@ Container 3: Running migration... (CONFLICT!)
 
 Some migration tools use advisory locks to prevent concurrent execution. Even when locks work, you waste startup time -- containers sit idle waiting for the lock holder to finish. And if the lock mechanism has any gaps (and it often does under concurrent Fargate launches), you get corrupted migration state.
 
-### The Solution
+### The solution
 
 Separate migrations into their own task definition that runs **once** before the service scales.
 
@@ -75,7 +75,7 @@ resource "aws_ecs_task_definition" "service" {
 
 The migration task definition uses the same Docker image but with a different command. It runs once, applies any pending migrations, and exits. The service task definition runs the application server and can safely scale to multiple instances because it never touches migrations.
 
-### Deployment Order
+### Deployment order
 
 The deployment pipeline enforces this sequence:
 
@@ -91,7 +91,7 @@ Step 1 must complete before step 2 begins. If migrations fail, the deployment st
 
 With migrations separated, the autoscaling configuration itself is straightforward. I use target tracking policies for both CPU and memory.
 
-### The Configuration
+### The configuration
 
 ```hcl
 resource "aws_appautoscaling_target" "ecs" {
@@ -174,7 +174,7 @@ Each ECS task opens a connection pool to the database. If each task reserves 20 
 
 One correction I owe here, because I had this wrong in my own notes. I had written 90-100 down as the limit of a `db.t4g.medium`, as if the instance class produced it. It does not. RDS derives the default `max_connections` from instance memory — `{DBInstanceClassMemory/12582880}` for MySQL, `LEAST({DBInstanceClassMemory/9531392}, 5000)` for PostgreSQL — which puts a 4 GiB class in the hundreds, not under a hundred. So 90-100 was a ceiling specific to my environment, not a property of the hardware. Read your own parameter group (`SHOW GLOBAL VARIABLES LIKE 'max_connections'` on MySQL) rather than borrowing my number.
 
-The method survives the correction even though the number does not. Whatever your ceiling turns out to be, budget against it. Had I set max capacity to 5 against a ceiling of 90-100, 5 tasks x 20 connections would have hit 100 and started returning "too many connections" errors — and the autoscaler would keep trying to add containers, because the existing ones look overloaded when their connections fail.
+The method survives the correction even though the number does not. Whatever your ceiling turns out to be, budget against it. Had I set max capacity to 5 against a ceiling of 90-100, 5 tasks x 20 connections would have hit 100 and started returning "too many connections" errors, and the autoscaler would keep trying to add containers, because the existing ones look overloaded when their connections fail.
 
 **Always verify max capacity against database connection limits before deploying.** This is the single most common autoscaling misconfiguration I have seen.
 

@@ -35,7 +35,7 @@ Without an explicit pattern for path 3, tasks with un-mockable tests sit half-cl
 | Defer + leave open  | No artifice                                    | Stale-warns at 7d; dashboard noise; forgotten-task risk        |
 | **Empirical close** | No artifice + folder closes + signal preserved | Trust required; needs reopen mechanism                         |
 
-Empirical close wins when the trigger is genuinely natural-only (e.g., a real conversation said "next session: do X" — no fixture replicates that faithfully) AND a friction-log reopen mechanism backs it. The cost is trust calibration; the benefit is task hygiene without low-fidelity tests.
+Empirical close wins when the trigger is genuinely natural-only (e.g., a real conversation said "next session: do X" and no fixture reproduces that conversation faithfully) AND a friction-log reopen mechanism backs it. The cost is trust calibration; the benefit is task hygiene without low-fidelity tests.
 
 ## What broke before the pattern was explicit
 
@@ -105,7 +105,7 @@ Don't use empirical close for regression-critical paths (payment, auth, data int
 
 ## Practical takeaway
 
-Empirical close is task hygiene, not test laziness. The test still exists — it just runs in production instead of a fixture. The alternative to running the test is forgetting the task exists. Couple every empirical close with a friction-log reopen pattern; without it, empirical close becomes "delete and pray." The post-merge variant (PR-merged + branch-gone = task done) is the same pattern applied to merge-state instead of test-state — both trust durable signal over local certainty.
+With empirical close, the task records which verification still needs the real production trigger. The verification runs in production when the real trigger fires. The alternative to running the test is forgetting the task exists. Couple every empirical close with a friction-log reopen pattern; without it, empirical close becomes "delete and pray." The post-merge variant (PR-merged + branch-gone = task done) is the same pattern applied to merge-state instead of test-state — both trust durable signal over local certainty.
 
 ## References
 

@@ -240,7 +240,7 @@ The manual steps above show the mechanics, but in production you want zero-downt
 
 ### How rolling updates work
 
-ECS replaces tasks one by one to ensure zero downtime. The key idea: new tasks start and pass health checks _before_ old tasks are drained and terminated:
+ECS replaces tasks one by one to ensure zero downtime. New tasks start and pass health checks _before_ the deployment drains and stops old tasks:
 
 ```text
 Time     | Old v1.0 | New v2.0 | Total | Status
@@ -714,13 +714,13 @@ ECR/ECS deployment is a coordination problem more than a technical one. Each pie
 
 1. Always enable the circuit breaker. Without `deployment_circuit_breaker`, a bad image causes ECS to endlessly retry launching failing tasks, burning Fargate costs until you manually intervene. It's a one-line Terraform addition that saves you from 3 AM pages.
 
-2. Tag images with git SHAs, not just `latest`. The `:latest` tag is convenient but makes rollbacks painful because you can't tell which version is running. Git SHA tags (`my-app:abc123def`) give you instant traceability from a running task to its source commit.
+2. Give each image a Git SHA tag alongside `latest`. The `:latest` tag is convenient but makes rollbacks painful because you can't tell which version is running. Git SHA tags (`my-app:abc123def`) give you instant traceability from a running task to its source commit.
 
 3. Set health check grace periods generously. If your application takes 30 seconds to start (common for JVM or NestJS apps), a 10-second grace period creates an infinite deployment loop: ECS launches a task, kills it before it's ready, launches another, and kills it again. Set the grace period to at least 2x your worst-case startup time.
 
 4. Handle SIGTERM in your application. ECS sends SIGTERM before terminating tasks during rolling updates. If your app doesn't handle this signal, in-flight requests get dropped. The Node.js graceful shutdown pattern above takes 10 lines and prevents data loss during deployments.
 
-The GitHub Actions workflow in this post is a production-ready starting point. Clone it, update the cluster/service names, and you have zero-downtime deployments with automatic rollback on failure.
+Copy the GitHub Actions workflow and set your cluster and service names. It deploys without downtime and rolls back automatically when a deployment fails.
 
 ---
 

@@ -21,7 +21,7 @@ source_content_hash: 4935737440c88a76ba64b34c229740c7292581bbc583898735f4871dfb7
 
 I spent two days debugging a calendar sync feature before I realized the Google Calendar API handles recurring event updates in three completely different ways. The dropdown that says "This event," "All events," or "This and following events" maps to three distinct API flows, and getting any of them wrong corrupts the entire series.
 
-Here is what I wish I had known before I started.
+I now start by identifying which of the three update types the user selected.
 
 ## The three update types
 

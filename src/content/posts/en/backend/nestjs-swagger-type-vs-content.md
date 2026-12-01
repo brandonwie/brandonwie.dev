@@ -74,7 +74,7 @@ apiErrorResponse(): ApiResponseOptions {
 
 `getSchemaPath()` returns a JSON Pointer string in the form `#/components/schemas/ErrorResponseDto`. That is exactly what the OpenAPI spec expects for a schema reference. The rendered output now carries both the example and the schema link, so the Models tab populates correctly.
 
-**Prerequisite:** Controllers must register the DTO at class level using `@ApiExtraModels(ErrorResponseDto)`. Without that, `getSchemaPath()` resolves to a path that NestJS Swagger never emits into the spec, so the reference ends up dangling. The `@ApiExtraModels` decorator tells the module "include this DTO in `components/schemas` even if no endpoint references it via `type`" — which is the whole point when you're routing everything through `$ref`.
+**Prerequisite:** Controllers must register the DTO at class level using `@ApiExtraModels(ErrorResponseDto)`. Without that, `getSchemaPath()` resolves to a path that NestJS Swagger never emits into the spec, so the reference ends up dangling. The `@ApiExtraModels` decorator tells the module "include this DTO in `components/schemas` even if no endpoint references it via `type`", which is the whole point when you're routing everything through `$ref`.
 
 ```typescript
 @Controller('users')

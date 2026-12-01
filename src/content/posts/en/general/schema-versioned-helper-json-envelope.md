@@ -26,9 +26,7 @@ references:
 source_content_hash: 411a81d89aec84e6b812e5985fb9bd8f496c7122f74da2739f41a669471b7c07
 ---
 
-The first version of `triage-gather.js` emitted a bare JSON object. Add a field
-to the output, and consumers downstream broke silently — they kept reading the
-old fields, missed the new one, rendered an incomplete view, and nobody noticed
+The first version of `triage-gather.js` emitted a bare JSON object. After I added an output field, downstream consumers kept reading the old fields. They omitted the new field and rendered an incomplete view, and nobody noticed
 until a feature relying on the new field shipped wrong. The fix wasn't more
 docs. It was an envelope: every helper output gets the same wrapper, and the
 wrapper carries the schema version.

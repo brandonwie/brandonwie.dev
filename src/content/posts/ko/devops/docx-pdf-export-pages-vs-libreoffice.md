@@ -25,7 +25,7 @@ references:
     type: official
 ---
 
-macOS에서 Word list 형식의 DOCX를 안정적인 PDF로 만들어야 했어요. 파일을
+macOS에서 Word 목록 서식을 유지한 채 DOCX를 PDF로 변환해야 했어요. 파일을
 Pages로 열고 공식 문서에 나온 export 경로인 File > Export To > PDF를 쓰는 게
 가장 먼저 떠올랐어요. 그런데 결과는 여기서 중요했던 두 검사를 통과하지
 못했어요. 반복해도 layout이 같지 않았고 검색 가능한 text layer도 손상됐어요.

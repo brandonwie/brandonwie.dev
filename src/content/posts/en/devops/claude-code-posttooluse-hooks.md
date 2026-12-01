@@ -20,7 +20,7 @@ source_content_hash: 03bd3cc1939877d832d207f665a7b46711297f94dc1bc224d7f8a6dbdaa
 expanded: true
 ---
 
-I wanted to track which Claude Code skills I used most often — not for billing, but to identify which workflows were worth optimizing. Claude Code's hook system provides a PostToolUse event that fires after every tool call, including skill invocations. By writing a small Python script and wiring it up as a hook, I built a lightweight usage tracker with zero dependencies.
+I tracked how often I used each Claude Code skill so I could decide which workflows to improve. Claude Code's hook system provides a PostToolUse event that fires after every tool call, including skill invocations. By writing a small Python script and wiring it up as a hook, I built a lightweight usage tracker with zero dependencies.
 
 ## How PostToolUse Hooks Work
 
@@ -37,11 +37,11 @@ PostToolUse hooks fire after a tool completes execution. Claude Code passes a JS
 }
 ```
 
-The `tool_name` field identifies which tool was called. For skill invocations, `tool_name` is `"Skill"` and `tool_input.skill` contains the specific skill name. The matcher in your hook configuration is a regex tested against `tool_name` — so `^Skill$` matches only skill invocations, not other tools like `Read` or `Write`.
+The `tool_name` field identifies which tool was called. For skill invocations, `tool_name` is `"Skill"` and `tool_input.skill` contains the specific skill name. The matcher in your hook configuration is a regex tested against `tool_name`, so `^Skill$` matches only skill invocations, not other tools like `Read` or `Write`.
 
 ## The Skill Usage Tracker
 
-Here's the pattern: a PostToolUse hook with matcher `^Skill$` calls a Python script that reads the stdin JSON, extracts the skill name, and increments a counter in a persistent JSON file.
+A PostToolUse hook with matcher `^Skill$` calls a Python script that reads the stdin JSON, extracts the skill name, and increments a counter in a persistent JSON file.
 
 ```python
 # ~/.claude/scripts/track-skill-usage.py
@@ -65,26 +65,26 @@ The output file (`~/.claude/skill-usage.json`) tracks count, first use date, and
 
 This counter-based approach uses O(1) file size regardless of how many times skills are invoked. A log-based approach would grow unboundedly.
 
-## The Gotchas
+## The gotchas
 
 These are the things that tripped me up and are worth knowing before writing your own hooks:
 
 **Hook merging, not replacing.** Claude Code **merges** hooks from all config layers (global `~/.claude/settings.json` + project `settings.local.json`). If the same matcher + script appears in both, it fires **twice** per tool call. This is different from permissions, where project-level can override global. For hooks, both always fire.
 
-**Double-counting footgun.** A `^Skill$` → `track-skill-usage.py` hook in both global and project configs causes every skill invocation to increment the counter twice. Existing counts become ~2x inflated. The fix: keep the hook in global config only; remove from project `settings.local.json`.
+**Double-counting footgun.** A `^Skill$` → `track-skill-usage.py` hook in both global and project configs causes every skill invocation to increment the counter twice. Existing counts become ~2x inflated. Keep the hook in global configuration and remove it from the project's `settings.local.json`.
 
-**Execute permissions are optional (but set them anyway).** Hook scripts invoked as `python3 ~/.claude/scripts/script.py` don't need execute permission — Python reads the file directly. The shebang line is decorative in this case. But set `chmod +x` for consistency and in case you ever invoke the script directly.
+**Execute permissions are optional (but set them anyway).** Hook scripts invoked as `python3 ~/.claude/scripts/script.py` don't need execute permission because Python reads the file directly. The shebang line is decorative in this case. But set `chmod +x` for consistency and in case you ever invoke the script directly.
 
-## Design Decisions
+## Design decisions
 
 Several choices in this implementation are intentional:
 
 - **Counter, not log** — O(1) file size is sufficient for frequency analysis. You don't need individual invocation records.
 - **Double safety** — `|| true` in the hook command plus bare `except: pass` in Python means hooks never block Claude. A failing hook should be invisible to the user.
-- **No dependencies** — Python stdlib only (`json`, `sys`, `os`). No pip installs, no virtual environment.
+- **Standard library.** The script uses only Python's standard library (`json`, `sys`, `os`). No pip installs, no virtual environment.
 - **Portable** — The script lives in both `~/.claude/scripts/` (live) and `global-claude-setup/scripts/` (bootstrap), so it's available on fresh machines after running the setup.
 
-## Key Points
+## Key points
 
 - Matcher is a regex tested against `tool_name` — use `^Skill$` to match only skill invocations
 - Multiple PostToolUse entries can coexist; all matching entries fire
@@ -94,7 +94,7 @@ Several choices in this implementation are intentional:
 
 ## Takeaway
 
-PostToolUse hooks give you programmatic access to Claude Code's tool execution lifecycle. The pattern is simple: regex matcher on `tool_name`, a script that reads JSON from stdin, and `|| true` to prevent failures from blocking Claude. The main gotcha is hook merging — global and project-level hooks stack, they don't override. Keep hooks in one config layer to avoid double-counting.
+PostToolUse hooks give you programmatic access to Claude Code's tool execution lifecycle. The pattern is simple: regex matcher on `tool_name`, a script that reads JSON from stdin, and `|| true` to prevent failures from blocking Claude. Claude Code runs both global and project-level hooks when they match. Keep hooks in one config layer to avoid double-counting.
 
 ## References
 

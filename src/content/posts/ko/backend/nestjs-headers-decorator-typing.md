@@ -62,4 +62,4 @@ findAll(
 
 NestJS 컨트롤러의 `@Headers('key')`는 모든 custom header에 대해 `string | undefined`를 리턴해요. Express가 중복 header를 쉼표로 합쳐 주기 때문에 이게 안전해요. 사람을 헷갈리게 하는 건 `IncomingHttpHeaders` 타입 signature예요. 오직 `set-cookie`를 수용하기 위해서 index signature에 `string[]`이 들어가 있어요. 여기에 속아서 필요도 없는 배열 처리 코드를 쓰지 마세요.
 
-AI reviewer가 좁은 annotation을 잘못됐다고 flag한다면, 그 review는 거의 틀림없이 Express의 raw 타입만 따로 보고 있는 거예요. NestJS decorator가 실제로 뭘 리턴하는지는 따라가지 않은 거죠. 이 실패 유형, 그리고 AI code review tool이 framework 동작을 잘못 이해하는 세 가지 다른 방식에 대한 더 넓은 분석은 [AI code review confusion patterns](/posts/ai-code-review-confusion-patterns)에서 볼 수 있어요. 이 case가 제가 Cross-File Blindness라고 부르는 패턴의 대표 예시예요. 한 파일의 타입 signature만 분석하고, 그걸 소비하는 decorator는 확인하지 않는 유형이에요.
+AI 리뷰어가 이 타입 표기가 틀렸다고 하면 NestJS 데코레이터의 반환값까지 확인했는지 보세요. Express의 원래 타입만 근거로 삼았을 수 있어요. 이 실패 유형, 그리고 AI code review tool이 framework 동작을 잘못 이해하는 세 가지 다른 방식에 대한 더 넓은 분석은 [AI code review confusion patterns](/posts/ai-code-review-confusion-patterns)에서 볼 수 있어요. 이 case가 제가 Cross-File Blindness라고 부르는 패턴의 대표 예시예요. 한 파일의 타입 signature만 분석하고, 그걸 소비하는 decorator는 확인하지 않는 유형이에요.

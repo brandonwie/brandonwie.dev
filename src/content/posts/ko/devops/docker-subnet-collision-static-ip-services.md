@@ -64,14 +64,14 @@ docker network ls --filter 'driver=bridge' --format '{{.Name}}' | \
 
 제 경우에는 원본 `nodes.cluster`와 `nginx.conf`가 외부 레포지토리에서 읽기 전용으로 마운트되어 있어서 직접 수정할 수 없었어요. 우회 방법으로 `.local/docker/typesense/` 디렉토리에 수정된 IP가 담긴 로컬 복사본을 만들고, 그걸 대신 마운트했어요.
 
-에러는 이미지가 풀된 후 `docker compose up` 중에만 나타나요. `docker compose config`로는 서브넷 충돌을 미리 잡을 수 없어요 — 이 명령은 YAML 문법만 검증하지, 네트워크 가용성은 확인하지 않아요.
+에러는 이미지가 풀된 후 `docker compose up` 중에만 나타나요. `docker compose config`로는 서브넷 충돌을 미리 잡을 수 없어요. 이 명령은 YAML 문법만 검증하지, 네트워크 가용성은 확인하지 않아요.
 
 ## 언제 이 문제를 만나게 되는가
 
-같은 머신에서 커스텀 네트워크를 가진 여러 Docker Compose 프로젝트를 실행할 때 이 문제가 발생해요 — 로컬 개발 환경에서 흔한 구성이에요. Docker 브리지 네트워크에서 static IP가 필요한 모든 서비스가 취약해요: Typesense, Elasticsearch, etcd, CockroachDB.
+같은 머신에서 커스텀 네트워크를 가진 여러 Docker Compose 프로젝트를 실행할 때 이 문제가 발생해요. 로컬 개발 환경에서 흔한 구성이에요. Docker 브리지 네트워크에서 static IP가 필요한 모든 서비스가 취약해요: Typesense, Elasticsearch, etcd, CockroachDB.
 
 단일 프로젝트 셋업이나 Docker의 DNS 기반 서비스 디스커버리를 사용하는 서비스에서는 서브넷 충돌이 문제가 안 돼요. 프로덕션에서는 보통 호스트 네트워킹이나 오버레이 네트워크를 사용하므로 이 종류의 문제를 피할 수 있어요.
 
 ## 핵심 교훈
 
-`Pool overlaps with other one on this address space`가 보이면, `docker network inspect`로 모든 Docker 네트워크를 검사하고, 충돌을 찾고, 비어 있는 서브넷을 선택하세요. 에러 메시지는 어떤 네트워크가 충돌하는지 절대 알려주지 않아요 — 직접 찾아야 해요.
+`Pool overlaps with other one on this address space`가 보이면, `docker network inspect`로 모든 Docker 네트워크를 검사하고, 충돌을 찾고, 비어 있는 서브넷을 선택하세요. 에러 메시지는 어떤 네트워크가 충돌하는지 절대 알려주지 않아요. 직접 찾아야 해요.

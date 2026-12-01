@@ -28,7 +28,7 @@ I was writing an `entrypoint.sh` for an Airflow Docker container and added `set 
 
 The culprit is an interaction between `set -e` and command substitution that's well-documented but consistently surprising: when the command inside a `VAR=$(...)` assignment fails, `set -e` terminates the script at that line. Your `if` check on the next line never runs.
 
-## The Problem
+## The problem
 
 ```bash
 set -e
@@ -45,7 +45,7 @@ With `set -e` active, if `aws sts get-caller-identity` fails (wrong credentials,
 
 The obvious reading of that is the wrong one: what trips `set -e` here is the assignment, not the command substitution inside it. The distinction sounds pedantic until you see what it predicts.
 
-## The Fix
+## The fix
 
 Wrap the command substitution in an `if` statement. The `if` keyword "consumes" the exit status, preventing `set -e` from triggering:
 
@@ -68,7 +68,7 @@ fi
 
 The `2>/dev/null` suppresses stderr from the AWS CLI, so the user only sees your custom message instead of a raw error dump.
 
-## Why This Works
+## Why this works
 
 The behavior comes from how the shell defines "exit on error." The `bash(1)` man page lists the exemptions directly: the shell does not exit if the failing command is part of the test following `if` or `elif`, part of the list following `while` or `until`, part of a `&&`/`||` list other than the command after the final operator, or if its return value is being inverted with `!`. POSIX words it the same way: `-e` is ignored while executing the compound list following `while`, `until`, `if`, or `elif`, and for a pipeline beginning with `!`. The `if` statement tells the shell "I'm handling this exit status," so `set -e` stands down.
 
@@ -85,7 +85,7 @@ The variable assignment still works inside the `if` condition: `AWS_ACCOUNT_ID` 
 
 The same rule has a corollary that cuts the other way: `local V=$(cmd)` inside a function does not exit either. There the command name is `local`, so `set -e` inspects `local`'s own exit status and the substitution's failure disappears. Wrapping an assignment in `local` quietly removes the protection you thought `set -e` was giving you, which is the surprise at the top of this post running in reverse.
 
-## The Two-Check Pattern
+## The two-check pattern
 
 The `if ! VAR=$(cmd)` pattern handles command failure (non-zero exit), but there's a second failure mode: the command succeeds (exit 0) but returns empty output. That's why you need two checks:
 
@@ -94,7 +94,7 @@ The `if ! VAR=$(cmd)` pattern handles command failure (non-zero exit), but there
 
 Both are needed for robust error handling in production scripts.
 
-## When to Use Which
+## When to use which
 
 | Scenario                          | Recommended Pattern         |
 | --------------------------------- | --------------------------- |

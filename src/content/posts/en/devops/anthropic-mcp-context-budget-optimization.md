@@ -20,9 +20,9 @@ references:
 source_content_hash: eb1bda6bbf87c318b2d8db21622d5c212dccc5b76a2b8ad995c31bedb36974fe
 ---
 
-I was halfway through a complex refactoring session when Claude started losing track of files I had just read. The context window was running out, and I could not figure out why — until I ran `/doctor` and saw the numbers.
+I was halfway through a complex refactoring session when Claude started losing track of files I had just read. I ran `/doctor` to find out what was using the remaining context.
 
-## The Hidden Cost of MCP Integrations
+## The hidden cost of MCP integrations
 
 Claude Code's Anthropic-hosted MCP integrations — Gmail, Google Calendar, Notion, Sentry, Slack — load their full tool schemas into your context window the moment a session starts. Every tool definition, every parameter description, every type annotation gets serialized into tokens. Whether you call those tools or not, the space is consumed.
 
@@ -51,7 +51,7 @@ The solution is straightforward — disconnect all Anthropic-hosted integrations
 
 Re-enabling is instant. OAuth reconnects transparently — no re-authentication needed.
 
-### Before and After
+### Before and after
 
 ```text
 Before: ~71,834 tokens consumed by MCP tools
@@ -59,7 +59,7 @@ After:  ~14,000 tokens (only context7, playwright, chrome-devtools remain)
 Saved:  ~57,000 tokens (~5.7% of 1M context window)
 ```
 
-## When This Matters
+## When this matters
 
 This optimization is most valuable during:
 
@@ -69,6 +69,6 @@ This optimization is most valuable during:
 
 It matters less for quick sessions or when you are specifically doing Sentry triage or Slack-heavy communication workflows. If you frequently toggle integrations on and off, the reconnection friction may outweigh the savings.
 
-## Key Takeaway
+## Key takeaway
 
-Context window space is a finite resource. Tool schemas are loaded eagerly, not lazily — they cost tokens whether you use them or not. Audit your MCP integrations with `/doctor` or `/mcp`, disconnect what you do not need for the current session, and reclaim that budget for actual work.
+Tool schemas consume context as soon as the session loads them, even when you never call the tools. Use `/doctor` or `/mcp` to find integrations you can disconnect for the current session.
