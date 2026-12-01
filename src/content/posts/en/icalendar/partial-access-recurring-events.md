@@ -25,7 +25,7 @@ references:
 source_content_hash: b87482d11f0f9c804e693c9df74afa3e4ccf4bc2bca0d05a412fc7d33877f1ca
 ---
 
-Orphan cleanup in a calendar sync I worked on rested on an assumption that looks safe: if a recurring event instance has no parent, the series is gone and the instance is garbage. That holds most of the time. It stops holding when Google Calendar filters out the parent because the user has no permission to see it — and then the cleanup deletes events the user still has on their calendar.
+Orphan cleanup in a calendar sync I worked on rested on an assumption that looks safe: if a recurring event instance has no parent, the series is gone and the instance is garbage. That holds most of the time. It stops holding when Google Calendar filters out the parent because the user has no permission to see it, and then the cleanup deletes events the user still has on their calendar.
 
 ---
 
@@ -60,13 +60,13 @@ if (!parent) {
 }
 ```
 
-If a recurring instance had no parent row in the local database, it was an orphan and it went. For the common case — a series gets deleted, its instances linger — that is the right behavior.
+I deleted recurring instances that had no parent row in the local database. That works when a series has been deleted and its instances are still around.
 
 For partial-access users it was destructive. User B's days 5 through 10 had no parent row, because the parent could never be synced in the first place. The cleanup pass swept through and removed all of them.
 
 ---
 
-## The Fix: Check Status Before Deleting
+## Check status before deleting
 
 Orphans and partial-access instances differ in one observable way: status. A cancelled instance with no parent is an orphan. An active instance with no parent is far more likely to be partial access.
 
@@ -117,7 +117,7 @@ This pattern matters because most recurring-event operations still work. The eff
 | Remove recurrence   | Works  | converts the visible master into a single event        |
 | Delete              | Works  | cleans up the exception instances under it             |
 
-### The Operation That Needs Blocking
+### The Operation That needs Blocking
 
 | Operation            | Status | Why                                    |
 | -------------------- | ------ | -------------------------------------- |
@@ -169,7 +169,7 @@ function isPartialAccessMaster(event: SyncedEvent): boolean {
 
 There is a second, tempting signal I want to flag rather than recommend. In the data I worked with, the `recurringEventId` on a partial-access series ended in `_R` followed by a UTC timestamp, so a regex like `/_R\d{8}T\d{6}Z$/` matched every case I saw. I could not find that format documented anywhere in Google's Calendar API reference, and an undocumented ID shape is exactly the kind of thing that changes without a changelog entry.
 
-The structural test — no parent row, a recurrence rule present, and a `recurringEventId` that never resolved — is the part worth relying on. If the ID shape is useful to you, let it decide what gets logged, not what gets deleted.
+Check whether the instance lacks a parent row, has a recurrence rule, and has a `recurringEventId` that never resolved. If the ID shape is useful to you, let it decide what gets logged, not what gets deleted.
 
 ---
 
@@ -179,7 +179,7 @@ Google Calendar's permission filtering is silent. When a user has limited access
 
 The fix is a one-line status check, but the principle behind it is broader: **absence of data is not evidence of deletion.** Check the business state of an entity before removing it. Log the ambiguous cases so they become measurable. And block operations that need data the user cannot access, rather than letting them produce silently wrong results.
 
-Five lessons from this bug:
+Checks for the calendar cleanup job:
 
 1. **A missing parent is not proof of an orphan** — check the record's business status first
 2. **Permission filtering is silent** — no error, no flag, just fewer rows than you expected

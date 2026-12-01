@@ -24,7 +24,7 @@ expanded: true
 
 I got a Sentry performance alert flagging an N+1 query on an analytics endpoint I was working on. The endpoint compares two time periods, and each period needs three independent queries to assemble its numbers. The trace showed 6 repeated `pg.connect` spans within a single transaction. It looked bad — classic N+1 pattern. But when I traced the code, the 6 queries came from two `Promise.all()` calls, each running 3 independent queries in parallel. The query count was fixed at 6 regardless of data size. This was intentional parallelization, not a loop-per-item N+1.
 
-Understanding how Sentry detects N+1 queries — and when it gets it wrong — helps you decide between fixing real performance issues and suppressing false positives.
+Check what triggered the Sentry N+1 alert before deciding whether to fix a performance problem or suppress a false positive.
 
 ## How Sentry Detects N+1
 
@@ -58,9 +58,9 @@ This span-based approach catches real N+1 patterns without needing access to you
 | Fix         | Batch query / eager load    | Sequentialize or suppress          |
 | Severity    | High (scales with data)     | Low (constant regardless of data)  |
 
-The key differentiator: does the query count grow with data? A true N+1 executes one query per item in a list — more items means more queries. A parallel fan-out has a fixed query count determined by the code structure, regardless of how much data is involved.
+A true N+1 executes one query per list item, so the number of queries grows with the list. A parallel fan-out has a fixed query count determined by the code structure, regardless of how much data is involved.
 
-## The False Positive Pattern: Nested Promise.all()
+## The False Positive pattern: Nested Promise.all()
 
 Here's the shape of the code that triggered the alert. `fetchPeriodStats` runs three independent queries of its own in parallel:
 
@@ -101,7 +101,7 @@ Not every false positive needs to be fixed by sequentializing. Consider the conn
 | Pool over 4× fan-out factor           | Suppress (plenty of headroom)            |
 | Pool under 2× fan-out factor          | Sequentialize (risk of exhaustion)       |
 
-Even without Sentry, reducing fan-out is good practice. Connection pools are bounded shared resources — a 6-way fan-out per request can exhaust a 20-connection pool with just 4 concurrent requests.
+Limit fan-out to protect the connection pool. If each request uses six connections at once, four concurrent requests can exhaust a pool of 20.
 
 ## Takeaway
 

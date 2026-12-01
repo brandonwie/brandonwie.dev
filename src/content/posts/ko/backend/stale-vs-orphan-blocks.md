@@ -96,8 +96,7 @@ Set이 이걸 쓸 만하게 만들어요. 로컬 record마다 응답 전체를 �
 O(n·m)이라 10만 개 넘는 record에서는 너무 느려요. Set을 한 번만 만들어두면 전체
 패스가 O(n + m)이 돼요.
 
-Stale 정리는 모든 record 유형을 처리해요 -- 시리즈, 독립형 이벤트, instance
-record 전부요. 전체 응답에 없으면 stale이에요.
+시리즈, 독립 이벤트, 인스턴스 레코드 모두 stale 정리 대상이에요. 전체 응답에 없는 레코드를 stale로 분류해요.
 
 ## Orphan Record 감지
 

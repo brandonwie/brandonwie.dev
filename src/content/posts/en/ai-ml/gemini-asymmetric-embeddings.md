@@ -53,7 +53,7 @@ Start with the models, because they moved. I wired this up with `text-embedding-
 
 The current model is `gemini-embedding-2`, GA since 2026-04-22, and it does not accept `task_type` at all. The task instruction moved into the prompt instead. Both mechanisms are below, but check the lifecycle page before you commit to either. This area moves faster than blog posts do.
 
-## Symmetric vs. Asymmetric Encoding
+## Symmetric vs. asymmetric encoding
 
 Symmetric encoding produces the same vector for a piece of text regardless of the role it plays. The model treats "how to handle migrations" and a 500-word guide about Alembic migrations as the same kind of input, in the same space, under the same optimization.
 
@@ -70,7 +70,7 @@ On `gemini-embedding-001` the split is an API field:
 | `RETRIEVAL_QUERY`    | Encode a search query                  | Short text, questions |
 | `RETRIEVAL_DOCUMENT` | Encode a document for the search index | Long text, passages   |
 
-The same text embedded with `RETRIEVAL_QUERY` vs. `RETRIEVAL_DOCUMENT` produces **different vectors**. That is the point — each side of the retrieval problem gets its own representation. The Vertex API reference is explicit that when `task_type` is "left blank, the default used is `RETRIEVAL_QUERY`," which is the wrong side of the pair for your corpus. The indexing call is the one you must not forget.
+The same text embedded with `RETRIEVAL_QUERY` vs. `RETRIEVAL_DOCUMENT` produces **different vectors**. Queries and documents use distinct vector representations. The Vertex API reference is explicit that when `task_type` is "left blank, the default used is `RETRIEVAL_QUERY`," which is the wrong side of the pair for your corpus. The indexing call is the one you must not forget.
 
 At indexing time, embed documents with `RETRIEVAL_DOCUMENT`. At query time, embed the user's question with `RETRIEVAL_QUERY`.
 
@@ -97,7 +97,7 @@ query_result = client.models.embed_content(
 
 Three limits are worth knowing before you write the indexing loop. On Vertex AI a `gemini-embedding-001` request "can only include a single input text," so how much you can batch depends on which surface you call. Each input text is capped at 2,048 tokens, and `autoTruncate` defaults to `true` — set it to `false` if you would rather an over-long chunk fail loudly than get quietly cut. And if you shrink the vector with `output_dimensionality`, you have to normalize the result yourself: only the full 3,072-dimension output comes back normalized on this model.
 
-## What the Newer Model Changed
+## What the newer model changed
 
 `gemini-embedding-2` keeps the asymmetry and drops the parameter. The docs put it plainly: "You cannot use the `task_type` field to specify an embedding task for the `gemini-embedding-2` model. Instead, include the task as an instruction in your prompt." The documented retrieval format is a prefix on each side:
 
@@ -116,9 +116,9 @@ One batching difference is worth a note before you port an indexing loop over. O
 
 The lesson that survives both APIs: pick a convention and use it consistently. The docs are explicit that the task has to be applied the same way on both sides. If your documents were embedded under one task format, your queries have to follow it too. Mixing conventions across the index and the query side puts you back in the mismatch this whole mechanism exists to remove.
 
-## Where Symmetric Formatting Still Applies
+## Where symmetric formatting still applies
 
-Symmetric formatting is for single-input use cases — classification, clustering, deduplication, and text-similarity scoring, where both sides of the comparison are the same kind of content. Google's own page marks `SEMANTIC_SIMILARITY` as "not intended for retrieval use cases," and the `gemini-embedding-2` table repeats the warning for the equivalent `task: sentence similarity` prefix.
+Use symmetric formatting for classification, clustering, deduplication, and text-similarity scoring. In these cases, both sides of a comparison contain the same kind of content. Google's own page marks `SEMANTIC_SIMILARITY` as "not intended for retrieval use cases," and the `gemini-embedding-2` table repeats the warning for the equivalent `task: sentence similarity` prefix.
 
 Retrieval is the asymmetric case. A three-word query and a three-paragraph answer serve different roles, and encoding them identically forces the model to compromise between two objectives.
 
@@ -128,18 +128,18 @@ When I first wrote this up, I filed Ollama's **nomic-embed-text** under "symmetr
 
 The `nomic-embed-text-v1.5` card states that "the text prompt _must_ include a _task instruction prefix_, instructing the model which task is being performed" — `search_query:` for questions, `search_document:` for corpus text. That is the identical query/document split, expressed as a text prefix instead of an API field — which is exactly where Gemini's newer model ended up.
 
-So "symmetric model, needs an asymmetric API" was the wrong shape for the problem. A model can be asymmetric and still be used symmetrically — no prefixes, both sides encoded the same — and that produces precisely the mediocre retrieval I started with. Reading the model card is cheaper than switching providers. If your retrieval is weak, check what your current model expects of you before you conclude the API is the thing holding it back.
+So "symmetric model, needs an asymmetric API" was the wrong shape for the problem. I had encoded queries and documents the same way without prefixes. That can produce weak retrieval even with a model that supports asymmetric encoding. Reading the model card is cheaper than switching providers. If your retrieval is weak, check what your current model expects of you before you conclude the API is the thing holding it back.
 
-## Switching Between Models
+## Switching between models
 
-Dimensions come first. `nomic-embed-text-v1.5` produces **768-dimensional vectors** and supports Matryoshka truncation down to 512, 256, 128, or 64. `gemini-embedding-001` returns **3,072 dimensions** by default, and `output_dimensionality` lets you ask for a smaller vector — so you can keep an existing 768-wide column and its index instead of migrating the schema, as long as you normalize what comes back.
+Dimensions come first. `nomic-embed-text-v1.5` produces **768-dimensional vectors** and supports Matryoshka truncation down to 512, 256, 128, or 64. `gemini-embedding-001` returns **3,072 dimensions** by default, and `output_dimensionality` lets you ask for a smaller vector, so you can keep an existing 768-wide column and its index instead of migrating the schema, as long as you normalize what comes back.
 
 You still have to **re-embed every document**. Vectors from different models are not comparable even when they share a width; the numbers occupy different regions of the space, and cosine similarity across the two is meaningless. The same is true across `gemini-embedding-001` and `gemini-embedding-2`.
 
 That makes the switch mostly mechanical: swap the embedding call, carry over the query/document convention in whichever form the new model wants it, pick a dimensionality that matches your storage, re-embed the corpus, and leave the rest — pgvector tables, HNSW indexes, retrieval logic — alone.
 
-## When to Reach for the Hosted API
+## When to reach for the hosted API
 
 Use a hosted embedding API when you want someone else to own model upgrades and you can afford a network round-trip per chunk.
 
-Run a local model when you need **offline operation** or an air-gapped environment where calling an external API is not an option. That decision is about where the compute lives and who pays for it — not about symmetric versus asymmetric. Both sides of that choice can give you the asymmetric split. The part you have to get right is using it.
+Run a local model when you need **offline operation** or an air-gapped environment where calling an external API is not an option. Both local and hosted models can encode queries and documents differently. Choose based on where you can run the model and who pays for compute.

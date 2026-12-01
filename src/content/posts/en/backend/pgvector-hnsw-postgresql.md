@@ -21,7 +21,7 @@ source_content_hash: 69f924aa4edbaf1765a51455302c3faa7b628464ae76657b14fba98c043
 
 I needed to add semantic search to a project already running on PostgreSQL. The obvious path was spinning up a dedicated vector database like Pinecone or Weaviate. But adding another service means another connection to manage, another bill to pay, and another thing that can go down at 2 AM. I wanted to know: could PostgreSQL handle this on its own?
 
-It can. The answer is **pgvector** — a PostgreSQL extension that stores vector embeddings and performs similarity search using native SQL.
+**pgvector** is a PostgreSQL extension. It stores vector embeddings and lets you search by similarity using native SQL.
 
 ## What pgvector Gives You
 
@@ -38,7 +38,7 @@ ORDER BY embedding <=> $1
 LIMIT 5;
 ```
 
-Without an index, pgvector scans every row — fine for hundreds of vectors, painful for thousands. That is where HNSW comes in.
+Without an index, pgvector scans every row. That works for hundreds of vectors, painful for thousands. That is where HNSW comes in.
 
 ## HNSW: Fast Approximate Search
 

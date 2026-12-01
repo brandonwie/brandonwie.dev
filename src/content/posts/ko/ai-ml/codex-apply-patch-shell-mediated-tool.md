@@ -38,7 +38,7 @@ references:
 > 어떻게 틀렸는지가 쓸모 있는 부분이니까요.
 
 파일을 편집할 때마다 코드 그래프를 갱신하는 `PostToolUse` 훅을 Claude Code와
-Codex 양쪽에서 하나로 쓰고 싶었어요. Claude 쪽은 이미 있었어요. 매처는
+Codex 양쪽에서 같은 훅을 쓰고 싶었어요. Claude 쪽은 이미 있었어요. 매처는
 `Edit|Write|MultiEdit|NotebookEdit`, 스크립트는 `tool_input.file_path`를 읽는
 방식이었죠. 계획은 그걸 그대로 Codex 프로필에 복사하는 거였어요.
 

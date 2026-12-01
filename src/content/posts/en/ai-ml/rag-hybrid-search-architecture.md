@@ -25,17 +25,17 @@ references:
 source_content_hash: 387c1d977abb69c1904812ea1e6229fdd556c14236e942744a35531d48479c42
 ---
 
-I was building a RAG pipeline and kept running into the same frustrating pattern: vector search would find semantically related documents but miss the one that contained the exact keyword the user typed. Searching "kubernetes deployment YAML" returned articles about container orchestration concepts — relevant, but not the specific YAML reference the user wanted. Keyword search had the opposite problem. I needed both, and I needed them to work together.
+While building a RAG pipeline, I found that vector search could return semantically related documents while missing the document that contained the exact keyword the user typed. Searching "kubernetes deployment YAML" returned articles about container orchestration and missed the specific YAML reference the user wanted. Keyword search had the opposite problem. I needed both, and I needed them to work together.
 
-## The Core Problem with Single-Method Retrieval
+## The core problem with single-method retrieval
 
-Vector search (dense retrieval) encodes text into high-dimensional embeddings and finds documents by cosine similarity. It understands that "dogs" and "puppies" are related. But it can fail on exact matches — "kubernetes" as a query might not surface a document containing "kubernetes" if the surrounding context pushes the vectors apart.
+Vector search (dense retrieval) encodes text into high-dimensional embeddings and finds documents by cosine similarity. It understands that "dogs" and "puppies" are related. But it can fail on exact matches. For example, "kubernetes" as a query might miss a document containing "kubernetes" if the surrounding context pushes the vectors apart.
 
 Keyword search (sparse retrieval) does the opposite. BM25 and similar algorithms excel at exact term matching. Search "kubernetes" and you get every document with that word, ranked by term frequency. But ask for "container orchestration platform" and it returns nothing if those exact words don't appear.
 
 Neither method alone covers both cases. Hybrid search fuses their ranked results so documents that appear in multiple retrieval lists get boosted to the top.
 
-## The Four Components
+## The four components
 
 The architecture uses four retrieval methods, split by deployment environment:
 
@@ -46,17 +46,17 @@ The architecture uses four retrieval methods, split by deployment environment:
 | **Typesense Cloud** | Keyword + typo tolerance | SaaS API | Stateless, handles cold starts |
 | **pg_trgm** | Fuzzy fallback | PostgreSQL | Catches typos when sparse returns fewer than 2 results |
 
-The split between BM25 and Typesense isn't a preference — it's a deployment constraint. BM25 from the `rank_bm25` library builds an in-memory index that dies on every Cloud Run cold start. A long-running worker process can maintain that index. A stateless API endpoint cannot. Typesense Cloud, as a managed service, stays available regardless of container lifecycle.
+Deployment constraints determined which jobs went to BM25 and which went to Typesense. BM25 from the `rank_bm25` library builds an in-memory index that dies on every Cloud Run cold start. A long-running worker process can maintain that index. A stateless API endpoint cannot. Typesense Cloud, as a managed service, stays available regardless of container lifecycle.
 
-## Two Read Paths, One Dense Core
+## Two read paths, one dense core
 
 Both paths start with pgvector for semantic search, then diverge on the sparse side:
 
-**RAG path (Worker):** pgvector + BM25 results feed into RRF fusion, producing the top 3 documents for LLM context injection. The context injection is wrapped in try/except — if retrieval fails, the LLM still responds, it loses grounding but doesn't crash.
+**RAG path (Worker):** pgvector + BM25 results feed into RRF fusion, producing the top 3 documents for LLM context injection. The worker wraps context injection in try/except. If retrieval fails, the LLM still responds without retrieved context.
 
 **User search path (API):** pgvector + Typesense results feed into RRF fusion, returning the top 10 results for the search UI. Typesense adds built-in typo tolerance that BM25 lacks, which matters more for user-facing search than RAG context.
 
-## How RRF Fusion Works
+## How RRF fusion works
 
 Reciprocal Rank Fusion (RRF) merges ranked lists from different retrieval methods into a single ranking. The formula for each document is:
 
@@ -66,15 +66,15 @@ RRF_score = Σ (1 / (k + rank_i))
 
 Where `k` is a constant (typically 60) and `rank_i` is the document's position in each retrieval list. A document ranked #1 in vector search and #3 in BM25 gets a combined score of `1/61 + 1/63 = 0.0323`. A document ranked #1 in only one list gets `1/61 = 0.0164`.
 
-The key insight: documents appearing in multiple lists always score higher than documents appearing in only one. This naturally boosts results that satisfy both semantic and keyword criteria.
+Documents appearing in multiple lists always score higher than documents appearing in only one. This favors results that meet both semantic and keyword criteria.
 
-## The Write Path
+## The write path
 
 When a note reaches COMPLETED status, three things happen:
 
-1. **Embedding generation** — the content is embedded via the embedding API, but only if a SHA256 hash of the content differs from the stored hash. This prevents re-embedding unchanged documents.
-2. **Search index sync** — the document is pushed to Typesense and the BM25 index is flagged for rebuild.
-3. **tsvector trigger** — a PostgreSQL trigger updates the `tsvector` column for pg_trgm fuzzy matching.
+1. **Embedding generation.** The ingestion pipeline calls the embedding API only if a SHA256 hash of the content differs from the stored hash. This prevents re-embedding unchanged documents.
+2. **Search index sync.** The ingestion pipeline pushes the document to Typesense and marks the BM25 index for a rebuild.
+3. **tsvector trigger.** A PostgreSQL trigger updates the `tsvector` column for pg_trgm fuzzy matching.
 
 The SHA256 dedup check matters more than it seems. Embedding API calls cost money and time. If you re-sync 500 documents and only 3 changed, you want to embed 3, not 500.
 
@@ -86,7 +86,7 @@ The SHA256 dedup check matters more than it seems. Embedding API calls cost mone
 
 **Cold starts forced the architecture split.** My initial design used BM25 everywhere. The first Cloud Run cold start wiped the in-memory index mid-request, returning zero sparse results. That single failure mode drove the BM25/Typesense split — the most impactful architectural decision in the pipeline.
 
-## When This Architecture Makes Sense
+## When this architecture makes sense
 
 This level of complexity pays off when you have 1,000+ documents and need both semantic understanding and keyword precision. For RAG pipelines specifically, context quality directly impacts LLM response quality, so the retrieval layer deserves investment.
 
@@ -94,5 +94,5 @@ For smaller collections (under 1,000 documents), a single pgvector query with a 
 
 ## Takeaway
 
-Hybrid search isn't about picking the best retrieval method — it's about acknowledging that no single method covers every query type. Dense search handles semantics, sparse search handles keywords, fuzzy search handles typos, and RRF fuses them into a ranking that outperforms any individual component. The deployment environment dictates which sparse method you use (in-memory BM25 for stateful workers, managed Typesense for stateless APIs), but the fusion pattern stays the same.
+Hybrid search combines retrieval methods that handle different kinds of queries. Dense search handles semantics, sparse search handles keywords, fuzzy search handles typos, and RRF fuses them into a ranking that outperforms any individual component. The deployment environment dictates which sparse method you use (in-memory BM25 for stateful workers, managed Typesense for stateless APIs), but the fusion pattern stays the same.
 

@@ -21,11 +21,11 @@ source_content_hash: f71573ed39995a201d15778af412b40bf478ff2fb4b2d100c3f42f10e66
 expanded: true
 ---
 
-I needed to reprocess a specific day's data in production Airflow, but there was no clean way to manually trigger a DAG with a custom date without risking the next scheduled run. Hardcoding the date meant remembering to revert it. Airflow Variables felt like overkill for a one-off override. What I wanted was: trigger with custom parameters when needed, fall back to defaults for scheduled runs, and never persist manual configs across runs.
+I needed to reprocess a specific day's data in production Airflow, but there was no clean way to manually trigger a DAG with a custom date without risking the next scheduled run. Hardcoding the date meant remembering to revert it. Airflow Variables felt like overkill for a one-off override. I wanted to trigger runs with custom parameters when needed and fall back to defaults for scheduled runs, and never persist manual configs across runs.
 
-Airflow's built-in `dag_run.conf` does exactly this — it's a per-run configuration dictionary that's empty for scheduled runs and populated only when you trigger manually.
+Airflow's built-in `dag_run.conf` is a per-run configuration dictionary that's empty for scheduled runs and populated only when you trigger manually.
 
-## The Gotchas I Hit First
+## The gotchas i hit first
 
 Before landing on the right pattern, I ran into several traps:
 
@@ -33,15 +33,15 @@ Before landing on the right pattern, I ran into several traps:
 
 **Default value complexity** — Simple defaults like `yesterday_ds` are straightforward, but date-range defaults involving `macros.timedelta()` and `.strftime()` require careful Jinja syntax that's hard to debug when wrong.
 
-**No input validation** — `dag_run.conf` accepts any JSON without schema validation. A typo in the key name (e.g., `exec_date` instead of `execution_date`) silently falls through to the default value, making it look like the override didn't work.
+**No input validation** — `dag_run.conf` accepts any JSON without schema validation. A typo in the key name (e.g., `exec_date` instead of `execution_date`) uses the default value without warning, so the override appears to fail.
 
 **Hidden UI button** — The "Trigger DAG w/ config" option is a secondary button (play icon with gear), not the primary trigger. Easy to miss if you've never used it before.
 
-## The Pattern
+## The pattern
 
 Use Jinja templating with `dag_run.conf.get()` to accept manual parameters with fallback to defaults:
 
-### Basic Pattern
+### Basic pattern
 
 ```python
 with DAG(
@@ -203,7 +203,7 @@ START_DATE = '{{ dag_run.conf.get("start_date", (execution_date - macros.timedel
 | Changing DAG schedule        | No — use DAG definition           |
 | Permanent config changes     | No — use environment variables    |
 
-## When NOT to Use This
+## When not to use this
 
 - **Permanent configuration changes** — If you need a value to persist across all runs, use environment variables or Airflow Variables instead
 - **Changing DAG scheduling** — `schedule_interval` is defined at DAG parse time and cannot be overridden via `dag_run.conf`

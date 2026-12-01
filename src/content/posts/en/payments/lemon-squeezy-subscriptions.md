@@ -26,7 +26,7 @@ source_content_hash: 7cbd909afedeecb5a7dffe62f6039e57777655cefd5e5e4eff5d806ac6a
 ---
 
 Cancelling a Lemon Squeezy subscription is a single API call. Undoing that
-cancellation is also a single API call — until it silently stops being one.
+cancellation takes one API call during the grace period. After the subscription expires, the customer needs to check out again.
 
 While implementing subscription billing on a SaaS product, the boundary I most
 needed to pin down was `cancelled` versus `expired`. Both mean the customer is
@@ -94,7 +94,7 @@ PATCH /v1/subscriptions/{subscription_id}
 }
 ```
 
-The result is clean: the same subscription reactivates, the original payment schedule continues, and all the existing IDs (subscription, order, order_item) stay intact. No new checkout required, no disruption to your database relationships.
+Lemon Squeezy reactivates the existing subscription and keeps its payment schedule. The subscription, order, and order_item IDs stay the same. The customer can resume without checking out again, and your database references still point to the same records.
 
 This is the ideal reactivation path, and it is only available during the grace period.
 

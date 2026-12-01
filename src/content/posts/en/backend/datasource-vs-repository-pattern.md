@@ -23,11 +23,11 @@ source_content_hash: b3b96e74bf7b47bd126cd82b76fd4ca111671770595ba3adcdf030e0137
 expanded: true
 ---
 
-I was refactoring a block creation service in a NestJS app when the question hit me: should the service talk to TypeORM directly through `DataSource`, or should I keep the repository layer in between? The service was already 400 lines long and growing. Every new feature meant more TypeORM imports, more `EntityManager` chains, and test files that looked like they were mocking the entire ORM. Something had to give.
+While refactoring a block creation service in NestJS, I had to decide whether to call TypeORM directly through `DataSource` or keep the repository layer. The service was already 400 lines long and growing. Every new feature meant more TypeORM imports, more `EntityManager` chains, and test files that looked like they were mocking the entire ORM. Something had to give.
 
 This is one of those architectural decisions that every NestJS/TypeORM team faces eventually. Pick the wrong pattern for your context, and you either drown in boilerplate or end up with untestable god-object services. Here's how I thought through it, and where I landed.
 
-## The Two Approaches
+## The two approaches
 
 There are two main ways to structure data access in a NestJS/TypeORM application. The first is the traditional Repository Pattern, where a dedicated repository class sits between your service and the ORM:
 
@@ -38,7 +38,7 @@ Controller → Service → Repository → TypeORM
          Logic       Abstraction
 ```
 
-The second is what I call Service-as-Repository, where the service uses `DataSource` directly — no intermediary:
+The second is what I call Service-as-Repository, where the service uses `DataSource` directly:
 
 ```typescript
 Controller → Service → TypeORM (DataSource)
@@ -87,7 +87,7 @@ That second mock is a maintenance nightmare. Every time you add a query method, 
 
 Keep the repository layer when your services are large and complex (400+ lines), your team has 5 or more backend devs (where abstractions prevent inconsistencies), or your project is mature enough that established patterns carry real value.
 
-## Trade-offs at a Glance
+## Trade-offs at a glance
 
 ### Pros of Service-as-Repository
 
@@ -109,7 +109,7 @@ Keep the repository layer when your services are large and complex (400+ lines),
 | Cannot swap ORM easily            | High migration cost            |
 | Harder to enforce best practices  | No centralized query layer     |
 
-## Decision Matrix
+## Decision matrix
 
 When I need to make this call on a new project, I run through this matrix:
 
@@ -127,7 +127,7 @@ If most of your answers fall in one column, that's your pattern.
 
 ## The Middle Ground: Thin Repositories
 
-After going back and forth, I landed on a third option that takes the best of both worlds — thin repositories. The idea is to keep the repository layer, but resist the urge to make it a full abstraction. Each repository is a lightweight TypeORM wrapper with one-liner CRUD methods and only the complex queries that need `QueryBuilder`:
+I settled on thin repositories to keep ORM-specific queries out of the services. The idea is to keep the repository layer, but resist the urge to make it a full abstraction. Each repository is a lightweight TypeORM wrapper with one-liner CRUD methods and only the complex queries that need `QueryBuilder`:
 
 ```typescript
 // Thin repository - just TypeORM wrapper
@@ -164,11 +164,11 @@ class BlocksService {
 }
 ```
 
-Each repository stays around 50 lines per entity. Services never import TypeORM types. Testing is straightforward with simple mocks. You still get `QueryBuilder` access for complex queries, and if you ever need to swap ORMs, you change repositories only — business logic stays untouched.
+Each repository stays around 50 lines per entity. Services never import TypeORM types. Testing is straightforward with simple mocks. You still get `QueryBuilder` access for complex queries, and if you ever need to swap ORMs, you can change the repositories and keep the existing business logic.
 
 ## How the Industry Does It
 
-It's worth noting how other frameworks handle this same tension:
+Other frameworks handle the choice differently:
 
 | Framework      | Pattern          | Notes                             |
 | -------------- | ---------------- | --------------------------------- |
@@ -182,7 +182,7 @@ Most mature ecosystems lean toward a repository layer. Rails is the notable exce
 
 ## Takeaway
 
-There's no universal answer here — it depends on your team size, project maturity, and tolerance for boilerplate. But if I had to give one recommendation: **start with thin repositories**. They add minimal overhead (~50 lines per entity), keep your services testable, and give you an escape hatch if you ever need to change ORMs. The key is consistency — pick one approach and stick to it across the entire project.
+There's no universal answer here. It depends on your team size, project maturity, and tolerance for boilerplate. But if I had to give one recommendation: **start with thin repositories**. They add minimal overhead (~50 lines per entity), keep your services testable, and give you an escape hatch if you ever need to change ORMs. Use the same approach consistently across the entire project.
 
 ## References
 

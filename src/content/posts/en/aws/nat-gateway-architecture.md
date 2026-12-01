@@ -25,7 +25,7 @@ My ECS containers kept failing to pull Docker images. The tasks would start, han
 
 This post covers NAT Gateway placement, network flow, cost analysis, and the architectural decisions behind private subnet design.
 
-## Architecture Overview
+## Architecture overview
 
 ```mermaid
 flowchart TB
@@ -50,13 +50,13 @@ flowchart TB
     PS1 -->|"Routes to NAT"| PR1
 ```
 
-The key relationship: the Internet Gateway connects the VPC to the internet, public subnets have a route to the Internet Gateway, and the NAT Gateway sits in a public subnet so it can relay traffic from private subnets outward.
+The Internet Gateway connects the VPC to the internet. Public subnets route traffic through the Internet Gateway. Put the NAT Gateway in a public subnet so it can relay outbound traffic from private subnets.
 
-## NAT Gateway Placement
+## NAT Gateway placement
 
 The single most important rule: a NAT Gateway **must be in a public subnet**. This trips up everyone at least once.
 
-### Correct Configuration
+### Correct configuration
 
 ```hcl
 resource "aws_nat_gateway" "ngw" {
@@ -69,7 +69,7 @@ resource "aws_nat_gateway" "ngw" {
 
 The NAT Gateway needs its own route to the internet (through the Internet Gateway). Public subnets have that route. Private subnets do not.
 
-### Incorrect Configuration
+### Incorrect configuration
 
 ```hcl
 resource "aws_nat_gateway" "ngw" {
@@ -80,7 +80,7 @@ resource "aws_nat_gateway" "ngw" {
 
 If you place the NAT Gateway in a private subnet, it has no path to the Internet Gateway. Traffic from your private resources hits the NAT Gateway and goes nowhere.
 
-## Why Placement Matters
+## Why placement matters
 
 | Placement      | Internet Access | Notes                         |
 | -------------- | --------------- | ----------------------------- |
@@ -89,11 +89,11 @@ If you place the NAT Gateway in a private subnet, it has no path to the Internet
 
 The confusion comes from the name. "NAT Gateway" sounds like it belongs with the resources it serves (in the private subnet). But it needs to be where the internet access is (in the public subnet). Think of it as a bridge: one end faces the private subnet, the other faces the Internet Gateway. The bridge has to be anchored on the public side.
 
-## Network Flow
+## Network flow
 
 Understanding the traffic path makes the placement requirement intuitive.
 
-### Public Subnet Resources
+### Public subnet resources
 
 Resources in public subnets reach the internet directly:
 
@@ -101,7 +101,7 @@ Resources in public subnets reach the internet directly:
 EC2/ECS -> Route Table -> Internet Gateway -> Internet
 ```
 
-### Private Subnet Resources
+### Private subnet resources
 
 Resources in private subnets need an extra hop through the NAT Gateway:
 
@@ -111,11 +111,11 @@ EC2/ECS -> Route Table -> NAT Gateway -> Internet Gateway -> Internet
 
 The private subnet's route table sends all internet-bound traffic (`0.0.0.0/0`) to the NAT Gateway. The NAT Gateway then forwards it through the Internet Gateway. The return traffic follows the reverse path.
 
-## Route Table Configuration
+## Route table configuration
 
 The route tables are where the magic happens. Each subnet type gets a different default route.
 
-### Public Subnet Route Table
+### Public subnet route table
 
 ```hcl
 route {
@@ -126,7 +126,7 @@ route {
 
 All internet-bound traffic goes directly to the Internet Gateway.
 
-### Private Subnet Route Table
+### Private subnet route table
 
 ```hcl
 route {
@@ -139,7 +139,7 @@ All internet-bound traffic goes to the NAT Gateway, which then forwards to the I
 
 This is the entire difference between a public and private subnet: which route table is associated with it and where that route table points for `0.0.0.0/0`.
 
-## What Breaks Without a NAT Gateway
+## What breaks without a NAT Gateway
 
 If you put resources in a private subnet without a NAT Gateway, any operation that requires internet access fails:
 
@@ -150,7 +150,7 @@ If you put resources in a private subnet without a NAT Gateway, any operation th
 
 The Docker image pull failure is particularly frustrating because the error message is a generic timeout, not "no internet access." I spent an hour checking IAM permissions before realizing the network path was the problem.
 
-## How NAT Translation Works
+## How NAT translation works
 
 The NAT Gateway performs IP address translation in four steps:
 
@@ -163,7 +163,7 @@ This is one-way initiation only. The internet cannot initiate inbound connection
 
 This one-way property is the security benefit of the entire architecture. Your database servers, application backends, and batch processors can reach the internet for outbound requests while remaining invisible to inbound scans and attacks.
 
-## Recommended Architecture
+## Recommended architecture
 
 The standard three-tier layout puts each resource type in the appropriate subnet:
 
@@ -175,7 +175,7 @@ The standard three-tier layout puts each resource type in the appropriate subnet
 
 The ALB sits in the public subnet because it needs to accept inbound traffic from the internet. The NAT Gateway sits in the public subnet because it needs a route to the Internet Gateway. Everything else goes in private subnets.
 
-## Security Implications
+## Security implications
 
 Deviating from this architecture creates real security risks:
 
@@ -208,7 +208,7 @@ Before NAT Gateway existed as a managed service, the standard approach was to ru
 
 **When to choose NAT Gateway:** Production workloads where availability, scalability, and reduced operational overhead justify the cost. You do not want your entire private subnet's internet access to depend on a single EC2 instance that you have to patch and monitor.
 
-## Cost Analysis
+## Cost analysis
 
 NAT Gateway costs have three components:
 
@@ -226,7 +226,7 @@ NAT Gateway costs have three components:
 
 Costs increase linearly with data volume. For high-throughput workloads, consider VPC endpoints for AWS services (S3, DynamoDB) to bypass the NAT Gateway entirely. A VPC endpoint for S3 is free and eliminates both the NAT Gateway data processing charges and the latency of routing through it.
 
-## Management Considerations
+## Management considerations
 
 A few operational details that matter in production:
 
@@ -264,7 +264,7 @@ This is the most common pattern. The ALB accepts inbound HTTP traffic and forwar
 
 - **Database servers** -- Not directly exposed to the internet, but need to download security patches and OS updates
 - **Backend API servers** -- Must call external APIs (payment gateways, third-party services) without being directly reachable from the internet
-- **Batch processing** -- Upload results to external storage after processing, pull data from external sources
+- **Batch processing**. Upload results to external storage after processing, pull data from external sources
 - **Container pulls** -- ECS Fargate tasks in private subnets pulling Docker images from public registries (ECR public, Docker Hub)
 
 ## Takeaway

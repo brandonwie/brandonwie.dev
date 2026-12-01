@@ -39,7 +39,7 @@ PostToolUse hook은 도구 실행이 끝난 뒤 발동해요. Claude Code가 hoo
 }
 ```
 
-`tool_name` 필드가 어떤 도구였는지 알려줘요. skill 호출의 경우 `tool_name`은 `"Skill"`이고, 구체적인 skill 이름은 `tool_input.skill`에 들어 있어요. hook 설정의 matcher는 `tool_name`에 대해 테스트하는 regex예요 — 그래서 `^Skill$`는 skill 호출만 매칭해요. `Read`나 `Write` 같은 다른 도구는 빠져요.
+`tool_name` 필드가 어떤 도구였는지 알려줘요. skill 호출의 경우 `tool_name`은 `"Skill"`이고, 구체적인 skill 이름은 `tool_input.skill`에 들어 있어요. hook 설정의 matcher는 `tool_name`에 대해 테스트하는 정규식이에요. 그래서 `^Skill$`는 skill 호출만 매칭해요. `Read`나 `Write` 같은 다른 도구는 빠져요.
 
 ## Skill 사용량 트래커
 
@@ -71,7 +71,7 @@ usage[skill]["last_used"] = today
 
 미리 알았으면 좋았을 것들이에요:
 
-**Hook은 병합돼요. 덮어쓰지 않아요.** Claude Code는 모든 설정 레이어(전역 `~/.claude/settings.json` + 프로젝트 `settings.local.json`)의 hook을 **병합해요**. 같은 matcher와 스크립트가 양쪽에 다 있으면, 도구 호출 한 번에 **두 번** 발동해요. permission과는 달라요 — permission은 프로젝트 레벨이 전역을 덮어쓸 수 있지만, hook은 양쪽 다 항상 발동해요.
+**Hook은 병합돼요. 덮어쓰지 않아요.** Claude Code는 모든 설정 레이어(전역 `~/.claude/settings.json` + 프로젝트 `settings.local.json`)의 hook을 **병합해요**. 같은 matcher와 스크립트가 양쪽에 다 있으면, 도구 호출 한 번에 **두 번** 발동해요. permission과는 달라요. permission은 프로젝트 레벨이 전역을 덮어쓸 수 있지만, hook은 양쪽 다 항상 발동해요.
 
 **이중 카운팅 함정.** `^Skill$` → `track-skill-usage.py` hook이 전역과 프로젝트 양쪽에 있으면, skill을 한 번 호출할 때마다 카운터가 2씩 올라가요. 기존에 쌓인 수치도 약 2배로 부풀어 있을 거예요. 해결법은 hook을 전역 설정에만 두고, 프로젝트 `settings.local.json`에서는 빼는 거예요.
 
@@ -83,7 +83,7 @@ usage[skill]["last_used"] = today
 
 - **로그 말고 카운터** — 빈도 분석에는 O(1) 파일 크기로 충분해요. 호출 하나하나 기록할 필요 없어요.
 - **이중 안전장치** — hook 명령에 `|| true`, Python 쪽에 빈 `except: pass`. 두 겹으로 막아서 hook이 Claude를 절대 막지 못하게 해요. 실패하는 hook은 사용자 눈에 안 보여야 해요.
-- **무의존성** — Python 표준 라이브러리(`json`, `sys`, `os`)만 써요. pip install도, 가상환경도 필요 없어요.
+- **표준 라이브러리.** Python 표준 라이브러리(`json`, `sys`, `os`)만 써요. pip install도, 가상환경도 필요 없어요.
 - **이식성** — 스크립트가 `~/.claude/scripts/`(실행 위치)와 `global-claude-setup/scripts/`(부트스트랩) 양쪽에 있어서, setup만 돌리면 새 머신에서도 바로 써요.
 
 ## 핵심 포인트
@@ -96,7 +96,7 @@ usage[skill]["last_used"] = today
 
 ## 정리
 
-PostToolUse hook은 Claude Code의 도구 실행 라이프사이클에 프로그램으로 끼어들 수 있는 지점이에요. 패턴은 단순해요: `tool_name`에 regex matcher, stdin에서 JSON을 읽는 스크립트, 그리고 실패가 Claude를 막지 못하게 `|| true`. 가장 큰 함정은 hook 병합이에요 — 전역과 프로젝트 hook은 쌓이는 거지, 덮어쓰는 게 아니에요. 이중 카운팅을 피하려면 hook은 한 레이어에만 두세요.
+PostToolUse hook은 Claude Code의 도구 실행 라이프사이클에 프로그램으로 끼어들 수 있는 지점이에요. 패턴은 단순해요: `tool_name`에 regex matcher, stdin에서 JSON을 읽는 스크립트, 그리고 실패가 Claude를 막지 못하게 `|| true`. 가장 큰 함정은 hook 병합이에요. 전역과 프로젝트 hook은 쌓이는 거지, 덮어쓰는 게 아니에요. 이중 카운팅을 피하려면 hook은 한 레이어에만 두세요.
 
 ## References
 

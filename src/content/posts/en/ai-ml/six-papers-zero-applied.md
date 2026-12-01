@@ -43,7 +43,7 @@ Six papers from DAIR.AI's April 6-12 batch. Six paper analyses written.
 Six knowledge entries extracted into the graph. And zero changes applied
 to 3B's infrastructure this week.
 
-That's not a backlog. It's Pattern A — theme saturation before action.
+This is Pattern A. Record each theme and wait for more evidence before acting.
 Under Pattern A, a claim from a single paper is noted, indexed, and
 shelved; it is not implemented. It graduates only when a later weekly
 cycle reinforces the same theme from an independent source, or when
@@ -82,15 +82,11 @@ Gemini 2.5), five multi-agent architectures, and two benchmarks, the
 result holds: at matched compute budgets, single-agent systems match or
 exceed multi-agent. The gains reported in the MAS literature are
 confounded by unaccounted computation — more total tokens, not
-architectural advantage. Performance saturates around 1000–2000
+architectural advantage. Performance saturates around 1000-2000
 thinking tokens; over-allocating compute to either more agents or more
 tokens shows diminishing returns.
 
-The exception is narrow but real. When single-agent context
-utilization is corrupted — substitution noise α ≥ 0.7, roughly 70%
-token corruption — multi-agent's decomposition structure starts
-recovering information the single agent cannot. That regime exists, but
-it requires evidence, not assumption.
+The exception starts at substitution noise α ≥ 0.7, when roughly 70% of tokens are corrupted. Splitting the work among agents starts to recover information the single agent misses. Check whether the workload meets that condition before assuming the result applies.
 
 The implication for any orchestration layer is that the burden of proof
 flips. Multi-agent now needs specific justification: genuinely
@@ -144,11 +140,7 @@ not yet named.
 
 ## Theme 2 — Bidirectional Flow
 
-3B's architecture points mostly one way. Compaction happens;
-decompression doesn't. Memory graduates from buffer to knowledge; it
-doesn't demote. Verification reports outcomes; it doesn't separately
-report process. Three papers this batch argue that the reverse
-direction — the arrow drawn backward — is where the leverage is.
+Most of 3B's operations run in one direction. It compacts context without a way to decompress it. It promotes memory from buffer to knowledge without moving it back. Verification reports the outcomes and omits the steps used to reach them. Three papers in this batch argue for adding the reverse operations.
 
 **Rosset et al.'s _[The Art of Building Verifiers for Computer Use Agents](https://arxiv.org/abs/2604.06240)_**
 (Microsoft Research) is the strongest of the three. Two baseline
@@ -406,8 +398,7 @@ Pattern A is the filter. One paper claiming skill-retrieval
 degradation is a data point. A second paper from a different team
 confirming the same curve in a different domain is a signal. Observed
 in-session friction — Claude failing to load the right skill on a
-real task, captured in the friction log — is validation. Any two of
-those, and the claim graduates from shelf to implementation queue.
+real task, captured in the friction log — is validation. Two of those signals are enough to put the claim in the implementation queue.
 
 The operational discipline is mechanical. When a paper surfaces a
 theme, log it to the shelf with source, evidence strength, shelved
@@ -416,10 +407,7 @@ back on the next weekly cycle. If the theme recurs, promote. If it
 doesn't, leave it shelved and re-read skeptically on a six-month
 cadence — if the hype cycle passed, that itself is useful signal.
 
-The cost of this discipline is that 3B moves slower than the paper
-feed. The benefit is that the parts of 3B that do get changed carry
-evidence, not just novelty. Six papers, zero applied, is what
-discipline looks like in a week where the feed is running hot.
+3B changes more slowly than new papers appear. Waiting gives each change an evidence requirement. None of the six papers met it this week.
 
 ---
 

@@ -36,7 +36,7 @@ The real world does not produce clean RFC 5545 input. External calendar clients 
 
 ---
 
-## The Three Failure Modes
+## The three failure modes
 
 Each failure comes from a different source and has a different severity:
 
@@ -52,7 +52,7 @@ These are not exotic edge cases. Apple Calendar is the default on every iPhone. 
 
 ---
 
-## Timezone Normalization
+## Timezone normalization
 
 Apple Calendar and travel apps often use `GMT+XX:XX` format instead of IANA timezone names. The rrule library does not recognize this format.
 
@@ -90,7 +90,7 @@ The fallback to `Etc/UTC` when an offset is not in the table prevents a crash. I
 
 ---
 
-## RRULE Sanitization
+## RRULE sanitization
 
 GNOME Evolution, the calendar app that ships with many Linux distributions, hangs a proprietary `X-EVOLUTION-ENDDATE` parameter off the RRULE property. The raw line looks like this:
 
@@ -113,7 +113,7 @@ Worth noting what the cached date is *not*: it is not a copy of `UNTIL`. The exa
 
 ---
 
-## EXDATE Extraction
+## EXDATE extraction
 
 The rrule library's `RRule.parseString()` only handles RRULE lines. If you feed it a string that includes EXDATE lines, it either fails or produces incorrect output (as covered in detail in the [EXDATE parsing post](/posts/rrule-exdate-parsing)).
 
@@ -134,17 +134,17 @@ Every place that calls `rrulestr()` or `RRule.parseString()` needs this filter. 
 
 ---
 
-## Where to Apply Normalization
+## Where to apply normalization
 
 Normalization has to run at every point where external RRULE data enters the parsing pipeline, and in a service of any size that is more places than you would guess from the feature list. The recurrence-expansion layer needs it. The sync layer that writes calendar data in needs it. So does every query helper that rebuilds a rule to answer a narrower question -- resolving a series' end date, or deciding whether a recurring event overlaps a requested window.
 
-The key principle: normalize at the boundary, not inside the core logic. Put the three utilities in one module and have every call site import from there, rather than reimplementing a one-line filter inline where it happens to be needed. When a new external calendar format surfaces, you update one file and the fix reaches every parser at once.
+Normalize incoming calendar data before it reaches the core logic. Put the three utilities in one module and import them at every call site. When a new external calendar format surfaces, you update one file and the fix reaches every parser at once.
 
 The failure mode to watch for is the opposite shape: a filter inlined at three call sites and forgotten at the fourth. Nothing catches it, because the fourth path only breaks for users whose calendar client produces the quirk. Grepping for `rrulestr(` and `RRule.parseString(` and checking that each hit sits downstream of the normalization module is a cheap audit, and worth repeating whenever a new one gets added.
 
 ---
 
-## Choosing the Right Parser
+## Choosing the right parser
 
 As of rrule 2.8.1, the library offers two parsing APIs with different capabilities:
 
@@ -164,7 +164,7 @@ Choose based on whether you need EXDATE support -- and if you do, use the separa
 
 ---
 
-## The Data Flow to Keep in Mind
+## The data flow to keep in mind
 
 ```text
 Google Calendar API -> your database -> RRULE parsing

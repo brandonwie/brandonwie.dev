@@ -22,15 +22,15 @@ references:
 source_content_hash: 29ba506429fb8aa2e78e1734b42c9f161b0e0888272c425006f14e0ed654d0c5
 ---
 
-My audio transcription daemon had been running for 9 days. It appeared perfectly healthy — start and stop callbacks fired normally, beep sounds played correctly, logs showed no errors. But every recording came back as digital silence. The daemon was transcribing nothing, and it had been doing so silently for days.
+My audio transcription daemon had been running for 9 days. The start and stop callbacks fired, the beeps played, and the logs showed no errors. Every recording was silent. The daemon had produced empty transcriptions for days.
 
 ## The Problem: Stale USB Device Handles
 
-PortAudio (and its Python wrapper `sounddevice`) binds an `InputStream` to a specific USB device endpoint when `stream.start()` is called. That binding is permanent for the stream's lifetime. When the USB audio device goes through macOS sleep/wake cycles, unplug/replug events, or USB bus re-enumeration, the endpoint changes — but the stream's handle still points to the old one.
+PortAudio (and its Python wrapper `sounddevice`) binds an `InputStream` to a specific USB device endpoint when `stream.start()` is called. That binding is permanent for the stream's lifetime. When the USB audio device goes through macOS sleep/wake cycles, unplug/replug events, or USB bus re-enumeration, the endpoint changes, but the stream's handle still points to the old one.
 
 The daemon (claude-stt) held a handle to a RODE NT-USB microphone that was bound to the original USB endpoint from 9 days ago. During that time, macOS sleep/wake cycles caused the device to be reassigned. The handle became invalid, but PortAudio did not surface an error.
 
-### Two Failure Modes
+### Two failure modes
 
 This stale handle problem manifests in two distinct ways:
 
@@ -40,7 +40,7 @@ This stale handle problem manifests in two distinct ways:
 
 Both failure modes are resolved by the same fix: restart the stream to get a fresh device handle.
 
-## What Made This Hard to Diagnose
+## What made this hard to diagnose
 
 Several factors conspired to make this a difficult debugging session:
 
@@ -50,7 +50,7 @@ Several factors conspired to make this a difficult debugging session:
 - **-200 dB does not obviously mean "zero."** The log format `Transcribing audio (N samples, -200.0 dB)` does not scream "no audio captured" the way "0.0 peak amplitude" would.
 - **PaErrorCode -9986 misdirects toward sample rate.** The AUHAL `-10851` (Invalid Property Value) suggests the device cannot handle the requested sample rate. Testing fresh streams at the same rate on the same device succeeds — the error is about stale device state, not configuration.
 
-## The Fix
+## The fix
 
 Restart the daemon to create a fresh `sd.InputStream` with a valid device handle:
 
@@ -65,7 +65,7 @@ python3 scripts/exec.py -m claude_stt.daemon start --background
 python3 scripts/exec.py -m claude_stt.daemon status
 ```
 
-### Diagnostic Test
+### Diagnostic test
 
 Before restarting, verify the microphone works independently of the daemon:
 
@@ -83,11 +83,11 @@ print(f'Peak: {peak:.6f}, dB: {20 * np.log10(peak + 1e-10):.1f}')
 
 If the test shows audio but the daemon does not, you have a stale handle.
 
-## Building a Robust Daemon
+## Building a robust daemon
 
 A production audio daemon should implement a health check: if N consecutive recordings produce dB below a threshold (e.g., -180 dB), auto-restart the audio stream. macOS CoreAudio exposes `kAudioDevicePropertyDeviceIsAlive` for device health monitoring, but `sounddevice` (the Python wrapper) does not expose this — you need to detect staleness through output analysis.
 
-## When This Applies
+## When this applies
 
 - **Any long-running audio daemon** using `sounddevice` or PortAudio directly
 - **USB audio devices** — built-in laptop mics are less affected since they skip USB re-enumeration
@@ -96,6 +96,6 @@ A production audio daemon should implement a health check: if N consecutive reco
 
 For short-lived recording sessions, the handle will not go stale. For applications using CoreAudio directly (not through PortAudio), you can subscribe to device change notifications and handle reconnection at the framework level.
 
-## Key Takeaway
+## Key takeaway
 
 PortAudio does not tell you when a USB device handle goes stale. It keeps delivering zero-filled buffers with no errors. If your long-running audio daemon starts producing silence, test the microphone independently — if the mic works but the daemon does not, restart the stream. Better yet, build a dB health check that auto-restarts before anyone notices.

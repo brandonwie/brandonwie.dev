@@ -35,8 +35,7 @@ references:
 > the two-profile examples as examples, not as a description of my current
 > machine.
 
-I spent weeks tuning Claude Code instructions for my project: custom commands,
-domain-specific prompts, coding conventions. Then a new developer joined the
+I spent weeks tuning Claude Code commands, domain-specific prompts, and coding conventions for my project. Then a new developer joined the
 team, cloned the repo, and got zero AI assistance. My entire configuration was
 gitignored because it contained personal symlinks to my knowledge management
 system.

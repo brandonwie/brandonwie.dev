@@ -37,8 +37,7 @@ references:
 Calendar 이벤트에서 온 `Unsupported RFC prop EXDATE`. 외부 캘린더 클라이언트는 셋 다
 다른데, 결국 같은 rrule.js 파서로 들어가고 그 파서는 깔끔한 RFC 5545 입력을 기대해요.
 
-현실 세계는 깔끔한 RFC 5545를 내놓지 않아요. Apple Calendar, GNOME Evolution,
-TripIt, 항공사 예약 앱 — 각자 iCalendar 표준을 자기 방식으로 해석해요. 백엔드에서
+Apple Calendar, GNOME Evolution, TripIt, 항공사 예약 앱은 iCalendar 표준인 RFC 5545를 서로 다르게 해석해요. 백엔드에서
 recurrence rule을 파싱한다면 원본 데이터와 파서 사이에 정규화 레이어가 필요해요.
 
 ---

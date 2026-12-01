@@ -50,7 +50,7 @@ references:
 ---
 
 Python 코드를 작성하는 시간보다 Python 도구를 설정하는 데 더 많은 시간을
-쓰고 있었어요. 새 프로젝트를 시작할 때마다 같은 싸움을 반복했죠. pyenv vs asdf,
+쓰고 있었어요. 새 프로젝트마다 같은 도구를 다시 비교했어요. pyenv vs asdf,
 pip vs Poetry, flake8 vs pylint, black vs autopep8. 여러 Python 레포지토리(ETL,
 오케스트레이션, 서비스)에 걸쳐 일관성이 없었고, 새 개발자를 온보딩할 때마다 매번
 다른 설정을 안내해야 했어요.

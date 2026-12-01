@@ -239,5 +239,4 @@ statement가 feature에 속하는지 보고, deploy baseline과 같은 DB에서 
 
 TypeORM은 과거 file의 checksum 대신 identity만 기록해요. 그래서 migration
 table의 일치만으로는 충분하지 않아요. 환경이 다르면 live catalog와
-constraint를 위반할 data를 함께 비교해요. 최종 증거는 현재 저장소의 migration
-file이 아니라 실제 database 상태예요.
+constraint를 위반할 data를 함께 비교해요. 환경마다 실제로 적용된 변경은 데이터베이스 상태를 확인해야 알 수 있어요.

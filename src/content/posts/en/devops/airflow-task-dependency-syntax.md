@@ -19,7 +19,7 @@ source_content_hash: b980f6a2675538615f06337634a31f725f943bac0a2c52b97543d1f7fca
 expanded: true
 ---
 
-I wrote `task1 >> task2 >> task3` in an Airflow DAG and my linter flagged it: "Statement seems to have no effect." The code worked fine — dependencies were set correctly — but the linter was technically right. The `>>` operator returns a value that I was ignoring. Understanding how this operator actually works explains both the linter warning and the idiomatic fix.
+I wrote `task1 >> task2 >> task3` in an Airflow DAG and my linter flagged it: "Statement seems to have no effect." Airflow set the dependencies correctly, and the linter was right about the unused value. The `>>` operator returns a value that I was ignoring. Understanding how this operator actually works explains both the linter warning and the idiomatic fix.
 
 ## How `>>` Works
 
@@ -56,7 +56,7 @@ The idiomatic fix is to assign to `_`, which signals "I want the side effect, no
 _ = task1 >> task2 >> task3
 ```
 
-This is a common Python convention. The underscore variable means "intentionally discarded." It satisfies the linter and communicates your intent to other developers.
+This is a common Python convention. Assigning to an underscore tells readers the value was "intentionally discarded." It satisfies the linter and communicates your intent to other developers.
 
 ## Alternative: The `chain()` Function
 
@@ -71,7 +71,7 @@ chain(task1, task2, task3)
 
 `chain()` doesn't return a value, so there's no linter warning. It's also more readable for complex dependency graphs. For simple linear chains, `_ = task1 >> task2` is more concise.
 
-## Real-World Example
+## Real-World example
 
 ```python
 validate = PythonOperator(task_id='validate', ...)
@@ -82,7 +82,7 @@ load = PythonOperator(task_id='load', ...)
 _ = validate >> extract >> load
 ```
 
-## Key Points
+## Key points
 
 - `>>` is syntactic sugar for `set_downstream()`
 - The dependency is set immediately (side effect)

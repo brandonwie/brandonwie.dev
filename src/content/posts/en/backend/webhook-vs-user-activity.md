@@ -42,7 +42,7 @@ Every inactive user with an active Google Calendar became a perpetual consumer o
 
 The problem is subtle because each individual webhook looks legitimate — it's a real calendar change from a real user. The bug isn't in any single handler; it's in the assumption that "user's calendar changed" means "user is active."
 
-## The Fix: Track Trigger Source
+## Track what triggered the sync
 
 The solution is a single flag that distinguishes webhook-triggered operations from user-triggered ones:
 
@@ -69,7 +69,7 @@ When a webhook triggers a sync, the data still gets updated — the user's calen
 
 When the user returns and opens the app, the client-triggered sync recreates the channels. No data is lost — the user just gets a fresh full sync instead of incremental updates during their absence.
 
-## Lifecycle With This Pattern
+## Lifecycle with This pattern
 
 | Scenario                                | Channel Behavior                        |
 | --------------------------------------- | --------------------------------------- |
@@ -78,9 +78,9 @@ When the user returns and opens the app, the client-triggered sync recreates the
 | Inactive user's Google Calendar changes | Webhook handled, but NO channel renewal |
 | User returns after inactivity           | App sync recreates channels             |
 
-The key property: resource consumption scales with active users, not total users. Inactive users naturally fall off without any explicit cleanup job or deactivation logic.
+Resource use grows with the number of active users. The sync stops renewing resources for inactive users without a separate cleanup job or deactivation step.
 
-## Generalized Pattern
+## Generalized pattern
 
 This applies beyond Google Calendar. Any webhook-driven integration can create the same loop if resource-intensive operations (channel renewals, token refreshes, activity tracking) run on every webhook regardless of user engagement:
 
@@ -114,7 +114,7 @@ The `triggeredBy` field is a union of three sources: `client` (user action in th
 | GitHub          | Pushes, PRs         | Yes                               |
 | Stripe          | Payments            | Maybe (payments are important)    |
 
-For payment webhooks like Stripe, the calculus is different. A payment event from an "inactive" user still requires immediate processing — you can't let subscriptions expire just because the user hasn't logged in. Apply the pattern selectively based on the consequence of not acting.
+For payment webhooks like Stripe, the calculus is different. A payment event from an "inactive" user still requires immediate processing. You can't let subscriptions expire just because the user hasn't logged in. Apply the pattern selectively based on the consequence of not acting.
 
 ## Alternative: Activity Timestamp
 
@@ -134,13 +134,13 @@ async shouldRenewChannels(integration: Integration): Promise<boolean> {
 }
 ```
 
-This gives more precise control — you can tune the inactivity threshold and make renewal decisions based on a sliding window rather than a binary flag. The trade-off is complexity: it requires a schema change, activity tracking in multiple places (login, sync, API calls), and a decision about what counts as "activity."
+This gives more precise control. You can tune the inactivity threshold and make renewal decisions based on a sliding window rather than a binary flag. The trade-off is complexity: it requires a schema change, activity tracking in multiple places (login, sync, API calls), and a decision about what counts as "activity."
 
 The simple `triggeredByWebhook` flag solved 95% of the problem with a one-line change. The activity timestamp approach is worth it only if you need fine-grained control over the inactivity window.
 
 ## Takeaway
 
-Webhooks from external services indicate their activity, not your user's. When your sync handler renews resources (channels, tokens, subscriptions) on every webhook, inactive users become perpetual resource consumers. Add a trigger source flag to distinguish webhook-initiated operations from user-initiated ones, and gate resource-intensive operations on user activity. Let resources expire naturally for inactive users — they'll be recreated when the user returns.
+An incoming webhook reports activity at the external service. When your sync handler renews resources (channels, tokens, subscriptions) on every webhook, inactive users become perpetual resource consumers. Add a trigger source flag to distinguish webhook-initiated operations from user-initiated ones, and gate resource-intensive operations on user activity. Let resources expire naturally for inactive users — they'll be recreated when the user returns.
 
 ## References
 

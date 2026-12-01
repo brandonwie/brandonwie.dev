@@ -22,7 +22,7 @@ A stale block cleanup helper I worked on used `block.gcalId!`, the non-null asse
 
 Non-null assertions (`!`) and forced casting (`as Type`) tell TypeScript "trust me, I know better." They suppress the type error without adding any runtime safety. Type narrowing gives you the compile-time check and the runtime protection, and it usually costs one extra line.
 
-## The Problem
+## The problem
 
 Non-null assertions bypass TypeScript's type checking entirely:
 
@@ -37,7 +37,7 @@ The `!` operator makes the compiler stop complaining, but it doesn't make the va
 
 What bites is the false sense of safety. Comments like "guaranteed non-null by DB query" or "always set by middleware" are promises TypeScript can't verify, and the things they depend on move. A query gets rewritten, or middleware gets refactored, or a migration hands you a row shaped in a way nobody planned for. The `!` operator passes all of that through until it crashes in production.
 
-## The Solution
+## The solution
 
 What I do instead is destructure into a local variable and put a guard clause in front of it. TypeScript's control flow analysis narrows the type from there:
 
@@ -53,7 +53,7 @@ function processBlock(block: Block) {
 
 After the guard clause, TypeScript knows `gcalId` is non-null in the rest of the function. You don't need an assertion, and you get runtime protection against the edge cases a comment can't prevent.
 
-## Three Narrowing Patterns
+## Three narrowing patterns
 
 ### 1. Early Return / Continue
 
@@ -105,7 +105,7 @@ function validateBlock(block: Block): BlockWithCalendar {
 
 Note that `as Type` after explicit validation is fine, since you've just verified the invariant on the line above. The problem is `as Type` without validation.
 
-## Real-World Example
+## Real-world example
 
 That stale block cleanup utility is the concrete case. The original relied on a non-null assertion plus a comment:
 
@@ -149,7 +149,7 @@ export function identifyStaleBlockIds(
 
 The guard skips blocks with a null `gcalId` instead of crashing. In production that meant the function kept processing the valid blocks when edge-case data slipped through, rather than taking down the entire sync operation with a `TypeError`.
 
-## Extracting a Guard Can Silently Drop Its Narrowing
+## Extracting a guard can silently drop its narrowing
 
 Months later, the same codebase turned up a second lesson, this time about the guards themselves. Centralizing duplicated guards is about as routine a refactor as there is: six handlers carried the identical check, so it moved into a helper. What's easy to miss, because the runtime behavior really is identical, is that the inline version had been doing two jobs at once:
 
@@ -201,7 +201,7 @@ Two more places where the extra guard buys nothing. The first is contexts where 
 
 ## Takeaway
 
-Where I've landed for production code is to trade `!` for a guard clause (`if (!x) return/continue/throw`): destructure into a local variable, guard against null, and let TypeScript's control flow narrow the type from there. It's one extra line, and it buys the compile-time check and the runtime crash prevention together. `!` and `as Type` still earn their place in test files and on the line right after explicit validation. The piece I'd flag hardest is the last one: when a guard moves out of a function body into a shared helper, a type predicate holds up where a `boolean` doesn't, because the refusal survives the refactor and the narrowing quietly doesn't.
+In production code I replace `!` with a guard clause such as `if (!x) return/continue/throw`. Destructure into a local variable and guard against null. TypeScript uses the guard to narrow the type. That extra line gives you a compile-time check and prevents a crash if the value is null at runtime. `!` and `as Type` still earn their place in test files and on the line right after explicit validation. When you move the guard into a shared helper, use a type predicate to preserve type narrowing. A helper that returns `boolean` preserves the runtime check alone.
 
 ## References
 

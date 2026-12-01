@@ -28,8 +28,8 @@ references:
     type: official
 ---
 
-Claude Code Action workflow 두 개를 올리다가 서로 관련 없어 보이는 오류 세
-가지를 만났어요. action 참조를 찾지 못했고, review가 CI를 읽지 못했으며, 바꾼
+Claude Code Action 워크플로 두 개를 업데이트하다가 서로 관련 없어 보이는 오류가
+세 가지 나왔어요. action 참조를 찾지 못했고, review가 CI를 읽지 못했으며, 바꾼
 설정은 적용되지 않은 것처럼 보였어요.
 
 원인은 각각 다른 레이어에 있었어요. GitHub가 action SHA를 해석하고, job

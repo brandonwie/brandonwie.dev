@@ -75,7 +75,7 @@ async createIfNotExists(integrationId: number, calendarId: string) {
 
 **`SELECT FOR UPDATE`는 기존 행만 잠가요.**
 
-행이 없으면 두 트랜잭션 모두 SELECT를 통과할 수 있어요. 안전망을 추가하세요:
+행이 없으면 두 트랜잭션 모두 SELECT를 통과할 수 있어요. 다음 방법으로 중복을 막을 수 있어요:
 
 ```typescript
 async createIfNotExists(integrationId: number, calendarId: string) {

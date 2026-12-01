@@ -113,7 +113,7 @@ obsolete된 plan 항목은 `[-] superseded`로 표시하고, 어긋났다는 증
 
 이 패턴은 다음 같은 자리에 잘 맞아요. 사흘 넘게 멈춰뒀다가 다시 잡는 task, 여러 agent나 세션이 번갈아 손댄 task, 운영적으로는 끝났는데 plan의 verification 단계만 남아 있는 close-out, 그리고 처음에 짜둔 plan이 현실에 추월당한 refactor 인수인계예요.
 
-같은 세션에서 그대로 이어가는 자리에는 굳이 필요 없어요. plan과 현실이 같다고 봐도 되니까요. 아직 ship된 게 없는 greenfield 작업이나, 비교할 구현이 없는 plan-mode-only 세션에도 적용할 자리가 없어요.
+같은 세션에서 그대로 이어가는 자리에는 굳이 필요 없어요. 같은 세션에서 진행 상황을 이미 확인할 수 있으니까요. 아직 ship된 게 없는 greenfield 작업이나, 비교할 구현이 없는 plan-mode-only 세션에도 적용할 자리가 없어요.
 
 ## 실용적인 takeaway
 

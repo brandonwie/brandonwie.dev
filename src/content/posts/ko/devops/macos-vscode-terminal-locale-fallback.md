@@ -21,7 +21,7 @@ source_updated: 2026-04-11T00:00:00.000Z
 translation_date: '2026-05-10'
 ---
 
-오늘 VSCode를 열고 변경사항이 있는 repo에서 `git status`를 돌렸는데, 출력이 한국어로 나왔어요. login shell은 여전히 영어였어요. 다른 건 전혀 이상하지 않았어요 — Terminal.app, iTerm2, tmux, 열려 있던 다른 모든 shell은 전부 표준 `en_US.UTF-8` 출력을 보여 주고 있었어요. 오직 VSCode의 integrated terminal만 git이 한국어로 말해야 한다고 결정한 거예요.
+오늘 VSCode를 열고 변경사항이 있는 repo에서 `git status`를 돌렸는데, 출력이 한국어로 나왔어요. login shell은 여전히 영어였어요. 다른 건 전혀 이상하지 않았어요. Terminal.app, iTerm2, tmux, 열려 있던 다른 모든 shell은 전부 표준 `en_US.UTF-8` 출력을 보여 주고 있었어요. 오직 VSCode의 integrated terminal만 git이 한국어로 말해야 한다고 결정한 거예요.
 
 원인은 존재하는지도 몰랐던 macOS locale 설정과, documentation을 한 번도 제대로 읽어본 적 없던 VSCode 설정의 조합이었어요. 이 글에서는 실제로 무슨 일이 일어나고 있었는지, debugging을 늦춘 misleading한 신호들, 제가 적용한 fix, 그리고 고려했다가 버린 세 가지 대안 fix를 차례로 정리할게요.
 
@@ -53,7 +53,7 @@ $ locale -a | grep -i '^en_KR'
 
 POSIX locale은 시스템이 명시적으로 생성해야 하는 `{language}_{region}` 쌍이에요. macOS(그리고 대부분의 Linux 배포판)는 `en_KR`을 아무도 요청하지 않기 때문에 생성하지 않아요. 그래서 `AppleLocale`을 쓸 수 있는 `LANG` 값으로 번역하려는 dev tool은 primary entry에서 막다른 길에 부딪혀요.
 
-대부분의 tool은 이 상황을 우아하게 처리해요 — shell이 말해 주는 `LANG`으로 fallback하거든요. 그런데 VSCode는 좀 더 야심차게 움직여요.
+대부분의 tool은 이 상황을 우아하게 처리해요. Shell이 말해 주는 `LANG`으로 fallback하거든요. 그런데 VSCode는 좀 더 야심차게 움직여요.
 
 ## `detectLocale: "auto"`가 하는 일
 
@@ -78,7 +78,7 @@ VSCode integrated terminal에는 `terminal.integrated.detectLocale`이라는 설
 
 **기존에 거의 비어 있는 `terminal.integrated.env.osx` block은 도움이 안 돼요.** 저는 이미 다른 이유로 `{"TERM": "xterm-256color"}`를 설정해 둔 상태였는데, 이게 VSCode의 auto-detection을 막아 줄 것 같은 기분이 들었어요. 안 막아 줘요. `terminal.integrated.env.osx`는 auto-detect된 값과 *merge*해요. 교체하지 않아요. 부분 block은 auto-detection을 off하지 않아요. override하고 싶은 env var를 명시적으로 설정해야 해요.
 
-**`LANG` 하나만으로는 부족해요.** 아래쪽에서 누군가 `LC_MESSAGES`나 `LC_ALL`을 설정하면 `LANG`은 져요. `LC_ALL`은 nuclear override예요 — `LANG`을 포함해 모든 걸 이겨요. 방어적으로 가려면 `LANG`과 `LC_ALL`을 둘 다 설정하는 게 맞아요.
+**`LANG` 하나만으로는 부족해요.** 아래쪽에서 누군가 `LC_MESSAGES`나 `LC_ALL`을 설정하면 `LANG`은 져요. `LC_ALL`은 `LANG`을 비롯한 다른 로캘 설정보다 우선해요. 같은 로캘을 적용하려면 `LANG`과 `LC_ALL`을 모두 설정해요.
 
 ## 수정 방법
 
@@ -116,20 +116,20 @@ shell rc가 `LANG`을 확실히 설정한다고 신뢰하고 설정 layer를 하
 "terminal.integrated.detectLocale": "off"
 ```
 
-이러면 VSCode가 locale var를 아예 주입하지 않고, shell과 시스템이 주는 값에 전적으로 의존해요. 앞의 명시적 env 방식이 더 안전한 이유는 shell rc 지원이 없는 환경에서도 동작하기 때문이에요 — minimal container, SSH remote host, 빈약한 shell을 가진 dev container 같은 곳이요. 하지만 shell을 잘 설정해 둔 사용자에겐 `detectLocale: "off"`도 최소 설정으로 타당한 대안이에요.
+이러면 VSCode가 locale var를 아예 주입하지 않고, shell과 시스템이 주는 값에 전적으로 의존해요. 앞의 명시적 env 방식이 더 안전한 이유는 shell rc 지원이 없는 환경에서도 동작하기 때문이에요. Minimal container, SSH remote host, 빈약한 shell을 가진 dev container 같은 곳이요. 하지만 shell을 잘 설정해 둔 사용자에겐 `detectLocale: "off"`도 최소 설정으로 타당한 대안이에요.
 
 ## Debugging 체크리스트
 
 비슷한 문제를 겪게 된다면 다음번엔 저는 이 순서로 확인할 거예요.
 
-1. `locale` — login shell은 뭘 보고해요?
-2. `defaults read -g AppleLocale` — macOS가 뭘 advertise하고 있어요?
-3. `defaults read -g AppleLanguages` — fallback list는 뭐예요?
-4. `locale -a | grep -i '^en_'` — 시스템에 실제로 있는 영어 locale은 뭐예요?
+1. `locale`. Login shell은 뭘 보고해요?
+2. `defaults read -g AppleLocale`. MacOS가 뭘 advertise하고 있어요?
+3. `defaults read -g AppleLanguages`. Fallback list는 뭐예요?
+4. `locale -a | grep -i '^en_'`. 시스템에 실제로 있는 영어 locale은 뭐예요?
 5. VSCode integrated terminal을 열고 `echo $LANG $LC_ALL $LC_MESSAGES` — VSCode가 뭘 주입했어요?
 6. 5단계 결과를 1단계 결과와 비교하세요. 다르다면 VSCode가 locale override의 출처예요.
 
-## 정리
+## VSCode 터미널에 유효한 로캘 지정하기
 
 - macOS는 POSIX 대응이 없는 `AppleLocale`(예: `en_KR`)을 설정할 수 있어요. OS 레벨에서는 valid하지만, 이걸 `LANG`으로 매핑하려는 tool은 `AppleLanguages`의 보조 entry로 fall through해요.
 - VSCode의 `terminal.integrated.detectLocale: "auto"`는 macOS에서 primary lookup이 실패하면 `AppleLanguages`를 walk하면서, `LANG=ko_KR.UTF-8`(또는 `ja_JP.UTF-8` 등 보조 언어가 무엇이든)을 얌전히 주입해 버려요.

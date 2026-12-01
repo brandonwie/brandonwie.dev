@@ -102,4 +102,4 @@ console.log("Gap:", parentRect.height - childRect.height);
 
 - DevTools box model inspector에서 갭이 보이지 않아요(margin/padding 표시 없음)
 - 외부 flex row의 `align-items: center`로는 해결이 안 돼요. 내부 relative div에 여전히 갭이 있으니까요
-- Playwright로 측정: 부모 56.5px, textarea 50px, 차이 6.5px — 전부 descender 공간이었어요
+- Playwright로 측정했더니 부모는 56.5px, textarea는 50px이었어요. 6.5px 차이는 모두 descender를 위한 공간이었어요

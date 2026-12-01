@@ -37,7 +37,7 @@ The first misconception to clear up: shadcn/ui is not a component library you in
 
 This distinction matters because it means the "setup" is not about configuring a library -- it is about putting four small pieces in place so that copy-pasted components work in your project.
 
-## The Four Pieces You Need
+## The four pieces you need
 
 The entire foundation boils down to three npm installs and one utility function.
 
@@ -127,7 +127,7 @@ shadcn/ui uses CSS custom properties for its color system. Define them in your g
 
 Every shadcn component references these variables through Tailwind classes. When you want to change the theme, you update these values in one place.
 
-## Using Components After Setup
+## Using components after setup
 
 With all four pieces in place, building components follows a consistent pattern. Here is how a Button with variants looks:
 
@@ -158,7 +158,7 @@ const buttonVariants = cva(
 
 The `cva` function takes a base class string and a variants object. It returns a function you call with the current variant values to get the final class string. Paired with `cn()`, you can layer in conditional and override classes without worrying about conflicts.
 
-## Why Manual Over CLI
+## Why manual over CLI
 
 I tried both approaches across multiple projects. Here is how they compare:
 
@@ -177,4 +177,4 @@ The manual approach takes about five minutes. You install three packages, write 
 
 shadcn/ui's manual setup is four steps: install dependencies, create `cn()`, register the animate plugin, and define CSS variables. The CLI hides these steps behind automation, but the automation is fragile when your project deviates from the happy path. Understanding what each piece does -- `clsx` for conditionals, `tailwind-merge` for deduplication, `cva` for variants, `react-slot` for polymorphism -- makes debugging component issues straightforward instead of mysterious.
 
-Start manual. If you find yourself doing it ten times a week, then consider the CLI.
+Set it up manually at first. If you repeat the setup ten times a week, consider the CLI.

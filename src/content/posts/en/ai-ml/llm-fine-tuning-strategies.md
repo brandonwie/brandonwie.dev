@@ -31,19 +31,19 @@ references:
 source_content_hash: 9cdcfe66a5c6355c5d68bd9930878614f82d8a9694c4f9c2b3157b41ce0fedf3
 ---
 
-The instinct when building an LLM-powered feature is to jump straight to fine-tuning. More often than not, that is premature. This post walks through a three-layer progression — from prompt engineering through RAG to LoRA fine-tuning �� and explains when each layer is worth the investment.
+When you build an LLM-powered feature, start with prompt engineering. Add retrieval-augmented generation (RAG) if the model needs more context. Consider LoRA fine-tuning when both approaches fall short.
 
-## The Three-Layer Architecture
+## The three customization layers
 
-Think of LLM customization as three layers, where each builds on the previous. The rule is: do not jump to Layer 3 until Layers 1 and 2 are exhausted.
+Each layer builds on the one before it. Try the first two before investing in fine-tuning.
 
-**Layer 1 — Prompt Engineering:** Zero-cost, zero-infra. System prompts, few-shot examples, chain-of-thought reasoning. This is your baseline and often gets you further than expected.
+**Layer 1. Prompt engineering.** Start with system prompts, few-shot examples, and chain-of-thought reasoning. This layer needs no additional training or infrastructure.
 
-**Layer 2 — RAG Context Injection:** Retrieve relevant context (documents, user history, golden examples) and inject it into the prompt. Still zero training cost — you are enhancing the prompt dynamically at inference time.
+**Layer 2. Context retrieval with RAG.** Retrieve relevant context (documents, user history, golden examples) and inject it into the prompt. The prompt changes at inference time, so there is still no training cost.
 
 **Layer 3 — LoRA Fine-Tuning:** Train task-specific adapters that modify the model's weights. This is where you need labeled data, training infrastructure, and a clear evaluation pipeline.
 
-## Choosing a Fine-Tuning Approach
+## Choosing a fine-tuning approach
 
 When you do reach Layer 3, the choice of method depends on your data and team size:
 
@@ -56,7 +56,7 @@ When you do reach Layer 3, the choice of method depends on your data and team si
 
 For solo developers and small teams, **DPO beats RLHF**. DPO uses preference pairs directly — "this output is better than that output" — without training a separate reward model. RLHF requires a full reward model plus PPO policy gradient optimization. The compute and data requirements are significantly higher for marginal gains at small scale.
 
-## Where Training Signals Come From
+## Where training signals come from
 
 For a system with user reviews (edit corrections) and user ratings (0-N scale), the data maps cleanly to fine-tuning methods:
 
@@ -64,7 +64,7 @@ For a system with user reviews (edit corrections) and user ratings (0-N scale), 
 - **Ratings → DPO preference pairs:** For the same input context, a rating-3 output is preferred over a rating-0 output. You need roughly 200+ pairs for DPO to show improvement.
 - **Golden set promotion:** High-rated outputs (rating 3/3) can be promoted to a golden set for SFT or for Layer 2 few-shot prompting.
 
-## LoRA Multi-Task Architecture
+## LoRA multi-task architecture
 
 Instead of deploying N separate fine-tuned models, use one base model with task-specific LoRA adapters:
 
@@ -79,9 +79,9 @@ Same GPU memory as 1 model. Hot-swap adapters per request.
 
 This is how companies like Anyscale and Predibase serve hundreds of fine-tuned models on shared GPU infrastructure. LoRA trains only ~1-5% of parameters, so adapters are small and fast to swap.
 
-## TIES-Merging: Per-Task Training, Single-Adapter Serving
+## TIES merging with one adapter per task and one at inference
 
-When your runtime can only load one adapter — Ollama supports one LoRA per Modelfile, and a NAS has limited RAM for multiple model instances — you can merge task-specific adapters into one:
+When your runtime can only load one adapter — Ollama supports one LoRA per Modelfile, and a NAS has limited RAM for multiple model instances. You can merge task-specific adapters into one:
 
 ```text
 TRAINING (isolated, per-task):
@@ -97,7 +97,7 @@ Per-task training is industry standard (OpenAI, Google Vertex AI, HuggingFace PE
 
 **TIES-Merging** (Yadav et al., 2023) resolves parameter conflicts when combining adapters by trimming redundant parameters, resolving sign conflicts, and merging only the agreed-upon directions. HuggingFace's `mergekit` implements TIES, DARE, and linear merge methods. If the merged adapter regresses more than 5% on any eval metric, revert to the previous merge and retrain the offending task's LoRA.
 
-## Layer 2: Closing the Feedback Loop Before Fine-Tuning
+## Layer 2 uses feedback before fine-tuning
 
 Most ML systems have an open feedback loop: user ratings are captured and measured, but never fed back into the model. Layer 2 closes this gap using prompt engineering alone — no training infrastructure needed.
 
@@ -111,7 +111,7 @@ The pattern is **few-shot from golden set**:
 
 This is retrieval-augmented generation applied to the prompt itself — using your own users' validated feedback as in-context learning examples. Layer 2 often provides significant quality gains on its own and ships independently of Layer 3.
 
-## Cascade vs. Multimodal
+## Cascade and multimodal approaches
 
 One important architectural distinction: if you convert audio, images, or links to text before processing with an LLM, you have a **cascade architecture**, not a multimodal one.
 
@@ -131,12 +131,12 @@ MULTIMODAL (when you genuinely need it):
 
 Most resource-constrained projects should use the cascade approach. You get multimodal capability without multimodal training cost.
 
-## A Critical Caveat: Fine-Tuning Is Model-Locked
+## Fine-tuning ties the adapter to one model
 
 LoRA adapters only work on the exact foundation model they were trained on. The tokenizer (token IDs differ between models), weight dimensions, and layer architecture are all model-specific. If you switch base models, every adapter must be retrained from scratch.
 
 This is why the three-layer approach matters: Layers 1 and 2 (prompt engineering and RAG) are model-portable. Layer 3 (LoRA) is model-locked. Your training data (ChatML JSONL format) survives model changes even if the adapters do not.
 
-## Key Takeaway
+## Start with prompts and RAG
 
 Do not jump to fine-tuning. Exhaust prompt engineering and RAG first — they are cheaper, faster to iterate, and portable across models. When you do fine-tune, use LoRA for parameter efficiency, DPO over RLHF for small teams, and TIES-Merging when your runtime can only serve one adapter. The investment in Layer 3 should be justified by clear evidence that Layers 1 and 2 are not sufficient.

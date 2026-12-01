@@ -110,7 +110,7 @@ interactive 사용에는 큰 문제가 안 돼요. 직접 작업한 branch에서
 방금 연 세션에서 `git push -u origin <branch>` 직후라면, gh의 resolution이
 가장 정확할 시점이에요.
 
-## 정리
+## 헤드 브랜치로 PR 조회하기
 
 자동화에서 "이 branch에 PR 있어?"를 묻고 싶으면 `gh pr list --head <branch>`를
 쓰고, 결과 array가 비어 있지 않은지 확인하면 돼요. PR 번호를 손에 쥐었을 때

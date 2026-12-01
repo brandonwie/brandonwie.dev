@@ -21,13 +21,13 @@ references:
 source_content_hash: b21e4b0c5f5b18ca96f4ccb62a23f0956dc2508b704014c5c84f7112e2324019
 ---
 
-Picture an Airflow cluster with a master node and two worker nodes, each on its own EC2 instance with its own local disk. A developer updates a DAG file on the master, the scheduler picks up the new version and dispatches a task to a worker -- and the task fails. The worker is still running the old version of the DAG. The file exists on the master's local disk, but each worker keeps its own separate copy, and nothing syncs them.
+Picture an Airflow cluster with a master node and two worker nodes, each on its own EC2 instance with its own local disk. A developer updates a DAG file on the master, the scheduler picks up the new version and dispatches a task to a worker. The task fails. The worker is still running the old version of the DAG. The file exists on the master's local disk, but each worker keeps its own separate copy, and nothing syncs them.
 
-This is the exact problem that EFS solves: shared storage across multiple EC2 instances. But EFS is not the answer for everything. Databases on EFS perform terribly, and the cost is 4x higher per gigabyte than EBS. Understanding which storage type to use for which workload prevents both outages and wasted money.
+EFS lets multiple EC2 instances share the same files. Databases have different storage requirements. Databases on EFS perform terribly, and the cost is 4x higher per gigabyte than EBS. Understanding which storage type to use for which workload prevents both outages and wasted money.
 
 ---
 
-## The Two Storage Types
+## The two storage types
 
 At a high level, EBS and EFS serve fundamentally different roles:
 
@@ -36,7 +36,7 @@ At a high level, EBS and EFS serve fundamentally different roles:
 | **EBS** | Block (like HDD/SSD) | No (1 instance only)     | OS, Docker, PostgreSQL, Redis, logs |
 | **EFS** | Network (NFS)        | Yes (multiple instances) | DAG files shared by master + workers |
 
-Think of EBS as the hard drive inside your computer. It is fast, it is local, and only that one computer can access it. EFS is more like a network drive that everyone in the office mounts -- any machine can read and write to it simultaneously, but there is a performance penalty for going over the network.
+Think of EBS as the hard drive inside your computer. It is fast, it is local, and only that one computer can access it. More than one instance can read and write to EFS at a time. The network adds latency.
 
 ---
 
@@ -44,7 +44,7 @@ Think of EBS as the hard drive inside your computer. It is fast, it is local, an
 
 EBS provides block-level storage volumes attached to individual EC2 instances. Each volume belongs to exactly one instance at a time. This is where you put anything that needs fast I/O or is inherently single-instance: operating systems, databases, container runtimes, and logs.
 
-### Typical Sizes
+### Typical sizes
 
 For an Airflow deployment of that shape, one workable sizing looks like this:
 
@@ -56,7 +56,7 @@ For an Airflow deployment of that shape, one workable sizing looks like this:
 
 The master gets the largest volume because it runs PostgreSQL (Airflow metadata), Redis (Celery message broker), and accumulates task execution logs over time. Workers need less because they run tasks and discard artifacts. The bastion host needs almost nothing -- it is a jump box.
 
-### What Lives on EBS
+### What lives on EBS
 
 A master node's volume typically fills up like this:
 
@@ -78,7 +78,7 @@ A master node's volume typically fills up like this:
 
 The Docker volumes section is the most critical. PostgreSQL stores every DAG run, task state, and user account. Redis holds the Celery message queue. Logs grow over time and can consume significant space if you do not set up rotation.
 
-### If EBS Is Lost
+### If EBS is lost
 
 Losing the master's EBS volume means losing **everything** stored on it:
 
@@ -95,7 +95,7 @@ Recovery requires restoring from an EBS snapshot or rebuilding the entire enviro
 
 EFS is a managed NFS filesystem that multiple EC2 instances can mount simultaneously. Every instance sees the same files at the same time. This is the property that makes EFS valuable -- and the property that EBS fundamentally cannot provide.
 
-### Why EFS for Shared Files?
+### Why EFS for shared files?
 
 The problem without shared storage is a consistency nightmare:
 
@@ -134,7 +134,7 @@ Result: Consistency guaranteed
 
 Both the master and workers mount the same EFS volume at `/opt/airflow/dags/`. When you update a file, every instance sees the update immediately (within NFS cache propagation time, which is typically sub-second).
 
-### What Lives on EFS
+### What lives on EFS
 
 ```text
 EFS (~10 GB)
@@ -151,7 +151,7 @@ Only DAG Python files live on EFS. The volume is small because code is small -- 
 
 Losing EFS is much less catastrophic than losing EBS. DAG files can be re-deployed from Git in minutes. No historical data is lost because all the metadata and logs live in PostgreSQL and on EBS.
 
-This asymmetry is important for your backup strategy. EBS needs automated snapshots because losing it means losing data that cannot be reconstructed. EFS stores code that exists in version control -- losing it is inconvenient but recoverable.
+This asymmetry is important for your backup strategy. EBS needs automated snapshots because losing it means losing data that cannot be reconstructed. You can restore the code on EFS from version control.
 
 ---
 
@@ -183,7 +183,7 @@ For a cluster this size, the total storage cost is modest:
 | EFS        | ~10 GB | $0.30/GB | $3.00          |
 | **Total**  |        |          | **~$15/month** |
 
-Storage is one of the cheapest parts of an AWS deployment. The real cost of getting storage wrong is not the monthly bill -- it is the outage from a database on EFS that cannot keep up with query load, or the data loss from an EBS volume without snapshots.
+Storage is one of the cheapest parts of an AWS deployment. The larger risks are a database outage when EFS cannot keep up with the query load and data loss when an EBS volume has no snapshots.
 
 ---
 
@@ -194,4 +194,4 @@ The rule of thumb is straightforward:
 - **EBS** for single-instance data: databases, container runtimes, logs, anything that needs fast I/O
 - **EFS** for shared files: code, configuration, anything that multiple instances need to read simultaneously
 
-Protect EBS with automated snapshots -- it holds data that cannot be reconstructed. Treat EFS as ephemeral -- it holds code that exists in Git. If you find yourself wondering whether a workload belongs on EBS or EFS, ask two questions: Does more than one instance need to access this? Does it need sub-millisecond latency? If the answer to the first question is yes, use EFS. If the answer to the second question is yes, use EBS. If both answers are yes, you need to rethink your architecture.
+Protect the EBS volume with automated snapshots because it holds data you cannot reconstruct. You can recreate the EFS volume from the code in Git. If you find yourself wondering whether a workload belongs on EBS or EFS, ask two questions: Does more than one instance need to access this? Does it need sub-millisecond latency? If the answer to the first question is yes, use EFS. If the answer to the second question is yes, use EBS. If both answers are yes, you need to rethink your architecture.

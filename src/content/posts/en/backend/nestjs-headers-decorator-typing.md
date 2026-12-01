@@ -26,7 +26,7 @@ In a NestJS controller, when you write `@Headers('x-client-type') clientType?: s
 
 You do not need to do that. NestJS's `@Headers('specific-key')` returns `string | undefined` for every custom header. The only exception is `set-cookie`, which remains `string[]`.
 
-I am writing this post because a Copilot review flagged `clientTypeHeader?: string` as incorrect on one of my PRs, citing Express's raw type signature. The flag was a false positive, but it was articulate enough that I went into the Node.js HTTP source to confirm — and the answer is more specific than the `IncomingHttpHeaders` type suggests.
+I am writing this post because a Copilot review flagged `clientTypeHeader?: string` as incorrect on one of my PRs, citing Express's raw type signature. The flag was a false positive, but it was articulate enough that I went into the Node.js HTTP source to confirm, and the answer is more specific than the `IncomingHttpHeaders` type suggests.
 
 ## Why the type is narrower than `string | string[]`
 
@@ -57,11 +57,11 @@ If you want to be extra-defensive against a hypothetical framework change, you c
 
 ## When the broader type actually matters
 
-- **`set-cookie` processing.** If you grab `set-cookie` via `@Headers('set-cookie')`, treat it as `string[]` — it is the real exception. In practice, most request handlers never touch `set-cookie` on the inbound side, since cookies are read via the separate `Cookie` header or a cookie parser middleware.
+- **`set-cookie` processing.** If you grab `set-cookie` via `@Headers('set-cookie')`, treat it as `string[]`. It is the real exception. In practice, most request handlers never touch `set-cookie` on the inbound side, since cookies are read via the separate `Cookie` header or a cookie parser middleware.
 - **Raw `req.headers` access.** If you bypass NestJS decorators and read `req.headers[key]` directly, you are looking at the broader Node.js type and your annotation needs to cover both variants.
 
 ## Takeaway
 
 `@Headers('key')` in NestJS controllers returns `string | undefined` for every custom header. Express's normalization (joining duplicates with comma-space) is what makes this safe. The misleading part is the `IncomingHttpHeaders` type signature, which includes `string[]` in its index signature purely to accommodate `set-cookie`. Do not let that trick you into writing array-handling code you do not need.
 
-If an AI reviewer flags the narrow annotation as wrong, the review is almost certainly looking at Express's raw type in isolation instead of tracing what the NestJS decorator actually returns. For a broader look at that failure mode — and three other ways AI code review tools get framework behavior wrong — see [AI Code Review Confusion Patterns](/posts/ai-code-review-confusion-patterns). This exact case is the canonical example of what I call Cross-File Blindness: analyzing a type signature in one file without checking the decorator that consumes it.
+If an AI reviewer flags the narrow annotation as wrong, check whether it cites Express's raw type without tracing what the NestJS decorator returns. For a broader look at that failure mode — and three other ways AI code review tools get framework behavior wrong — see [AI Code Review Confusion Patterns](/posts/ai-code-review-confusion-patterns). This exact case is the canonical example of what I call Cross-File Blindness: analyzing a type signature in one file without checking the decorator that consumes it.

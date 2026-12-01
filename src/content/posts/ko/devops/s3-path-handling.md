@@ -253,8 +253,8 @@ SDK(JavaScript용 AWS SDK v3 같은)를 사용할 때예요.
 ## 참고 자료
 
 - [Amazon S3 objects overview](https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingObjects.html)
-  — key가 곧 객체의 전체 이름이고, 그 아래에 별도의 구조는 없어요
+  객체의 전체 이름은 키예요. 키 아래에 별도 계층은 없어요.
 - [Organizing objects in the Amazon S3 console by using folders](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-folders.html)
-  — bucket은 평면 구조이고, 콘솔에서 보이는 "폴더"는 `/`로 끝나는 공통 prefix예요
+  버킷은 평면 구조예요. 콘솔에 표시되는 "폴더"는 `/`로 끝나는 공통 접두사예요.
 - [boto3 `list_objects_v2`](https://docs.aws.amazon.com/boto3/latest/reference/services/s3/client/list_objects_v2.html)
   — `Prefix`는 전달한 문자열로 시작하는 key만 응답에 포함시켜요

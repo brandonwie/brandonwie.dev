@@ -26,7 +26,7 @@ expanded: true
 
 I needed to fix a bug in an ETL pipeline's S3 upload function and realized the exact same bug existed in a second copy of the function in a different module. One handled regular automated exports, the other manual backfills. They were 90% identical — the only differences were the S3 prefix and whether to extract data from a ZIP archive. Classic copy-paste duplication, and fixing the bug twice was the nudge I needed to merge them.
 
-## The Problem
+## The problem
 
 In ETL codebases, it's common to have a "regular" path and a "backfill" path that do the same thing with slightly different configuration. When these live in separate modules, the duplication is easy to miss — until both need the same fix and you realize you're maintaining two copies of the same logic:
 
@@ -48,9 +48,9 @@ def save_data(data, date, hour):
     s3.put_object(Body=data, Key=key)
 ```
 
-The behavioral delta was exactly two things: the S3 prefix name and whether to extract from a ZIP before uploading. Everything else — the S3 client calls, error handling, completion marker logic — was identical.
+The two functions differed in their S3 prefixes and whether they extracted files from a ZIP before uploading. They made the same S3 calls and handled errors and completion markers the same way.
 
-## The Solution: Keyword-Only Parameters
+## The solution: Keyword-only Parameters
 
 Python's `*` separator lets you add parameters that callers must name explicitly. This is perfect for behavioral flags — it forces clear intent at the call site while keeping the function signature self-documenting:
 
@@ -98,7 +98,7 @@ save_data(data, date, hour, "backfill", False)  # Unclear intent
 
 Reading that call, you'd have no idea what `"backfill"` and `False` control without checking the function signature. Keyword-only parameters make the intent visible at every call site.
 
-## Choosing the Right Approach
+## Choosing the Right approach
 
 The decision of whether to merge functions depends on how much they share:
 
@@ -131,7 +131,7 @@ Merging isn't always the right call:
 
 ## Takeaway
 
-When you find two near-identical functions with 1-3 behavioral differences, merge them using Python's `*` separator to add keyword-only parameters for the differences. Set defaults to match the original "primary" path so existing callers don't need any changes. The result: one source of truth for bug fixes, explicit intent at every call site, and no risk of the two implementations drifting apart.
+When you find two near-identical functions with 1-3 behavioral differences, merge them using Python's `*` separator to add keyword-only parameters for the differences. Set defaults to match the original "primary" path so existing callers don't need any changes. Both callers then use one implementation, so a bug fix applies to both. The named arguments make the options explicit at each call site.
 
 ## References
 

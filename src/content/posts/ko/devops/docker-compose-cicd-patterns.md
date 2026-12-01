@@ -22,7 +22,7 @@ references:
 
 제가 작업하던 Airflow 배포에서, 파이프라인이 프로덕션 호스트에서 `docker-compose pull`을 돌리고 나서 `docker-compose up -d`를 실행했어요. 두 명령 모두 정상 종료됐는데, 정작 올라온 건 방금 ECR에 올린 새 image가 아니라 로컬에서 빌드한 옛날 image였어요. 원인은 Compose 파일에 있었어요. `image:` 대신 `build:`를 쓰고 있어서 `pull`이 가져올 게 없었고, 그래서 조용히 아무 일도 안 한 거예요.
 
-겉으로는 다 맞아 보여서 몇 시간씩 잡아먹는 부류의 실수예요. 이 글에서는 그걸 막아주는 패턴을 다뤄요. Docker Compose 파일을 개발용(`build:`)과 프로덕션용(`image:`)으로 나누는 방법, 그리고 EC2 위에서 돌아가는 Airflow 배포를 위한 CI/CD 파이프라인 전략까지 짚어볼게요.
+명령이 모두 성공해도 컨테이너는 예전 이미지로 실행될 수 있어요. Docker Compose 파일을 개발용(`build:`)과 프로덕션용(`image:`)으로 나누는 방법, 그리고 EC2 위에서 돌아가는 Airflow 배포를 위한 CI/CD 파이프라인 전략까지 짚어볼게요.
 
 ---
 

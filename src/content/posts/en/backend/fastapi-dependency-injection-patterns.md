@@ -28,7 +28,7 @@ The fix wasn't more validation. It was moving the dependency into one reusable t
 
 ---
 
-## Difficulties Encountered
+## Difficulties encountered
 
 - **A `Union` wrapper silently breaks injection**: writing
   `Optional[CurrentUser] = None` (or `CurrentUser | None = None`) raises no
@@ -49,7 +49,7 @@ The fix wasn't more validation. It was moving the dependency into one reusable t
 
 ---
 
-## Key Points
+## Key points
 
 - **`Annotated[Type, Depends(func)]` embeds the dependency in the type itself**, so one alias can be reused across routers. Instead of repeating `Depends(get_current_user)` in every endpoint, you define a `CurrentUser` type alias once and use it everywhere.
 - **Never wrap the alias in `Optional[...]` or `| None`.** Once the outermost form of the annotation is a `Union`, FastAPI stops looking for `Annotated` metadata and the `Depends` is discarded without a word. If a dependency can legitimately return nothing, put the `Optional` *inside* the alias.
@@ -58,7 +58,7 @@ The fix wasn't more validation. It was moving the dependency into one reusable t
 
 ---
 
-## The Solution
+## The solution
 
 Create one type alias that carries both the dependency function and its return type. Define it once in a `deps.py` module, then import it in any router:
 
@@ -88,7 +88,7 @@ The `UUID(current_user.sub)` conversion is deliberate: it ensures every downstre
 
 ---
 
-## Common Pitfall
+## Common pitfall
 
 Three forms that look similar, only two of which actually inject:
 
@@ -121,14 +121,14 @@ The only form I could get to reproduce the silent bypass is the `Union` wrapper.
 
 ---
 
-## When to Use
+## When to use
 
 - **Multiple routers share the same dependency.** Authentication and database sessions are the most common cases. If three or more routers call the same `Depends()` function, it's time for an `Annotated` type alias.
 - **You want IDE autocomplete on the injected type.** `CurrentUser` gives you autocomplete for `KeycloakTokenClaims` fields, while bare `Depends()` gives you `Any`.
 - **The dependency requires consistent type conversion at the boundary**, such as `str` to `UUID`. Centralizing this in the type alias prevents inconsistencies.
 - **You plan to create variants.** `AdminUser`, `OptionalUser`, and `ServiceAccount` can all be defined as separate type aliases with different dependency functions.
 
-## When NOT to Use
+## When not to use
 
 - **One-off dependencies**: If a dependency is used in a single endpoint, inline
   `Depends(func)` is simpler and more explicit than creating a type alias.
@@ -144,7 +144,7 @@ The only form I could get to reproduce the silent bypass is the `Union` wrapper.
 
 ---
 
-## Why This Matters
+## Why this matters
 
 The `Annotated` dependency pattern might seem like a small refactor, but it addresses real maintenance pain:
 
@@ -155,7 +155,7 @@ The `Annotated` dependency pattern might seem like a small refactor, but it addr
 
 ---
 
-## Practical Takeaways
+## Practical takeaways
 
 The `Annotated[Type, Depends(func)]` pattern is FastAPI's recommended form for dependency injection on Python 3.9+. Adopt it when you have dependencies shared across multiple routers, which is almost always the case for authentication and database sessions.
 

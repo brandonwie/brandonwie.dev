@@ -51,7 +51,7 @@ A graphify watcher rebuild fired during the `git checkout main && git pull` sequ
 [graphify watch] Rebuild failed: Graph has 5196 nodes - too large for HTML viz.
 ```
 
-The watcher likely held some state that interleaved with `git log`'s read of HEAD. `git rev-parse HEAD` is a thin wrapper over reading `.git/HEAD` directly — minimal interaction with hooks. `git log` does more (render commit, follow first-parent, format output) and may be more susceptible to hook side-effects on file descriptors or environment.
+The watcher likely held some state that interleaved with `git log`'s read of HEAD. `git rev-parse HEAD` resolves `.git/HEAD` with little interaction with hooks. `git log` also follows first-parent history and formats commit output. That extra work may make it more sensitive to how hooks affect file descriptors or the environment.
 
 This is a hypothesis, not proven. The reproducer would require running graphify watcher + `git log` in tight enough succession to catch the race, which is hard to instrument. The watcher's own logs ("Rebuild failed: Graph has 5196 nodes — too large for HTML viz") are unrelated; there's no clean error from git or the watcher about a HEAD-state sync gap.
 

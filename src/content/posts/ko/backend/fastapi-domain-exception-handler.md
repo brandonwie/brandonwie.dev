@@ -50,8 +50,7 @@ references:
 ---
 
 없는 note를 `GET`으로 조회했더니 `404 Not Found`가 아니라
-`500 Internal Server Error`가 돌아왔어요. service layer는 `NotFoundError`를
-raise해야 할 자리에서 정확히 raise하고 있었고, router는 그대로 넘겨주는 한 줄이
+`500 Internal Server Error`가 돌아왔어요. service layer는 예상한 위치에서 `NotFoundError`를 던졌고, router는 그대로 넘겨주는 한 줄이
 전부였어요. 두 파일 다 잘못된 게 없었죠. 예외 계층을 FastAPI에 등록한 적이 한
 번도 없어서, framework 입장에서는 그냥 처리되지 않은 crash였던 거예요.
 

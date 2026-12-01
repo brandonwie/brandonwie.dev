@@ -20,7 +20,7 @@ source_updated: "2026-07-13"
 translation_date: "2026-07-13"
 ---
 
-3B repo에서 Codex CLI를 붙이려고 하다가 `.agents/skills/`를 그대로 `~/.codex/skills/`로 심볼릭링크해 봤어요. discover는 됐는데 막상 `task-starter`를 돌리니까 조용히 어긋나기 시작했어요. Claude 전용 tool을 가정하고 쓴 instruction이 Codex에서는 다르게 해석돼서 작동하는 척만 하고 실제로는 misbehave했어요. 두 지름길 다 install 직후에는 멀쩡해 보이다가 나중에야 문제가 드러나요.
+3B repo에서 Codex CLI를 붙이려고 하다가 `.agents/skills/`를 그대로 `~/.codex/skills/`로 심볼릭링크해 봤어요. Codex가 스킬은 찾았지만 `task-starter`를 실행할 때 문제가 생겼어요. Claude 전용 도구를 전제로 쓴 지시를 Codex가 다르게 해석했어요. 두 지름길 다 install 직후에는 멀쩡해 보이다가 나중에야 문제가 드러나요.
 
 `.agents/skills/`를 이미 정식 skill 출처로 두고 있다면, 통째로 `.codex/skills/`로 바꾸거나 폴더 전체를 심볼릭링크하는 건 둘 다 함정이에요. 안정적으로 굴러가는 패턴은 6단계예요.
 

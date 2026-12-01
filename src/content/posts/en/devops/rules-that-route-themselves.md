@@ -50,9 +50,9 @@ be loaded, and for which runtime?**
 
 ## A rule file is a loaded unit
 
-Each rule file has two halves. The Markdown body is the instruction: what the
+Each rule file has two halves. The Markdown body states what the
 agent should do, why the rule exists, and how to verify that it was followed.
-The YAML frontmatter is the loading contract: which agents the rule applies to,
+The YAML frontmatter lists which agents the rule applies to,
 whether it should be always-on or lazy, which file globs trigger it, and where
 the generated projection should land.
 
@@ -114,7 +114,7 @@ Those two shapes are not stylistic. They express different cost models.
 
 Inline rules optimize for immediacy. The agent does not need to discover them;
 they are already in the prompt. Lazy rules optimize for context budget. The
-agent pays the cost only when the current task touches the relevant surface.
+agent pays the cost only when the current task touches the area covered by that rule.
 
 The design only works because the route is explicit. A rule cannot simply exist
 and hope some future loader interprets it correctly. If it wants to be always-on
@@ -126,9 +126,7 @@ boundary visible.
 
 The routing fields have to serve three runtimes that do not behave the same.
 
-Claude has a native `.claude/rules/` path-based lazy-loader. That means a
-`paths:` gate is not just metadata for a generated table; Claude itself can
-interpret it. Codex does not have the same context-injection hook surface. Its
+Claude has a native `.claude/rules/` path-based lazy-loader. Claude interprets `paths:` directly. The generator also uses the field to build router tables. Codex does not expose the same hooks for injecting context. Its
 project entrypoint needs a generated router table that tells Codex which rule
 file to read before editing a matching path. AGY follows the same general
 pattern through its generated profile.
@@ -151,7 +149,7 @@ flowchart TD
 
 This is where the phrase "frontmatter as the loader" becomes literal. The
 frontmatter is not loaded by agents directly; the generator loads it and turns
-it into each agent's own loading surface. Metadata becomes infrastructure.
+it into the loading format each agent expects.
 
 ## The weird part: universal can still have paths
 
@@ -167,16 +165,14 @@ generated instruction block. The obvious implementation would be to omit
 of `.claude/rules/`. Without a guard, the same universal rule could be loaded
 once through the generated global embed and again through the native rule scan.
 
-The fix is deliberately strange: universal rules can carry a never-match
-`paths:` sentinel, such as:
+Universal rules can use a `paths:` sentinel that matches no files. For example:
 
 ```yaml
 paths:
   - "__never_match_universal_delivered_via_claude_md__/**"
 ```
 
-That path is not meant to match a real file. It is meant to satisfy and suppress
-one loader while the generator handles the real delivery path.
+The sentinel prevents Claude's native rule scan from loading the rule a second time. The generator delivers the rule through the global embed.
 
 This is the detail that makes the architecture honest. The routing model is not
 purely shaped by intent. It is also shaped by runtime behavior. The loader's
@@ -207,8 +203,7 @@ sync it, and what failure mode applies if the route is missing. That is more
 ceremony than a single glob, and that is the point. A glob tells you when the
 rule loads. The six-field schema tells you why the route is allowed to exist.
 
-The third is the generator itself. It does not only concatenate files. It
-classifies rules, rejects invalid combinations, enforces that lazy rules have
+The generator combines files, classifies rules, rejects invalid combinations, enforces that lazy rules have
 paths, and keeps byte budgets visible so "universal" cannot become a junk
 drawer.
 

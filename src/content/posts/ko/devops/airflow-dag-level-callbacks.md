@@ -125,7 +125,7 @@ callback이 트리거되지 않아요.
 
 Airflow 성공 알림이 안 온다면, 우선 DAG 수준에 걸려 있는지 확인하세요.
 `on_success_callback`을 파이프라인 마지막 task로 옮기는 건 한 줄 변경이고,
-2.11.0에서 겪은 침묵은 이걸로 우회됐어요. 지금 제가 쓰는 규칙은 이래요. 실패
+이 변경으로 2.11.0에서 빠졌던 성공 알림이 왔어요. 실패
 callback은 DAG 수준(`default_args` 경유)에, 성공 callback은 task 수준(마지막
 task)에 두세요.
 

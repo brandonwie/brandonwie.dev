@@ -37,7 +37,7 @@ references:
 Alembic은 synchronous 데이터베이스 engine을 전제로 해요. 생성되는
 `env.py`는 `engine_from_config()`를 호출하는데, 이건 asyncpg나
 aiosqlite 같은 async driver를 지원하지 않아요. 올바른 브릿징 패턴이
-없으면 migration이 런타임에 실패하거나 — 더 나쁜 경우 — autogenerate가
+없으면 migration이 런타임에 실패할 수 있어요. 더 나쁜 경우에는 autogenerate가
 뭐가 잘못됐는지 아무 표시도 없이 빈 migration 파일을 생성해요.
 
 해결법은 Alembic의 메인 튜토리얼이 아니라 cookbook 페이지에 있어요.
@@ -50,7 +50,7 @@ aiosqlite 같은 async driver를 지원하지 않아요. 올바른 브릿징 패
 
 **기본 env.py는 sync 전용이에요.** Alembic이 생성하는 `env.py`는
 `engine_from_config()`를 사용하는데, asyncpg를 지원하지 않아요. import
-시점에는 에러가 안 나고 — migration을 실행할 때만 실패해요.
+시점에는 오류가 없어요. migration을 실행할 때만 실패해요.
 
 **빈 autogenerate migration.** model 모듈을 import하지 않고
 `Base.metadata`에 접근하면 operation이 없는 migration이 조용히 생성돼요.
@@ -138,7 +138,7 @@ sqlalchemy.url = postgresql+asyncpg://user:pass@host/db
 ## NullPool을 사용하는 이유
 
 Migration은 수명이 짧은 작업이에요. connection pooling은 이점 없이
-오버헤드만 추가해요 — 각 migration 실행은 하나의 connection을 만들고,
+오버헤드만 추가해요. 각 migration 실행은 하나의 connection을 만들고,
 DDL 문을 실행하고, 종료해요. `NullPool`은 매번 새로운 connection을 만들고
 사용 후 즉시 닫아요. connection 누수도 없고, pool 관련 경고도 없어요.
 
@@ -159,9 +159,8 @@ target_metadata = Base.metadata
 
 import 없이는 `Base.metadata.tables`가 비어 있고
 `alembic revision --autogenerate`는 빈 migration을 생성해요. `# noqa`
-주석은 의도적이에요 — linter가 사용하지 않는 import이라고 표시하지만,
-이건 SQLAlchemy의 metadata 레지스트리에 모델을 등록하는 부수 효과
-import이에요.
+주석을 넣은 이유는 이 import가 SQLAlchemy의 metadata 레지스트리에
+모델을 등록하기 때문이에요. linter는 이 효과를 보지 못하고 미사용 import로 표시해요.
 
 ## 주요 커맨드
 
@@ -198,4 +197,4 @@ alembic current
 
 ## 한 문장으로 정리
 
-`engine_from_config`를 `async_engine_from_config`로 바꾸고, sync migration runner를 `connection.run_sync()`로 감싸고, `NullPool`을 사용하고, `Base.metadata`를 건드리기 전에 모든 model을 import하세요. 이게 전체 레시피예요 — 나머지는 전부 이 네 단계 중 하나를 빠뜨렸을 때 생기는 결과를 디버깅하는 거예요.
+`engine_from_config`를 `async_engine_from_config`로 바꾸고, sync migration runner를 `connection.run_sync()`로 감싸고, `NullPool`을 사용하고, `Base.metadata`를 건드리기 전에 모든 model을 import하세요. 이게 전체 레시피예요. 나머지는 전부 이 네 단계 중 하나를 빠뜨렸을 때 생기는 결과를 디버깅하는 거예요.

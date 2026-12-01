@@ -23,7 +23,7 @@ references:
 source_content_hash: d9b73d8a1a52fd636c50b0e34968243b63239dea5ecfc4ddd4490c435ef1bda0
 ---
 
-Coordinating work between async tasks in Rust means passing typed messages between them. The standard library gives you `std::sync::mpsc`, but it is synchronous and blocking — there is no async equivalent. Tokio's `tokio::sync` module fills that gap, and it offers three channel types that look interchangeable at first glance: bounded `mpsc`, unbounded `mpsc`, and `oneshot`.
+Coordinating work between async tasks in Rust means passing typed messages between them. The standard library gives you `std::sync::mpsc`, but it is synchronous and blocking. There is no async equivalent. Tokio's `tokio::sync` module fills that gap, and it offers three channel types that look interchangeable at first glance: bounded `mpsc`, unbounded `mpsc`, and `oneshot`.
 
 The recurring question is which one to reach for. I found that picking the wrong one does not fail loudly — it surfaces later as unbounded memory growth, missing backpressure, or a pile of boilerplate. The whole decision comes down to one question: is this a stream of messages, or a single handoff?
 
@@ -43,7 +43,7 @@ The second was trusting the name `unbounded_channel`. It reads as "no backpressu
 
 A smaller gotcha: `tokio::select!` over multiple receivers needs `&mut rx` in each branch. Move the receiver into the macro and the next loop iteration fails to compile with "use of moved value."
 
-And the one that cost the most time: treating `SendError` as a bug. When `tx.send(...)` returns `SendError` after the receiver was dropped, that is usually a clean shutdown signal — the consumer went away on purpose — not something to debug.
+And the one that cost the most time: treating `SendError` as a bug. When `tx.send(...)` returns `SendError` after the receiver was dropped, check whether the consumer exited on purpose. If it did, the error indicates a clean shutdown.
 
 ## The decision rule
 
@@ -108,7 +108,7 @@ The thread tying all of this together is backpressure. A bounded `mpsc` makes th
 
 If you need the exact guarantees of each type, the Tokio tutorial's channels chapter and the `tokio::sync` module docs are the canonical reference.
 
-## When to reach for these — and when not to
+## When to use each channel
 
 Reach for `tokio::sync` channels when:
 
@@ -124,7 +124,7 @@ Reach for something else when:
 - You only care about the latest value — use `tokio::sync::watch`, which keeps one value instead of buffering all of them.
 - You are crossing process boundaries — these are in-process primitives; reach for a real message bus like NATS or Redis.
 
-The one-sentence version: if a single value flows back, use `oneshot`; if a stream flows, use a bounded `mpsc` and let backpressure do its job.
+Use `oneshot` for a single response. Use a bounded `mpsc` for a stream so a full buffer makes senders wait.
 
 ## References
 

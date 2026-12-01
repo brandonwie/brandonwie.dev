@@ -122,7 +122,7 @@ aws cloudwatch get-metric-statistics \
   --statistics Sum
 ```
 
-If zero utilization, consider removal (~$90/month savings).
+If it handles no traffic, consider removing it to save about $90 per month.
 
 ## WAF Deployment Checklist
 
@@ -179,11 +179,11 @@ Long-term (recommended):
 The sections above are grouped by area, not by sequence. This is the sequence I
 would recommend for minimal disruption:
 
-1. **WAF deployment** - Deploy in monitor mode first
-2. **Database isolation** - Update security groups (no downtime)
-3. **Developer access** - Add IP rules before removing 0.0.0.0/0
+1. **WAF deployment**. Deploy in monitor mode first
+2. **Database isolation**. Update security groups (no downtime)
+3. **Developer access**. Add IP rules before removing 0.0.0.0/0
 4. **ALB hardening** - TLS policy, health checks (minimal impact)
-5. **NAT Gateway removal** - After confirming no utilization
+5. **Remove the NAT Gateway** after confirming it handles no traffic
 6. **Backup enhancement** - Non-disruptive
 
 ## Follow-up Improvements
@@ -196,10 +196,10 @@ After initial hardening:
 - [ ] VPN setup for developer access
 - [ ] Infrastructure as Code security scanning
 
-## Key Lessons
+## Verify each hardening change separately
 
-1. **Security and cost can align** - Removing unused resources improves both
-2. **Incremental changes** - Monitor between each change
-3. **IP-based access is temporary** - Plan for VPN/bastion
+1. **Security and cost can align**. Removing unused resources improves both
+2. **Incremental changes**. Monitor between each change
+3. **IP-based access is temporary**. Plan for VPN/bastion
 4. **Document everything** - Security changes need audit trail
-5. **Test before production** - Verify in dev environment first
+5. **Test before production**. Verify in dev environment first

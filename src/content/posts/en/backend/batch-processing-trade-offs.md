@@ -30,7 +30,7 @@ shapes to pick from. Every entity can issue its own bulk INSERT, or every entity
 can hand its rows to one shared INSERT at the end. I had the first shape in a
 sync job and worked through whether the second was worth building.
 
-It wasn't — but the reason is more interesting than the verdict, and the number
+It wasn't, but the reason is more interesting than the verdict, and the number
 that decided it is thinner than I'd like.
 
 ## The scenario

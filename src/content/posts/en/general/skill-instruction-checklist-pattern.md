@@ -89,7 +89,7 @@ Skip the checklist when the precondition is single-clause (one boolean check —
 
 ## Practical takeaway
 
-Compound prose preconditions in skill markdown get silently misapplied under context pressure. Checkbox checklists are LLM-robust because they force evaluation of each clause independently. One precondition per checkbox — never `AND` inside a single checkbox. Add one explicit "If ANY box is unchecked" line; implicit short-circuiting is what fails. Pair the checklist with a defense-in-depth data-layer check (validator, reconciliation pass, schema constraint) when misapplication is expensive. And use the rewrite as an opportunity to surface implicit clauses — they are usually the bugs.
+When the context fills up, the model can skip part of a compound precondition written in prose. Give each precondition its own checkbox so the model can check it separately. Leave `AND` out of individual checkboxes. Add one explicit "If ANY box is unchecked" line; implicit short-circuiting is what fails. Pair the checklist with a defense-in-depth data-layer check (validator, reconciliation pass, schema constraint) when misapplication is expensive. And use the rewrite as an opportunity to surface implicit clauses — they are usually the bugs.
 
 ## References
 

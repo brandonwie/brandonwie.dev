@@ -165,7 +165,7 @@ expect(arg).toMatch(new RegExp(`^${uuidBody}$`, "i")); // anchored for standalon
 expect(url).toMatch(new RegExp(`token=${uuidBody}`, "i")); // unanchored for substring
 ```
 
-## Worked Example
+## Worked example
 
 Here is the shape of it, reduced to the parts that matter. The
 production line:
@@ -213,7 +213,7 @@ load-bearing — without it, a future change to the builder's defaults
 could populate `refreshToken` and silently turn the test into a
 duplicate of the truthy case.
 
-## Key Points
+## Key points
 
 - `value || fallback()` is a two-branch expression. Tests need to
   cover both branches.
@@ -224,7 +224,7 @@ duplicate of the truthy case.
 - When the fallback is non-deterministic (UUID, timestamp, random),
   assert the **shape** of the output, not the value.
 
-## When to Use
+## When to use
 
 - Reviewing code under PR with new `||` / `??` fallbacks.
 - Writing tests for handlers/services with builder-driven fixtures.
@@ -233,7 +233,7 @@ duplicate of the truthy case.
 - After AI review flags missing branch coverage on a fallback
   expression.
 
-## When NOT to Use
+## When not to use
 
 - Tests where the fallback is a constant (`x || 0`,
   `name || 'anonymous'`) and the fallback value is trivially asserted

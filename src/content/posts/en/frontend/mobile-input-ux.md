@@ -25,7 +25,7 @@ references:
 source_content_hash: c8fca86de98d7330be026752eb5f41d66f32b9ca6ee5e79507aa2c71694481f0
 ---
 
-I built a terminal-style input for my blog -- the kind with a blinking block cursor and monospaced text that looks like a command prompt. On desktop, it worked perfectly. On my phone, tapping the input did nothing. No keyboard appeared, no focus was triggered, and the cursor sat there blinking at nobody.
+I built a terminal-style input for my blog, the kind with a blinking block cursor and monospaced text that looks like a command prompt. On desktop, it worked perfectly. On my phone, tapping the input did nothing. No keyboard appeared, no focus was triggered, and the cursor sat there blinking at nobody.
 
 What followed was a multi-day debugging session across iOS Safari, Android Chrome, and Chrome DevTools (which, as I learned, does not accurately simulate mobile touch behavior). Every fix uncovered a new problem. This post covers every trap I fell into so you can skip the part where you question your career choices.
 
@@ -46,9 +46,9 @@ On desktop, this works flawlessly. On mobile, the relationship between touch eve
 
 ## Problem 1: Touch Events Never Reach the Hidden Input
 
-The overlay div had `pointer-events: none`, which should let touches pass through to the input underneath. On desktop browsers, it does. On mobile Safari, it does not -- at least not without an explicit `z-index` on the input element.
+The overlay div had `pointer-events: none`, which should let touches pass through to the input underneath. On desktop browsers, it does. Mobile Safari requires an explicit `z-index` on the input element.
 
-Without `z-index`, the hidden input exists in the default stacking context. Mobile Safari appears to skip elements in the default stacking layer when routing touch events, even if the element above them has `pointer-events: none`. This is not documented anywhere obvious -- I found it referenced in a WebKit bug tracker entry.
+Without `z-index`, the hidden input exists in the default stacking context. Mobile Safari appears to skip elements in the default stacking layer when routing touch events, even if the element above them has `pointer-events: none`. I found this behavior documented in a WebKit bug tracker entry.
 
 **The fix:** Add `z-10` (or any explicit z-index) to the hidden input. Once the input participates in an explicit stacking context, mobile Safari routes touch events to it correctly.
 
@@ -60,7 +60,7 @@ After fixing the touch events, tapping the input on iOS Safari caused the entire
 
 This was not a viewport meta tag issue. The trigger was the `font-size` on the input element.
 
-iOS Safari auto-zooms into any input with a font size below 16px. This is a deliberate accessibility feature -- Apple assumes small text needs magnification for readability. The ironic part: my input had transparent text. The user could not see the text at all. But Safari does not care about `color: transparent` -- it checks the computed `font-size` and zooms regardless.
+iOS Safari auto-zooms into any input with a font size below 16px. This is a deliberate accessibility feature -- Apple assumes small text needs magnification for readability. The ironic part: my input had transparent text. The user could not see the text at all. But Safari does not care about `color: transparent`. It checks the computed `font-size` and zooms regardless.
 
 **The fix:** Set `font-size: 16px` or larger on the input, even when the text is invisible.
 
@@ -76,7 +76,7 @@ Setting `color: transparent` should hide the text. On most browsers, it does. On
 
 ## Problem 4: The Cursor Overlay Was Invisible
 
-This one was the most maddening. The block cursor had correct computed dimensions (10x19px confirmed in DevTools), but it was invisible on screen. The HTML was correct, the CSS was correct, the dimensions were correct -- yet nothing appeared.
+This one was the most maddening. The block cursor had correct computed dimensions (10x19px confirmed in DevTools), but it was invisible on screen. The HTML was correct, the CSS was correct, the dimensions were correct, yet nothing appeared.
 
 I debugged this with Playwright MCP by inserting a bright red 50x50 square with `z-index: 9999` in the same location. It was visible. Then I removed the z-index from my cursor element. Invisible.
 

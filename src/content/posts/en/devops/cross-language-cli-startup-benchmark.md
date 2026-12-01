@@ -130,7 +130,7 @@ It fits badly elsewhere. For long-running services, startup is noise, and steady
 
 ## Practical takeaway
 
-The discipline that produced a claim I trust is three steps, none of them clever: recover the real baseline instead of assuming, pin the inputs until output is byte-identical, and decompose startup from shared work so the language only gets credit for the part that is actually the language. What I got wrong was starting with a number I wanted and looking for a measurement to support it. Measuring first gave me a smaller number and a better story.
+I used the original program as the baseline and fixed the inputs so both programs produced byte-identical output. Then I timed startup separately from the work both programs performed. The speedup I measured was smaller than the number I expected.
 
 ## References
 

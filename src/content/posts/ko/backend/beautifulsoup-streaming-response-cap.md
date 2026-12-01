@@ -40,8 +40,7 @@ references:
     type: official
 ---
 
-제 사이드 프로젝트 crucio의 scraper는 처음에 제가 읽은 tutorial들과 똑같은
-모양이었어요.
+개인 프로젝트 crucio의 스크레이퍼는 처음에 제가 읽은 튜토리얼을 그대로 따랐어요.
 
 ```python
 with httpx.Client(timeout=30, follow_redirects=True) as client:

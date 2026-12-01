@@ -22,15 +22,14 @@ references:
     type: official
 ---
 
-ECS auto-scaling looks like a thermostat and behaves like a proportional
-controller. This is a walk through the parts I had to get straight before the
+ECS auto-scaling adjusts the task count in proportion to the gap between the measured metric and its target. This is a walk through the parts I had to get straight before the
 configuration made sense: the target tracking algorithm, why the two cooldowns
 should not match, how a scaling policy differs from a CloudWatch alarm, and what
 the resulting task counts cost.
 
 ---
 
-## The Problem
+## The problem
 
 Running containers at a fixed count wastes money during low traffic and drops
 requests during spikes. ECS auto-scaling solves this, but configuring it
@@ -42,7 +41,7 @@ services that fail to scale when needed.
 
 ---
 
-## Difficulties Encountered
+## Difficulties encountered
 
 - **Target tracking is not threshold-based** -- the initial assumption was "if
   CPU > 70%, add one container," but the actual algorithm calculates the
@@ -64,7 +63,7 @@ services that fail to scale when needed.
 
 ---
 
-## When to Use
+## When to use
 
 - Stateless HTTP services behind a load balancer with variable traffic
 - Microservices architecture where individual services have different load
@@ -75,7 +74,7 @@ services that fail to scale when needed.
 
 ---
 
-## When NOT to Use
+## When not to use
 
 - **Stateful services with persistent connections** -- WebSocket servers or
   long-lived gRPC streams break when tasks are removed; use sticky sessions or
@@ -94,9 +93,9 @@ services that fail to scale when needed.
 
 ---
 
-## Container Orchestration Concepts
+## Container orchestration concepts
 
-### What Container Orchestration Does
+### What container orchestration does
 
 - **Scheduling**: Decides where containers run
 - **Scaling**: Adds/removes containers based on demand
@@ -152,7 +151,7 @@ flowchart TB
 
 ---
 
-## Auto-Scaling Types
+## Auto-Scaling types
 
 ### Horizontal Scaling (Recommended)
 
@@ -205,7 +204,7 @@ stateDiagram-v2
     CooldownIn --> Monitoring: Resume
 ```
 
-The algorithm calculates the proportional number of tasks, not just +1/-1:
+The algorithm multiplies the current task count by the ratio of observed CPU usage to the target:
 
 ```python
 # Simplified algorithm
@@ -281,7 +280,7 @@ Prevent over-provisioning and flapping:
 
 These are the values I start from, with the reasoning attached. The "common
 range" column is convention rather than anything AWS publishes as a required
-value -- treat it as a band to tune inside, not a target to hit.
+value. Tune within that band.
 
 | Metric             | Starting value | Common range | Why                                           |
 | ------------------ | -------------- | ------------ | --------------------------------------------- |

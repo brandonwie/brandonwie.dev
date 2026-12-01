@@ -112,10 +112,9 @@ shared between agents. Only the path extraction differs.
 | Files per call     | 1                                      | 1 to many                                  |
 | Script reuse       | direct                                 | shared policy, agent-specific path reader  |
 
-One boundary I have not tested: file writes made through a shell command
+I have yet to test file writes made through a shell command
 rather than through `apply_patch`. The documentation routes those through the
-`Bash` row, so an edit hook keyed on `apply_patch` will not see them. Treat
-each surface as separate until you have watched its payload yourself.
+`Bash` row, so an edit hook keyed on `apply_patch` will not see them. Inspect each hook event's payload before assuming it matches another event's.
 
 ## How I got it wrong
 

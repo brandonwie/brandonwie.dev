@@ -25,11 +25,10 @@ references:
     type: official
 ---
 
-## The Problem
+## The problem
 
 I wanted to post a PR review with several inline comments from the command
-line. The obvious-looking approach — `gh api` with a numeric bracket index for
-the array — fails:
+line. I tried using a numeric index in brackets for the `gh api` array. The API rejected it.
 
 ```bash
 # ❌ WRONG - causes HTTP 422 error
@@ -64,20 +63,20 @@ becomes an object with a `"0"` key. The API wants an actual JSON array.
 
 ---
 
-## Difficulties Encountered
+## Difficulties encountered
 
-- **Bracket notation looks like array syntax** — `gh api` supports
+- **Bracket notation looks like array syntax**. `gh api` supports
   `key[subkey]=value` for nested objects, so `comments[0][path]` _looks_ like
   indexing into an array. It is not. No warning is emitted locally; the request
   goes out and GitHub rejects it.
-- **Unhelpful 422 error** — The response says "is not an array" but does not
+- **Unhelpful 422 error**. The response says "is not an array" but does not
   echo the payload it received, so the mismatch is invisible until you add
   `--verbose` and read the serialized JSON yourself.
-- **Line numbers must exist in the diff** — Even with valid JSON, a comment
+- **Line numbers must exist in the diff**. Even with valid JSON, a comment
   aimed at a line that is not part of the PR diff is rejected with another 422
   rather than being placed somewhere approximate. You have to cross-reference
   the diff to pick line numbers.
-- **Heredoc quoting subtlety** — With an unquoted heredoc delimiter, the shell
+- **Heredoc quoting subtlety**. With an unquoted heredoc delimiter, the shell
   expands backticks and `$variables` inside the JSON body, which mangles code
   snippets inside comment text.
 
@@ -146,7 +145,7 @@ Both routes produce the same payload. The heredoc is easier to generate from a
 script and easier to eyeball before sending; the flag form is shorter for one
 or two short comments. Neither is more "correct" than the other.
 
-## Key Points
+## Fields for inline review comments
 
 ### Comment Structure
 
@@ -159,7 +158,7 @@ or two short comments. Neither is more "correct" than the other.
 
 Only `path` and `body` are required per comment in the REST reference. `line`
 and `side` are optional, and `side` defaults to `"RIGHT"`. In practice you still
-want `line` (or the alternative `position` field) — that is what anchors the
+want `line` (or the alternative `position` field). That is what anchors the
 comment to a specific spot in the diff. At the top level, `body` is required
 when `event` is `COMMENT` or `REQUEST_CHANGES`.
 
@@ -252,7 +251,7 @@ On success, the API returns the created review object:
 }
 ```
 
-## When to Use
+## When to use this approach
 
 - Automating self-review comments on your own PRs (explaining complex logic)
 - CI/CD pipelines that post inline review comments (lint results, test coverage,
@@ -262,15 +261,15 @@ On success, the API returns the created review object:
 
 ---
 
-## When NOT to Use
+## When to avoid this approach
 
-- **Simple PR descriptions** — If your notes apply to the PR as a whole, use the
+- **Simple PR descriptions**. If your notes apply to the PR as a whole, use the
   PR body or a single top-level comment instead of inline comments
-- **Non-diff lines** — The API only accepts lines present in the diff; do not
+- **Non-diff lines**. The API only accepts lines present in the diff; do not
   use this for commenting on unchanged code (use a regular issue comment)
-- **High-frequency automation** — GitHub rate-limits API calls; posting reviews
+- **High-frequency automation**. GitHub rate-limits API calls; posting reviews
   on every commit in a busy repo will hit limits quickly
-- **Draft PRs you will rewrite** — Inline comments are tied to specific diff
+- **Draft PRs you will rewrite**. Inline comments are tied to specific diff
   line numbers and become orphaned when you force-push new commits
 
 ---

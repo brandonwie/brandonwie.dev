@@ -36,7 +36,7 @@ translation_date: '2026-06-14'
 않아요. 재시도가 조용히 발목을 잡는 건 바로 OOD에서예요.
 
 흥미로운 지점은 실패 _탐지_가 아니에요. Adaptive-RAG 시스템은 이미 부실한 검색을 탐지해요. 핵심은
-실패를 탐지한 다음 행동으로 옮기기까지의 그 틈이에요. 그 틈에서 무엇을 하느냐가 승부를 가르죠.
+실패를 탐지한 뒤 원인에 맞는 조치를 고르는 일이 더 어려워요.
 
 그 틈을 제대로 다루면 얼마나 이득일까요? OOD 벤치마크(MuSiQue, 2WikiMultiHopQA)에서 typed
 routing은 binary gating을 평균 **+9.85 ACC** 앞섰어요. MuSiQue의 +6.1과 2WikiMultiHopQA의

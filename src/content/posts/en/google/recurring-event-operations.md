@@ -21,9 +21,9 @@ source_content_hash: 1f95df23468ce98bfde368ec0bc276da9afd28c9067efdec2c3fa866468
 
 I thought I understood recurring events after reading the Google Calendar API docs. Then I started handling real calendars and found shapes the guide never mentions -- the docs describe the happy path. This post covers the implementation patterns I ended up with for `all`, `this`, and `thisAndFollowing` operations, including the partial invitation cases I could not find documented anywhere.
 
-## A Minimal Storage Model
+## A Minimal Storage model
 
-To make the rest of this concrete, assume a simple storage model. Each stored event record -- call it a block -- has two fields that matter here:
+To make the rest of this concrete, assume a simple storage model. I call each stored event record a block. Two fields matter here:
 
 - `originalId` -- points at the block this one belongs to, or `null`
 - `recurrence` -- an RRULE, or `null`
@@ -45,9 +45,9 @@ Exception (this)              Sub-series (thisAndAfter)
 
 A parent block is the root. It has an RRULE and no `originalId`. An exception (created by a "this" operation) points back to the parent and has no recurrence rule of its own -- it overrides a single occurrence. A sub-series (created by a "thisAndFollowing" operation) also points back to the parent, but it carries its own RRULE because it generates its own occurrences.
 
-This distinction -- whether a child block has a recurrence rule -- determines which operation created it and how it should be processed.
+Check whether a child block has a recurrence rule. That tells you which operation created it and how to process it.
 
-## Partial Invitation Edge Cases
+## Partial Invitation edge Cases
 
 This is where the documentation stopped being enough. When a user is invited to only part of a recurring series, Google creates events that look like exceptions or sub-series but behave differently.
 
@@ -78,9 +78,9 @@ Block types are determined by field combinations, not id patterns:
 
 There is an important implication for instance expansion. Whatever code expands a series into instances will typically stamp each generated instance with the id of the block that generated it. For a sub-series, that id is the sub-series, not the root parent.
 
-So when you need to match exception blocks to instances -- removing cancelled occurrences from the expanded list, for example -- both sides have to be resolved to the root parent id first. That needs a small chain resolver: walk `originalId` upward until you reach a block that has none, with cycle protection for the self-referencing case.
+Resolve exception blocks and instances to their root parent IDs before matching them. For example, do this before removing cancelled instances from the expanded list. That needs a small chain resolver: walk `originalId` upward until you reach a block that has none, with cycle protection for the self-referencing case.
 
-The distribution of those chains is the reason it has to be a loop. Nearly every exception points straight at the root parent. Self-referencing "TA-as-parent" blocks are the next largest group. Chains deeper than one hop are rare but not zero, and I found chains deeper than two. A single dereference is correct for the overwhelming majority and silently wrong for the rest -- which is the worst possible failure profile, because it looks fine in every test you would think to write.
+The distribution of those chains is the reason it has to be a loop. Nearly every exception points straight at the root parent. Self-referencing "TA-as-parent" blocks are the next largest group. Chains deeper than one hop are rare but not zero, and I found chains deeper than two. A single dereference is correct for the overwhelming majority and silently wrong for the rest, which is the worst possible failure profile, because it looks fine in every test you would think to write.
 
 ## Operation Types
 
@@ -210,7 +210,7 @@ if (blockingBlock) {
 
 If a blocking block exists, the new series ends before it starts. If no blocking block exists, the new series inherits the UNTIL from the source.
 
-## Blocking Block: A Visual Example
+## Blocking Block: A Visual example
 
 ```text
 Timeline:     1   2   3   4   5   6   7   8   9  10
@@ -237,7 +237,7 @@ Pick day 13 (no blocking block after):
 
 This preserves the intended end date of the original series.
 
-## Common Pitfalls
+## Common pitfalls
 
 ### 1. UNTIL Inheritance from the Wrong Source
 
@@ -272,10 +272,10 @@ await repo.update(block.id, {
 });
 ```
 
-The problem with `save()` is that if the entity has been mutated earlier in the operation (for example, by the UNTIL calculation logic), `save()` writes all those mutations to the database -- including ones you did not intend to persist. Using `update()` with explicit fields ensures you only change what you mean to change.
+The problem with `save()` is that if the entity has been mutated earlier in the operation (for example, by the UNTIL calculation logic), `save()` writes all those mutations to the database, including ones you did not intend to persist. Using `update()` with explicit fields ensures you only change what you mean to change.
 
 ## Takeaway
 
 Recurring event operations look simple from the API docs but get deeply complex once real calendars are involved. The "thisAndFollowing" operation alone has four cases, a multi-step UNTIL algorithm, blocking block resolution, and exception handling. Partial invitations add two more block shapes that break assumptions about id patterns.
 
-The implementation strategy that worked: build a block type classifier based on field combinations (not id patterns), implement the UNTIL algorithm as a deterministic pipeline with explicit rules, and use targeted database updates instead of entity saves to avoid accidental mutations. Then test against the real distribution of shapes in your own data -- the rare ones, the fraction of a percent, are the ones that corrupt user calendars.
+Classify blocks by their field combinations. Give the UNTIL algorithm explicit rules so the same input always yields the same result. Use targeted database updates to avoid accidental mutations. Then test against the real distribution of shapes in your own data -- the rare ones, the fraction of a percent, are the ones that corrupt user calendars.

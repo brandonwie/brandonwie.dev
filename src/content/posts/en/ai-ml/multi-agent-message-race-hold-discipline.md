@@ -117,7 +117,7 @@ This follows the same rule as the executor-side stop guard. Only the agent about
 to run the gated step can wait for the answer. The controller can reply quickly,
 but it cannot pull back a step that has already run.
 
-## Practical takeaway
+## When to use the mailbox checks
 
 Use this discipline whenever orders, completion reports, and gate answers travel
 asynchronously, especially around amend, rebase, force-push, deployment, or

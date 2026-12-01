@@ -103,8 +103,7 @@ fi
 ## 참고 자료
 
 - [POSIX.1-2024 Shell Command Language — `set` special built-in](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html#set)
-  — `-e`가 무시되는 경우를 나열하고, word expansion 중 실행된 command
-  substitution subshell의 실패로는 셸이 종료되지 않는다고 명시해요.
+  `-e`가 무시되는 경우를 나열해요. 단어 확장 중 명령 치환 서브셸이 실패해도 셸이 종료되지 않는다고 명시해요.
   `set -e; echo $(false; echo one) two`가 `two`를 출력한다는 예시도 그대로 있어요
 - [`bash(1)` manual page — `set -e` (errexit)](https://man7.org/linux/man-pages/man1/bash.1.html)
   — 같은 예외 목록을 bash 쪽 표현으로 정리해 둔 문서예요

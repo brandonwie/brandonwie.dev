@@ -31,7 +31,7 @@ translation_date: '2026-05-10'
 
 여러 세션에 걸쳐, 6개 엔트리가 `published_at: null`인데도 `needs_resync: true`로 끝났어요. 텍스트만 보면 전제조건은 명확했고 LLM도 그걸 "알고" 있었지만, 두 절을 하나로 묶어 놓은 형태라서 두 번째 절이 두드러질 때 첫 번째 절을 건너뛰는 일이 생겼어요. 이렇게 어긋남이 쌓였어요.
 
-Claude만의 문제는 아니에요. 묵시적 AND가 들어간 긴 지시문은 사람도 잘못 적용해요. 외과 수술과 항공 분야에 체크리스트가 있는 이유가 정확히 이거예요 — 부하가 걸리면 복합 전제조건은 조용히 떨어져 나가거든요. WHO는 [Surgical Safety Checklist](https://www.who.int/teams/integrated-health-services/patient-safety/research/safe-surgery)가 합병증과 사망률을 30퍼센트 넘게 줄였다고 밝히고 있어요. 체크리스트를 끝까지 돌리는 데 걸리는 시간은 2분이 안 되고요.
+Claude만의 문제는 아니에요. 묵시적 AND가 들어간 긴 지시문은 사람도 잘못 적용해요. 외과 수술과 항공 분야에 체크리스트가 있는 이유가 정확히 이거예요. 부하가 걸리면 복합 전제조건은 조용히 떨어져 나가거든요. WHO는 [Surgical Safety Checklist](https://www.who.int/teams/integrated-health-services/patient-safety/research/safe-surgery)가 합병증과 사망률을 30퍼센트 넘게 줄였다고 밝히고 있어요. 체크리스트를 끝까지 돌리는 데 걸리는 시간은 2분이 안 되고요.
 
 Anthropic의 prompting 가이드도 같은 방향을 가리켜요. [명확하고 명시적인 지시](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#be-clear-and-direct)를 권하면서, "순서나 완결성이 중요할 때는 numbered list나 bullet point로 순차적인 단계를 제시하라"고 해요. 산문으로 묶인 복합 전제조건이 감추는 게 바로 그 완결성이에요.
 
@@ -63,7 +63,7 @@ If ANY box is unchecked, do NOT set the flag — the entry is in a state
 where re-sync is meaningless or impossible.
 ```
 
-체크리스트는 LLM이 각 전제조건을 따로따로 평가하도록 강제해요. "If ANY box is unchecked" 줄이 묵시적 AND를 명시적인 fail-fast로 바꿔주고요. 다시 쓰는 과정에서 새로 드러난 전제조건도 있었어요 — 원래 산문에는 `blog.ready: true`가 빠져 있었거든요. setter가 "당연히" 엔트리가 publishable일 때만 동작한다고 묵시적으로 가정한 거예요. 그런데 그 가정이 조용히 깨져 있었어요.
+체크리스트는 LLM이 각 전제조건을 따로따로 평가하도록 강제해요. "If ANY box is unchecked" 줄이 묵시적 AND를 명시적인 fail-fast로 바꿔주고요. 다시 쓰는 과정에서 새로 드러난 전제조건도 있었어요. 원래 산문에는 `blog.ready: true`가 빠져 있었거든요. setter가 "당연히" 엔트리가 publishable일 때만 동작한다고 묵시적으로 가정한 거예요. 그런데 그 가정이 조용히 깨져 있었어요.
 
 ## 버그가 instruction layer에 살았던 이유
 
@@ -85,7 +85,7 @@ where re-sync is meaningless or impossible.
 
 ## 실용적인 takeaway
 
-skill markdown 안에 산문으로 쓴 복합 전제조건은 컨텍스트 부담이 커지면 조용히 어긋나요. 체크박스 체크리스트는 각 절을 따로 평가하도록 강제하기 때문에 LLM 앞에서 견고해요. 체크박스 하나에 전제조건 하나 — 박스 안에 `AND`를 절대 넣지 마세요. "If ANY box is unchecked" 한 줄을 명시적으로 추가하세요. 묵시적인 short-circuit이 깨지는 지점이 거기예요. 잘못 적용했을 때 비용이 큰 상황이라면 체크리스트를 데이터 계층 검증(validator, reconciliation pass, schema constraint)과 짝지어 방어선을 두 겹으로 두세요. 그리고 다시 쓰는 작업을 숨은 절을 끄집어내는 기회로 삼으세요 — 보통 그 숨은 절이 진짜 버그거든요.
+컨텍스트가 길어지면 모델이 여러 조건을 한 문장에 쓴 지시에서 일부를 빠뜨릴 수 있어요. 모델이 조건을 하나씩 확인하도록 체크박스마다 전제조건을 하나씩 쓰세요. 한 체크박스 안에 `AND`를 넣지 마세요. "If ANY box is unchecked" 한 줄을 명시적으로 추가하세요. 묵시적인 short-circuit이 깨지는 지점이 거기예요. 잘못 적용했을 때 비용이 큰 상황이라면 체크리스트를 데이터 계층 검증(validator, reconciliation pass, schema constraint)과 짝지어 방어선을 두 겹으로 두세요. 체크리스트로 옮길 때 문장에 생략된 조건도 찾아보세요. 그런 조건이 빠져서 잘못 실행되는 경우가 많아요.
 
 ## References
 

@@ -24,7 +24,7 @@ references:
     type: official
 ---
 
-## Classification Framework
+## Classification framework
 
 Not every AI review comment deserves the same treatment. Some are genuine bugs, others are stylistic preferences, and some are flat-out wrong. A simple VALID/INVALID binary stopped being enough for me fairly quickly. I needed more granularity to keep triage fast.
 
@@ -39,7 +39,7 @@ Not every AI review comment deserves the same treatment. Some are genuine bugs, 
 
 The two tiers I added later, GOOD-TO-HAVE and CONTROVERSIAL, turned out to matter most on release PRs. On a feature branch I can usually address everything. Triaging 19 findings on a develop-to-main merge is a different job, and there I had to separate "correct and worth the risk" from "correct but not worth touching right now." GOOD-TO-HAVE covers improvements where the fix is easy and the risk is low. CONTROVERSIAL is for findings where the AI has a valid point, but the cost of fixing outweighs the benefit in the current context: adding type guards to 27 test files during a release, say.
 
-## Common AI Confusion Patterns
+## Common AI confusion patterns
 
 ### 1. Stale Diff / Feature Exists
 
@@ -212,7 +212,7 @@ I hit this on a release-track PR where Claude analyzed `main` branch code and fl
 
 **What it looks like:** AI reviewer returns no comments or very sparse feedback on release PRs.
 
-**Why it happens:** GitHub caps how much of a pull request diff it will serve. The docs put it at 20,000 lines or 1 MB of raw diff data, with a further cap of 300 files in a single diff. Release PRs (develop to main) cross that line easily, and when they do, asking for the diff media type on "Get a pull request" comes back `406` — one of the documented status codes for that endpoint.
+**Why it happens:** GitHub caps how much of a pull request diff it will serve. The docs put it at 20,000 lines or 1 MB of raw diff data, with a further cap of 300 files in a single diff. Release PRs (develop to main) cross that line easily, and when they do, asking for the diff media type on "Get a pull request" comes back `406`, a documented status code for that endpoint.
 
 One caveat on that sentence. GitHub documents the size limits, and separately documents the 406; it does not document a link between them. The causal story is my reading of repeated hits between January and July 2026, not a contract you can rely on. The effect is the same either way: a reviewer that depends on that endpoint gets no data, so it either produces an empty review or falls back to guessing from file names.
 
@@ -271,7 +271,7 @@ All four findings would apply to `/ouroboros:interview` (Python/MCP/produces ooo
 
 **Why this fails AI reviewer heuristics:**
 
-- Skill registries surface multiple skills with overlapping names (`/interview` and `/ouroboros:interview`).
+- Skill registries list multiple skills with overlapping names (`/interview` and `/ouroboros:interview`).
 - LLM reviewers sometimes cite "the skill" without grounding which one.
 - Confidence stays high because the OTHER skill IS internally consistent. The reviewer's mental model isn't broken, it's just pointed at the wrong target.
 - Output looks specific (line numbers, field names) but is fabricated for the file under review.
@@ -320,7 +320,7 @@ Then read the actual file again, and don't trust the in-memory model. For CI, li
 
 **Detection:**
 
-- When a fix touches code that implements an adopted spec or protocol, diff the suggestion against the spec text, not only against language semantics.
+- When a fix touches code that implements an adopted spec or protocol, check the suggestion against the spec text and the language semantics.
 - "The reviewer approved it" is not a conformance result. Reviewers validate plausibility; the spec defines correctness.
 - Keep the spec citation in a comment next to the surprising strictness, so a later reviewer does not re-propose the relaxed form:
 

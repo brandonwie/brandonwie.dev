@@ -63,9 +63,9 @@ The `DataModeProvider` wraps the entire app and exposes the current mode through
 
 The first design decision was how the app knows it should be in demo mode. I considered three options:
 
-1. **Manual toggle only** -- the user clicks a "Demo" button
-2. **Auto-detect only** -- poll the health endpoint and switch automatically
-3. **Auto-detect with manual override** -- detect automatically, allow manual toggle
+1. **Manual toggle only**. The user clicks a "Demo" button
+2. **Auto-detect only**. Poll the health endpoint and switch automatically
+3. **Auto-detect with manual override**. Detect automatically, allow manual toggle
 
 I went with option 3. For a portfolio project, auto-detection is critical because visitors do not know (or care) that there is a backend. They visit the URL, and the app needs to work. But a manual toggle is still useful during development when I want to force demo mode while the backend is running.
 
@@ -165,6 +165,6 @@ It does not fit situations where the demo could be mistaken for real functionali
 
 ## Takeaway
 
-A demo mode is not a nice-to-have for portfolio dashboards -- it is the difference between a visitor seeing a working application and seeing a broken one. The demo pipeline pattern gives you a structured approach: auto-detect the backend's absence, match user input to realistic scenarios, simulate multi-stage processing with visible state transitions, and keep widgets alive with periodic data generation.
+Demo mode lets visitors try the dashboard when the backend is unavailable. The steps are to auto-detect the backend's absence, match user input to realistic scenarios, simulate multi-stage processing with visible state transitions, and keep widgets alive with periodic data generation.
 
 The investment is one React context provider, one custom hook, and a set of scenario definitions. The return is a dashboard that demonstrates your work regardless of whether the infrastructure behind it is running.

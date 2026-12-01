@@ -36,7 +36,7 @@ summarize_note.delay(note_id)
 
 The API service crashed at startup. Importing `summarize_note` pulled in `psycopg2`, `transformers`, and a chain of heavy sync dependencies that had no business being in an async FastAPI container. The standard Celery pattern couples the caller to the worker's entire dependency tree.
 
-## The Problem
+## The problem
 
 In a microservices setup where the API (FastAPI, async) and the worker (Celery, sync) are separate services with different dependencies, the API needs to dispatch tasks without importing worker code. Celery's standard `.delay()` and `.apply_async()` patterns require importing the decorated task function, which transitively imports all worker dependencies into the API service.
 
@@ -81,7 +81,7 @@ celery_app.send_task(
 
 The API only needs the Celery library and a broker URL. No worker code, no sync dependencies, no import chain.
 
-## The Worker Side
+## The worker side
 
 The worker service has the actual task implementations with the `@task` decorator:
 
@@ -98,7 +98,7 @@ def summarize_note(note_id: str) -> dict:
 
 The explicit `name=` parameter in the task decorator is important — it ensures the task name matches what the API sends via `send_task()`. Without it, Celery generates a name from the module path, which might not match across services.
 
-## The Gotchas
+## The gotchas
 
 **Task routing must be duplicated.** The API client needs to know which queue each task routes to. If routing isn't mirrored on the API side, tasks land in the default queue and never get picked up by specialized workers. This is a maintenance burden — routing changes need to be updated in two places.
 
@@ -106,7 +106,7 @@ The explicit `name=` parameter in the task decorator is important — it ensures
 
 **Async/sync model duplication.** If both the API (asyncpg) and worker (psycopg2) need to access the same database models, ORM model files may need duplication or a shared package with no driver-specific imports. This is the cost of having incompatible dependency trees.
 
-## Options I Considered
+## Options I considered
 
 | Option                                      | Pros                                                        | Cons                                                                   |
 | ------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -116,7 +116,7 @@ The explicit `name=` parameter in the task decorator is important — it ensures
 
 I chose `send_task()` because the dependency trees are incompatible. The string-based fragility is a real trade-off, but it's manageable with constants and integration tests.
 
-## When NOT to Use This Pattern
+## When not to use this pattern
 
 - **Monolith applications** — if API and worker share the same codebase and dependencies, use `.delay()` for type safety and IDE support
 - **Lightweight background tasks** — if tasks are under 1 second, consider `asyncio.create_task()` or FastAPI `BackgroundTasks` instead of adding Celery

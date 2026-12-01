@@ -29,7 +29,7 @@ translation_date: '2026-05-10'
 | 1.5   | `gh pr merge --merge --delete-branch` | **Irreversible** (without revert PR) |
 | 2     | Dispatch deploy + verify chain fires  | **Production-affecting**             |
 
-중요한 건 Phase 1.5예요. `gh pr merge --merge`가 base branch에 commit을 올리고 나면, 되돌리는 방법은 merge commit을 revert하는 두 번째 pull request예요 — 저렴하지만 더 이상 공짜는 아니고, 기록이 남아요.
+중요한 건 Phase 1.5예요. `gh pr merge --merge`가 base branch에 commit을 올리고 나면, 되돌리는 방법은 merge commit을 revert하는 두 번째 pull request예요. 저렴하지만 더 이상 공짜는 아니고, 기록이 남아요.
 
 skill은 `+merge`를 arg로 지원해서 한 번의 invocation으로 세 phase를 모두 실행할 수 있어요. 편하지만 — "operator가 green CI를 보고 merge를 authorize하는 결정을 내리는" 단계가 사라져요. 수동 smoke test가 있는 portfolio prod 환경에서는 그 게이트에 실제 가치가 있어요. skill 자체를 수정할 필요는 없어요 — `+merge` 없이 vs 있이 호출하는 게 게이트예요.
 
@@ -81,7 +81,7 @@ automation이 진짜 low-blast-radius일 때(미리보기 배포, dev 환경, �
 
 ## 실용적인 takeaway
 
-high-stakes automation에는 all-in-one을 opt-in으로 두고 split invocation을 default로 하세요. "CI green"과 "merge merged" 사이의 게이트는 사람 체크를 끼워 넣을 가장 저렴한 곳 중 하나고, 4-round AI-reviewed PR도 되돌릴 수 없는 단계 전에 사람의 "yes, merge now" 한 번에서 이익을 봐요. skill 코드는 바뀔 필요가 없어요 — skill을 어떻게 호출하는지가 디자인이에요.
+high-stakes automation에는 all-in-one을 opt-in으로 두고 split invocation을 default로 하세요. "CI green"과 "merge merged" 사이의 게이트는 사람 체크를 끼워 넣을 가장 저렴한 곳 중 하나고, 4-round AI-reviewed PR도 되돌릴 수 없는 단계 전에 사람의 "yes, merge now" 한 번에서 이익을 봐요. skill 코드는 바뀔 필요가 없어요. skill을 어떻게 호출하는지가 디자인이에요.
 
 ## References
 

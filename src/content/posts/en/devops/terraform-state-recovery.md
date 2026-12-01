@@ -188,7 +188,7 @@ If you learned this backend a few years ago, `use_lockfile` may be new to you. T
 
 Check the backend docs against your own Terraform version before you change this. Locking is not the argument to get wrong from a blog post.
 
-## Key Lessons
+## Back up Terraform state before repairing it
 
 1. **Always back up state first.** Copy the file for local state, or run `terraform state pull` for a remote backend.
 2. **Refresh read-only before you refresh for real.** `plan -refresh-only` shows you the damage; `refresh` just commits it.

@@ -24,7 +24,7 @@ to commit at roughly the same moment. One of them died mid-commit with:
 fatal: cannot lock ref 'HEAD': is at <new-sha> but expected <prev-sha>
 ```
 
-That error is annoying but honest — it tells you something went wrong. The
+That error reports the failed commit. The
 failure that actually cost me time was the quiet one, where the commit
 "succeeds," the working tree goes clean, and my staged files turn out to be
 sitting in a completely different commit under a message I never wrote.
@@ -44,8 +44,7 @@ window, and a concurrent committer is the other racer.
 
 The loud abort at least stops you. The quiet failure starts one level down, at
 something I had wrong about `git add`: the index belongs to the repository, not
-to my session. Anything I stage is visible to — and committable by — every other
-session working in that checkout. The other session doesn't have to do anything
+to my session. Every other session in that checkout can see and commit the changes I stage. The other session doesn't have to do anything
 unusual for this to bite. Its plain `git commit` picks up my staged files and
 carries them into its own commit, under its own message.
 
@@ -73,7 +72,7 @@ swept them up.
 There's a third failure in the same family, and this one isn't git's.
 lint-staged stashes the unstaged changes, runs the formatters over what's
 staged, then restores the stash. If another session writes to those same files
-while the hook is running, the restore fails — it reverts to the original state
+while the hook is running, the restore fails. It reverts to the original state
 and the commit aborts.
 
 The misleading part is that the abort looks like a problem with my change, and
@@ -91,8 +90,7 @@ until a blob-by-blob comparison shows there's nothing in it left to recover.
 ## The fix is structural, not "make the hook faster"
 
 It's tempting to treat this as a performance problem and shave the hook down.
-That shrinks the race window but never closes it — any shared, mutable HEAD can
-still be advanced by another committer mid-hook. The real fix is to stop sharing
+That shrinks the race window. Another committer can still advance the shared HEAD before the hook finishes. The real fix is to stop sharing
 HEAD at all: give each long-running parallel session its own **git worktree**.
 
 A worktree has its own HEAD, working tree, and index, so there's no shared
@@ -172,12 +170,12 @@ real conflict.
 
 A few things that are worth knowing before you try to "fix" the history:
 
-- **The index is shared too, not just HEAD.** A parallel session's mixed
+- **Sessions in the same checkout share the index and HEAD.** A parallel session's mixed
   `git reset` can silently unstage your staged set. Check `git diff --cached`
   before retrying a commit, and re-stage by explicit path if needed.
 - **Unmerged (`UU`) index entries block every commit.** `git commit` fails with
   "you have unmerged files" even when your pathspec does not touch the conflict.
-  A parallel session's stash-pop or merge conflict can wedge every other session
+  A parallel session's stash-pop or merge conflict can block every other session
   until it is resolved.
 - **`UU` entries can self-resolve.** If another session owns the in-flight
   operation, check `git ls-files -u <path>` and the worktree for conflict markers

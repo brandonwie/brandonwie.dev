@@ -35,7 +35,7 @@ references:
     type: official
 ---
 
-제 사이드 프로젝트인 crucio에 observability stack을 올릴 때, Compose file의 메모리 제한을 그냥 옆 서비스에 맞춰서 정했어요. Grafana는 200m으로도 잘 돌았고 Loki랑 Tempo도 각각 300m이면 충분했어요. Prometheus가 그중에선 무거운 축이겠거니 싶어서 조금 더 얹었죠.
+개인 프로젝트 crucio에 관측 도구를 배포할 때, 다른 서비스에 할당한 메모리를 기준으로 Compose 파일의 제한을 정했어요. Grafana는 200m으로도 잘 돌았고 Loki랑 Tempo도 각각 300m이면 충분했어요. Prometheus가 그중에선 무거운 축이겠거니 싶어서 조금 더 얹었죠.
 
 ```yaml
 grafana:    mem_limit: 200m
@@ -160,7 +160,7 @@ observability stack에서 데이터베이스인 서비스는 Prometheus 하나�
 
 ## 참고 자료
 
-- [Storage — Prometheus documentation](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects) — 현재 block은 메모리에 있고 WAL로 보호된다는 설명, `--storage.tsdb.retention.time`과 `--storage.tsdb.retention.size`의 의미, disk 산정 공식
+- [Storage — Prometheus documentation](https://prometheus.io/docs/prometheus/latest/storage/#operational-aspects). Prometheus는 현재 블록을 메모리에 두고 WAL로 보호해요. 문서에서는 `--storage.tsdb.retention.time`, `--storage.tsdb.retention.size`, 디스크 용량 계산 방법도 설명해요.
 - [Do not overuse labels — Instrumentation | Prometheus](https://prometheus.io/docs/practices/instrumentation/#do-not-overuse-labels) — labelset 하나가 곧 시계열 하나이고 RAM 비용이 든다는 점, 권장 cardinality 상한
 - [Resource constraints — Docker Docs](https://docs.docker.com/engine/containers/resource_constraints/) — `--memory`(즉 Compose의 `mem_limit`)가 강제하는 것과 OOM 동작
 - [Start containers automatically — Docker Docs](https://docs.docker.com/engine/containers/start-containers-automatically/) — `unless-stopped`의 의미, 그리고 정상 기동 후 죽는 경우는 지켜주지 못하는 10초 규칙

@@ -87,10 +87,7 @@ single-agent가 multi-agent와 대등하거나 더 나아요. MAS 문헌에서 �
 아니에요. 성능은 1000-2000 thinking token 부근에서 saturate되고, agent 수든
 token 수든 그 이상 과하게 할당하면 diminishing return이 나와요.
 
-예외는 좁지만 실재해요. Single-agent의 context utilization이 훼손된 경우 —
-substitution noise α ≥ 0.7, 대략 70% token 훼손 — multi-agent의 decomposition
-구조가 single-agent가 복구하지 못하는 정보를 recover하기 시작해요. 그 regime은
-존재해요. 다만 가정이 아니라 근거가 필요해요.
+예외가 성립하는 조건은 제한적이에요. 치환 노이즈 α가 0.7 이상이라 토큰의 약 70%가 훼손되면, 여러 에이전트에 나누는 방식이 단일 에이전트가 복구하지 못한 정보를 되살리기 시작해요. 이런 조건인지 판단하려면 근거가 필요해요.
 
 어떤 orchestration layer든 함의는 같아요. 입증 책임이 뒤집혀요. Multi-agent는
 이제 구체적인 정당화가 필요해요. 진짜로 독립된 subtask, 심하게 훼손된 context,
@@ -140,11 +137,7 @@ count, per-team compute accounting 같은 것들이요. 이름 붙이지 않은 
 
 ## Theme 2 — Bidirectional Flow
 
-3B의 아키텍처는 대체로 한 방향을 가리켜요. Compaction은 일어나지만 decompression은
-일어나지 않아요. Memory는 buffer에서 knowledge로 승격되지만 demote되지 않아요.
-Verification은 outcome을 보고하지만 process는 따로 보고하지 않아요. 이번 배치의
-세 논문이 말하는 건 반대 방향 — 거꾸로 그은 화살표 — 가 leverage가 있는
-지점이라는 거예요.
+3B의 작업은 대부분 한 방향으로 진행돼요. 컨텍스트를 압축하고 복원은 지원하지 않아요. 메모리는 버퍼에서 지식 저장소로 옮긴 뒤 되돌리지 않아요. 검증 보고서에는 결과만 담고 그 결과에 도달한 과정은 따로 기록하지 않아요. 이번에 읽은 논문 세 편은 이 작업들을 반대로 수행할 기능을 제안해요.
 
 **Rosset et al.'s _[The Art of Building Verifiers for Computer Use Agents](https://arxiv.org/abs/2604.06240)_**
 (Microsoft Research)는 셋 중 가장 강력해요. 두 가지 baseline verifier — WebVoyager와
@@ -323,7 +316,7 @@ non-overlapping criteria와 독립적 생성 — 이 만족되지 않아요.
 존재하지만 사용되지 않아요. `reference/context-tiering-model.md`의 tiering
 모델은 static해요. 파일은 tier 간을 수동으로 migrate돼요. Self-directed
 compression 메커니즘이 없고, Kontonis의 Rule 1 기준으로 parallel retention
-channel도 없어요 — tier는 destructive move이지 dual-channel이 아니에요.
+channel도 없어요. tier는 destructive move이지 dual-channel이 아니에요.
 기존의 passive compaction이 주는 accuracy delta도 측정된 적이 없어요.
 Kontonis의 경고로 보면 이건 정의상 invisible-loss regime이에요.
 
@@ -331,7 +324,7 @@ Auto-memory는 한 방향으로만 승격돼요. buffer → memory → knowledge
 `knowledge-staleness-hook.py`는 90일이라는 고정 임계치를 써요. 첫 batch가
 4월 23일 즈음에 걸려요. Retrieval signal이 어떤 entry가 더 이상 제 몫을
 못한다고 말해줘도 demote할 경로가 없어요. Retrieval scoring은 사실상 similarity
-더하기 recency예요 — diversity 항도 없고, anti-popularity 메커니즘도 없어요.
+더하기 recency예요. diversity 항도 없고, anti-popularity 메커니즘도 없어요.
 Qiao의 cold-start 취약성(새로 만든 고비용 entry가 첫 사용 전까지 value reward
 0점) 이 3B에도 있고, 완화되지 않았어요.
 
@@ -380,7 +373,7 @@ weekly cycle에서 돌아와요. Theme이 recur하면 승격. 아니면 shelf에
 유용한 signal이에요.
 
 이 discipline의 비용은 3B가 paper feed보다 느리게 움직인다는 거예요. 이익은
-3B에서 실제로 바뀌는 부분이 novelty가 아니라 근거를 싣고 있다는 거예요.
+3B의 변경에는 그만큼 근거가 있어요.
 논문 6편, 적용 0개는 feed가 뜨거운 주에 discipline이 어떻게 생겼는지 보여주는
 거예요.
 

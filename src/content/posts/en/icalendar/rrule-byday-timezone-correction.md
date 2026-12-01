@@ -35,7 +35,7 @@ A weekly event set for Friday 08:00 KST expanded onto Saturday. Friday 08:00 KST
 
 ---
 
-## The Problem
+## The problem
 
 The core issue is a mismatch between what the rrule library promises and what it delivers. When you have an event in a timezone ahead of UTC, the date can cross midnight.
 
@@ -56,7 +56,7 @@ It does not work. The library has multiple documented issues with timezone handl
 
 1. **BYDAY returns wrong days** with timezone conversions ([GitHub #556](https://github.com/jkbrzt/rrule/issues/556))
 2. **Invalid date output** when passing tzid ([GitHub #523](https://github.com/jkbrzt/rrule/issues/523))
-3. **"Pseudo-UTC" dates** -- the library returns dates that look like UTC (ISO string with `Z` suffix) but are meant to be interpreted in the TZID timezone
+3. **"Pseudo-UTC" dates**. The library returns dates that look like UTC (ISO string with `Z` suffix) but are meant to be interpreted in the TZID timezone
 4. **TZID ignored** in some operations ([GitHub #364](https://github.com/jkbrzt/rrule/issues/364))
 
 The "pseudo-UTC" behavior is especially treacherous. During debugging, the output looks correct because the timestamps have `Z` suffixes. You do not notice the problem until you compare against what the actual local time should be.
@@ -69,7 +69,7 @@ The "pseudo-UTC" behavior is especially treacherous. During debugging, the outpu
 
 **"Pseudo-UTC" dates mislead debugging.** The library returns dates that look like UTC but are not. This made it seem like the output was correct until I compared against the actual local time.
 
-**Month boundary arithmetic trap.** My first attempt at calculating the day offset used `.date()` difference -- for example, Feb 1 minus Jan 31 gives -30, not +1. I had to switch to date-string-based comparison to handle month boundaries correctly.
+**Month boundary arithmetic trap.** My first attempt at calculating the day offset used `.date()` difference. For example, Feb 1 minus Jan 31 gives -30, not +1. I had to switch to date-string-based comparison to handle month boundaries correctly.
 
 **Cross-timezone occurrences fall outside the query period.** Events near midnight boundaries were silently excluded because the query window was too tight. I needed to expand the rrule period by +/-1 day as a safety margin.
 
@@ -139,13 +139,13 @@ The regex handles both simple weekday codes (`FR`) and ordinal prefixes (`1MO`, 
 
 ## Takeaway
 
-The rrule JavaScript library's `tzid` option is broken for BYDAY rules. If you are expanding recurring events where the event's timezone differs from UTC -- particularly for UTC+N timezones like KST, JST, or IST where the date crosses midnight -- you need post-generation correction.
+The rrule JavaScript library's `tzid` option is broken for BYDAY rules. If you are expanding recurring events where the event's timezone differs from UTC -- particularly for UTC+N timezones like KST, JST, or IST where the date crosses midnight. You need post-generation correction.
 
 Three rules I follow now:
 
-1. **Do not trust library timezone options** -- verify with tests that cover cross-midnight scenarios
-2. **Use date string comparison for month boundaries** -- never diff `.date()` integers across months
-3. **Double filter for safety** -- filter at expansion time (wider window) AND at final output (exact match)
+1. **Do not trust library timezone options**. Verify with tests that cover cross-midnight scenarios
+2. **Use date string comparison for month boundaries**. Never diff `.date()` integers across months
+3. **Double filter for safety**. Filter at expansion time (wider window) AND at final output (exact match)
 
 This workaround is specific to the `jkbrzt/rrule` JavaScript library. Python's `dateutil.rrule` and other implementations may handle timezones correctly. And for non-BYDAY rules like `FREQ=DAILY` or `BYMONTHDAY`, the standard rrule expansion works without correction because there is no weekday interpretation involved.
 

@@ -21,7 +21,7 @@ source_content_hash: e77799fe1441f8523dc7b6d0f33197147250184a2c5a5be4e6d8798281e
 expanded: true
 ---
 
-I was investigating a production bug where users were losing their custom notes and space assignments on calendar events. After a sync cycle, all user-specific data was gone, replaced with a clean copy from Google. The trigger was a `410 GONE` response from the Google Calendar API, which invalidated our sync token and kicked off a full resync. The resync code deleted everything and recreated from scratch, and every application-specific field went with it.
+I was investigating a production bug where users were losing their custom notes and space assignments on calendar events. After a sync cycle, all user-specific data was gone, replaced with a clean copy from Google. The trigger was a `410 GONE` response from the Google Calendar API, which invalidated our sync token and kicked off a full resync. The resync code deleted the local events and recreated them from Google's copies. That erased the fields our application stored on those events.
 
 ## Why Sync Tokens Invalidate
 

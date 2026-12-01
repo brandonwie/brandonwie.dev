@@ -27,7 +27,7 @@ source_content_hash: 8c4ff53bed570f7fcd59b64d5123c3d36fcc4344013c4acbbe220b8db6f
 
 I used to finish a two-hour coding session with Claude, close the terminal, and realize a week later that I had solved a tricky problem during that session but could not remember how. The decision rationale was gone. The debugging insight was gone. The useful API reference I stumbled on -- gone. All of it evaporated the moment the session ended.
 
-This happened enough times that I built a system to stop the bleeding. I call it the Buffer Pattern, and it has become the single most valuable piece of my documentation workflow.
+This happened enough times that I started keeping notes during each session. I call it the Buffer Pattern, and it has become the single most valuable piece of my documentation workflow.
 
 ## The Problem: Sessions End, Context Disappears
 
@@ -89,7 +89,7 @@ RESULT: Important moments PRESERVED
 
 The key insight is that the buffer is a *capture* mechanism, not a *storage* mechanism. It exists to catch important moments before they vanish. The permanent home for that knowledge is somewhere else -- in journal files, knowledge base entries, or documentation. The buffer is the net that catches things in flight.
 
-## When to Write
+## When to write
 
 Not everything deserves a buffer entry. Writing too much creates noise that makes the end-of-session processing tedious. Here are the triggers that warrant an immediate write:
 
@@ -102,9 +102,9 @@ Not everything deserves a buffer entry. Writing too much creates noise that make
 
 The common thread is *non-obvious value*. If the information is easy to re-derive or search for, skip it. If losing it would cost you real time or lead to repeating a mistake, write it down.
 
-## The Entry Format
+## The entry format
 
-Each entry follows a minimal template. The goal is speed -- you want to capture the moment without interrupting your flow:
+Each entry follows a minimal template. The shorter format lets you capture the reason without interrupting your flow:
 
 ```markdown
 ## YYYY-MM-DD HH:MM - {project}
@@ -130,7 +130,7 @@ I tried more complex approaches before landing here. The evolution looked like t
 
 The first version (`learning-queue.md`) had a complex entry format with multiple fields, categories, and priority levels. I never used it because the overhead of filling out the template killed the immediacy.
 
-The second version (`session-buffer.md`) created a separate buffer per project. This spread entries across multiple files, making end-of-session processing a chore. Worse, cross-project insights -- like a debugging technique that works everywhere -- had no obvious home.
+The second version (`session-buffer.md`) created a separate buffer per project. I had to collect entries from several files at the end of each session. Worse, cross-project insights -- like a debugging technique that works everywhere -- had no obvious home.
 
 The current version is one file with a three-line entry format. It works because it removes every friction point: one location to remember, one format to follow, and entries are brief enough to write in under thirty seconds.
 

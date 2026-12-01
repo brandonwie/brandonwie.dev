@@ -65,7 +65,7 @@ The 3B architecture model summarizes the lifecycle as:
 tmp -> journal -> knowledge -> ADR -> blog
 ```
 
-`subsystems.md` expands that into operational surfaces: scratch files, journals,
+`subsystems.md` lists the folders used in day-to-day work: scratch files, journals,
 active task folders, distilled knowledge and guides, architecture and decision
 records, and finally public blog sync. The exact list is less important than the
 movement. Content starts raw or working, gets refined into durable knowledge,
@@ -144,7 +144,7 @@ tools each carrying their own copy of "never upload journals."
 
 The web solved a narrower version of this long ago, and its solution ships with
 a warning. `robots.txt` rules are matched against the URL path, and RFC 9309
-specifies that the most specific matching rule wins — the same precedence a
+specifies that the most specific matching rule wins. The same precedence a
 frontmatter override has over a folder default. But Google's robots meta tag
 documentation names the failure mode: if a page is disallowed in `robots.txt`,
 the crawler never fetches it, so any indexing rule written on that page "will
@@ -175,7 +175,7 @@ lacks references, contains company examples, or is unfinished.
 The blog-publishing rule has its own decision tree. Work-specific content is
 excluded outright. Transferable concepts with work-shaped examples need
 generalization. Experience-only notes may need outside references. Ready-to-sync
-knowledge must pass publication gates, not just privacy gates.
+knowledge must pass both the privacy and publication checks.
 
 This split prevents a common policy bug: treating "safe for retrieval" as "safe
 for public publication." 3B keeps those axes orthogonal.

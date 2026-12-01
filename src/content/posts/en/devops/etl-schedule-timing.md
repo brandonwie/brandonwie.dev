@@ -20,11 +20,11 @@ source_content_hash: 81f4240e0c5d2418f9be62a13a29274fc0f18468a95449bd407858363f3
 expanded: true
 ---
 
-An ETL job I maintained kept reporting "missing hours" — but the data was right there in S3. The pipeline ran, checked for 24 hours of data, found only 23, and fired a Slack alert. The fix wasn't a code change; it was a schedule change.
+An ETL job I maintained kept reporting "missing hours", but the data was right there in S3. The pipeline ran, checked for 24 hours of data, found only 23, and fired a Slack alert. The fix wasn't a code change; it was a schedule change.
 
 The ETL was running before the last hour of data had arrived. The root cause was a mismatch between when I scheduled the job and when the source system finished writing data.
 
-## The Key Principle
+## The key principle
 
 ETL scheduling isn't about picking a convenient time. It requires knowing three things:
 
@@ -34,7 +34,7 @@ ETL scheduling isn't about picking a convenient time. It requires knowing three 
 
 Get any of these wrong, and you'll either process incomplete data (too early) or waste hours of freshness (too late).
 
-## A Real Example: Amplitude ETL
+## A Real example: Amplitude ETL
 
 Here's the scenario that taught me this lesson. Amplitude's S3 Export writes hourly data files with approximately a 1 hour 48 minute delay:
 
@@ -81,7 +81,7 @@ where:
   buffer_time = safety margin (typically 15min - 2h)
 ```
 
-The formula is simple, but the inputs require observation. You need to check your source system's actual data arrival times, not just what the documentation says. Third-party services like Amplitude have delays that can vary, so watch the pattern over several days before committing to a schedule.
+The formula is simple, but the inputs require observation. Measure when the source system finishes writing data. Use the documentation as a starting point. Third-party services like Amplitude have delays that can vary, so watch the pattern over several days before committing to a schedule.
 
 ## The Timezone Trap
 
@@ -99,7 +99,7 @@ But:               Amplitude project uses UTC
                    → Must think in UTC, not KST
 ```
 
-The numbers happen to line up here, but mixing timezones is asking for trouble — especially during daylight saving transitions or when onboarding new team members.
+The numbers happen to line up here, but mixing timezones is asking for trouble, especially during daylight saving transitions or when onboarding new team members.
 
 **Correct approach:**
 
@@ -158,11 +158,11 @@ After the schedule fix, the expected behavior is:
 - **Normal operation:** 24/24 hours complete
 - **Amplitude outage:** Missing hours detected, backfill triggers
 
-The same alert that was a false positive now serves as a real signal.
+The alert now fires when data actually arrives late.
 
 ## Takeaway
 
-ETL schedule timing is about data arrival patterns, not convenience. Observe when your source system finishes writing data, add a buffer, keep everything in UTC, and validate with manual triggers before going to production. A schedule that's 48 minutes too early can turn a perfectly working pipeline into a daily false alarm.
+Schedule the ETL job after your source system finishes writing data. Leave a buffer, use UTC, and trigger the job manually before deploying it. A schedule that's 48 minutes too early can turn a perfectly working pipeline into a daily false alarm.
 
 ## References
 

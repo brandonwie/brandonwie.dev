@@ -39,7 +39,7 @@ I ran markdownlint on a knowledge base with about 200 markdown files and got bac
 
 This post covers the rules that matter most, the configuration decisions I made, two non-obvious traps that show up later in nested config scopes, a third where a wrapped issue reference becomes a heading, and a follow-up migration that replaced an 18-rule custom config with a one-line `extends:` plus five documented carve-outs.
 
-## Why Consistent Markdown Formatting Matters
+## Why Consistent Markdown Formatting matters
 
 The spec allows several ways to write the same thing, and renderers disagree about the edge cases. A list without a blank line before it renders fine in VS Code's preview but breaks in GitHub's renderer. A code block without a language tag gets no syntax highlighting anywhere. Inconsistent table spacing produces noisy diffs where half the changes are whitespace.
 
@@ -47,7 +47,7 @@ These are not aesthetic complaints. They cause real problems: broken rendering o
 
 Markdownlint is a Node.js linter that enforces a configurable set of rules. It catches formatting issues at the source, before they reach version control.
 
-## The Rules That Matter Most
+## The rules That Matter Most
 
 Out of markdownlint's 50+ rules, six accounted for almost everything I actually hit.
 
@@ -123,7 +123,7 @@ Heading text should be unique within a document. Duplicate headings break anchor
 
 This rule can be configured with `siblings_only: true` to allow duplicate headings under different parent sections. For example, multiple `### What I Did` headings under different `## Session` headings would be allowed. This is the configuration I recommend for knowledge bases and journals where repeated section structures are common.
 
-### MD055 and MD060: Two Table Rules That Are Easy to Conflate
+### MD055 and MD060: Two Table rules That are Easy to Conflate
 
 Table formatting is split across two rules. Both are about pipe characters, so they blur together. An earlier version of this post had MD055's settings printed under an MD060 heading, which is exactly the mistake to avoid.
 
@@ -435,4 +435,4 @@ The errors I looked up most often, and the fix for each:
 
 ## Takeaway
 
-What markdownlint bought me was predictability: the same rendering on every platform, diffs where the only changes are content changes, and conventions that survive contact with other contributors. The setup cost is one configuration file and a one-time cleanup. Going from 7,500 errors to zero took an afternoon of automated fixes, and the VS Code extension plus CI kept the count there afterward. The later `style/all` migration replaced that sprawling 18-rule config with one `extends:` line and five documented carve-outs, and it showed me that the ~11,000 failures my old overrides suppressed were ones I genuinely wanted suppressed. The repository has stayed clean since. The one caveat is that nested config scopes follow their own rules, so the first commit into a new tool-managed directory is still worth lint-checking by hand.
+With markdownlint, the files render consistently across platforms and diffs show content edits without formatting churn. Contributors can use the same conventions. The setup cost is one configuration file and a one-time cleanup. Going from 7,500 errors to zero took an afternoon of automated fixes, and the VS Code extension plus CI kept the count there afterward. The later `style/all` migration replaced that sprawling 18-rule config with one `extends:` line and five documented carve-outs, and it showed me that the ~11,000 failures my old overrides suppressed were ones I genuinely wanted suppressed. The repository has stayed clean since. The one caveat is that nested config scopes follow their own rules, so the first commit into a new tool-managed directory is still worth lint-checking by hand.

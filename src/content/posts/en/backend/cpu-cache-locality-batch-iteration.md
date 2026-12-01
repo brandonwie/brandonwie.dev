@@ -22,7 +22,7 @@ expanded: true
 
 I was optimizing a bulk insert function that extracted 18 fields from an array of calendar blocks. The code looked clean — one `.map()` per field — but it was iterating the entire array 18 times. For 100 blocks, that meant 1,800 property accesses across 18 separate passes. The functional style was hiding a real performance problem: cache locality.
 
-## The Problem
+## The problem
 
 When you use multiple `.map()` calls to extract fields from the same array, the CPU has to reload each object from memory on every pass:
 
@@ -36,7 +36,7 @@ const starts = blocks.map((b) => b.start); // pass 3: same block re-accessed
 
 Each `.map()` iterates the entire array. For 18 fields over 100 items: `18 * 100 = 1,800` property accesses across 18 passes. The issue isn't the raw number of accesses — it's that the CPU has to reload the same objects from slower cache levels (or main memory) on every pass.
 
-## Why Cache Locality Matters
+## Why Cache Locality matters
 
 Modern CPUs load data in **cache lines** (64 bytes on x86). When you access a Block object, the entire object (or a large portion) gets loaded into the L1 cache. Subsequent property accesses on the **same object** are essentially free — an L1 cache hit takes ~1 nanosecond, while an L3 cache miss takes ~40 nanoseconds.
 
@@ -52,7 +52,7 @@ With a single `for...of` loop, you access all fields while the object is still h
 2. Read `.id`, `.title`, `.start`, ... (all L1 hits)
 3. Move to next Block
 
-## The Solution: Single-Pass Extraction
+## The solution: Single-Pass Extraction
 
 Replace multiple `.map()` calls with a single loop that extracts all fields in one pass:
 
@@ -104,7 +104,7 @@ blocks.forEach((block) => {
 | Iterations (100K items) | 1,800,000         | 100,000                 | 18x fewer            |
 | Cache behavior          | Cold on each pass | Hot (temporal locality) | Significant at scale |
 
-## When This Optimization Matters
+## When This Optimization matters
 
 | Data Size | Multiple .map() OK?  | Why                              |
 | --------- | -------------------- | -------------------------------- |

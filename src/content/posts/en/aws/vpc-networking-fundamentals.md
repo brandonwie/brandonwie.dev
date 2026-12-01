@@ -51,47 +51,47 @@ source_content_hash: 5e7df9af03bbd1dd690eae0c32a346d501b79cb3e9faa99eac5b91fc704
 
 An EC2 instance in a private subnet cannot reach the internet through a NAT Gateway without the right placement and routes. VPC peering does not extend that internet path to another VPC, and routing S3 traffic through NAT can add avoidable processing charges.
 
-This guide walks through AWS VPC networking, from CIDR math to NAT Gateway placement and Terraform configuration. It also covers the limits of peering and when an S3 gateway endpoint can avoid NAT charges.
+The examples show how CIDR ranges and routes fit together in a Terraform VPC. They also show which routes peering permits and when an S3 gateway endpoint can avoid NAT charges.
 
 ---
 
-## The Problem
+## The problem
 
 VPC design determines the address space and routes available to your resources. A CIDR block that is too small limits growth, while incorrect route tables or gateway placement can prevent internet access or create an unintended public route. Plan these together before deploying resources.
 
 ---
 
-## Difficulties Encountered
+## Difficulties encountered
 
-- **CIDR math is not intuitive** -- calculating available IPs from a prefix
+- **CIDR math is not intuitive**. Calculating available IPs from a prefix
   length requires understanding binary math (`2^(32-prefix)`), and forgetting
   that AWS reserves 5 IPs per subnet means a /28 only gives you 11 usable
   addresses, not 16
-- **NAT Gateway placement is counterintuitive** -- a public NAT Gateway must live in
+- **NAT Gateway placement is counterintuitive**. A public NAT Gateway must live in
   a public subnet to give private subnet resources internet access; placing it
   in the private subnet (where the resources that need it are) seems logical but
   breaks routing entirely
-- **Subnet IP count vs connection capacity confusion** -- a /24 subnet with 251
+- **Subnet IP count vs connection capacity confusion**. A /24 subnet with 251
   usable IPs does not mean 251 maximum connections; each EC2 instance uses one
   IP but can handle thousands of connections, so subnet sizing is about resource
   count, not traffic capacity
-- **Route table association is implicit** -- subnets not explicitly associated
+- **Route table association is implicit**. Subnets not explicitly associated
   with a route table use the VPC's main route table, which can accidentally make
   a "private" subnet public if the main route table has an IGW route
 - **NAT Gateway costs add up** -- gateway hourly charges, data processing,
   public IPv4 charges, and any data transfer charges all affect the bill.
   Terraform does not show these ongoing costs when it creates the resources
-- **Peered VPCs cannot share a NAT Gateway** -- VPC peering does not support
+- **Peered VPCs cannot share a NAT Gateway**. VPC peering does not support
   edge-to-edge routing. Resources in VPC B cannot use the NAT Gateway in peered
   VPC A to reach the internet. Peering also does not support transitive routing
   between three VPCs
-- **S3 traffic can bypass NAT** -- an S3 gateway endpoint has no additional
+- **S3 traffic can bypass NAT**. An S3 gateway endpoint has no additional
   endpoint charge. Associate it with the private route tables so traffic to S3
   in the same Region avoids NAT data-processing charges
 
 ---
 
-## When to Use
+## When to use this approach
 
 - Any AWS deployment that needs network isolation (which is nearly all of them)
 - Multi-tier architectures with public-facing and internal-only resources
@@ -102,23 +102,23 @@ VPC design determines the address space and routes available to your resources. 
 
 ---
 
-## When NOT to Use
+## When to avoid this approach
 
 - **Serverless-only architectures with no VPC resources** -- Lambda functions
   that only call public APIs do not need a connection to your VPC. Connect a
   function when it needs VPC-private resources, and configure outbound routing
   if it also needs internet access. A public subnet alone does not give a
   VPC-connected Lambda function internet access
-- **Simple S3 + CloudFront static sites** -- no compute resources means no VPC
+- **Simple S3 + CloudFront static sites**. No compute resources means no VPC
   needed; adding one adds cost and complexity with zero benefit
-- **Quick prototyping with default VPC** -- AWS provides a default VPC in every
+- **Quick prototyping with default VPC**. AWS provides a default VPC in every
   region with public subnets pre-configured; for throwaway experiments, use it
   instead of building custom VPC infrastructure
-- **Single-AZ development environments** -- a full multi-AZ VPC with NAT
+- **Single-AZ development environments**. A full multi-AZ VPC with NAT
   Gateways per AZ is production architecture; dev environments can use a single
   AZ with a simpler setup to reduce gateway hourly charges, accepting lower
   availability
-- **Cross-region networking at scale** -- a single VPC cannot span regions; for
+- **Cross-region networking at scale**. A single VPC cannot span regions; for
   multi-region architectures, you need VPC Peering or Transit Gateway, which are
   separate concepts with their own design patterns
 
@@ -345,10 +345,10 @@ IGW dependency for creation ordering.
 
 **Key facts about IGW and EIP:**
 
-- IGW does **not** consume or assign IP addresses -- it is a logical connection
+- IGW does **not** consume or assign IP addresses. It is a logical connection
   point between VPC and internet
 - One VPC can have at most one IGW (AWS hard limit)
-- EIP is **not** attached to the IGW -- it is attached to the NAT Gateway (or an
+- EIP is **not** attached to the IGW. It is attached to the NAT Gateway (or an
   EC2 instance)
 - `depends_on` takes a list (array syntax) even for a single dependency
 
@@ -393,10 +393,10 @@ with different cost and flexibility trade-offs:
 
 **Cost-driven decision guide:**
 
-1. **No fixed IP needed** -- Use a default public IP; budget for the IPv4 charge
+1. **No fixed IP needed**. Use a default public IP; budget for the IPv4 charge
 2. **Multiple servers, single endpoint** -- Load Balancer + default public IP
 3. **Fixed name needed, IP does not matter** -- Route 53 + default public IP
-4. **Fixed IP required** -- Use an Elastic IP; the IPv4 charge still applies
+4. **Fixed IP required**. Use an Elastic IP; the IPv4 charge still applies
 5. **No public exposure** -- Private subnet + shared NAT Gateway
 
 **Note on NAT Gateway EIP:** The Terraform code uses an EIP for the NAT Gateway.
@@ -412,7 +412,7 @@ Gateways and EIPs provide the _ability_ to reach the internet, but route tables 
 
 ### Public Route Table
 
-The public route table sends all non-local traffic (`0.0.0.0/0`) through the Internet Gateway, making any associated subnet "public":
+The public route table sends all non-local traffic (`0.0.0.0/0`) through the Internet Gateway. Subnets associated with that route table are "public".
 
 ```terraform
 resource "aws_route_table" "public" {
@@ -586,7 +586,7 @@ resource "aws_route_table_association" "private_a" {
 
 ---
 
-## Practical Takeaways
+## What to check before deploying the VPC
 
 Before deploying resources, check the VPC's address space, outbound routes, and subnet associations. These three checks cover the main design decisions in this example:
 
@@ -596,7 +596,7 @@ Before deploying resources, check the VPC's address space, outbound routes, and 
 
 3. **Explicit route table associations prevent accidental exposure.** Never rely on the default main route table. If someone adds an IGW route to it, every unassociated subnet becomes public. Always explicitly associate every subnet with its intended route table.
 
-Start with the complete Terraform example above, adapt the CIDR ranges and AZs to your Region, and build from there. A single-AZ development setup reduces cost, but also reduces availability; choose that trade-off explicitly.
+Start with the complete Terraform example above, adapt the CIDR ranges and AZs to your Region, and build from there. A single-AZ setup costs less and offers lower availability. Weigh both for your development environment.
 
 ---
 

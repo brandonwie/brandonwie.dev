@@ -22,11 +22,11 @@ source_content_hash: 16aeae2e6f66b7b3a277dd4a45f9d753433518115d34624bff02a2a567c
 expanded: true
 ---
 
-After dealing with ECR token expiration for weeks — first with manual `docker login`, then with a cron job that still had a race condition — I found the right solution: AWS's ECR Credential Helper. Instead of storing tokens that expire, it fetches fresh tokens on-demand every time Docker needs to authenticate.
+I spent weeks handling ECR token expiration with manual `docker login` and then with a cron job that still had a race condition. AWS's ECR Credential Helper solved it. Instead of storing tokens that expire, it fetches fresh tokens on-demand every time Docker needs to authenticate.
 
-The old approach stored a token at container startup, and that token expired after 12 hours. The credential helper flips this: no token is stored, and a fresh one is fetched at the exact moment Docker needs it.
+The old approach stored a token at container startup, and that token expired after 12 hours. The credential helper fetches a fresh token when Docker needs one.
 
-## The Old Way vs The New Way
+## The old way vs the new way
 
 ```text
 OLD WAY (One-time login):
@@ -49,17 +49,17 @@ NEW WAY (Credential helper):
 └─────────────────────────────────────────────────┘
 ```
 
-## The Gotchas I Hit
+## The gotchas i hit
 
-**Error appeared only after 12+ hours.** The Airflow DockerOperator worked perfectly on initial deployment. The "authorization token has expired" error only surfaced the next day, making it hard to connect the failure to authentication rather than a missing image.
+**Error appeared only after 12+ hours.** The Airflow DockerOperator worked perfectly on initial deployment. The "authorization token has expired" error appeared the next day. The delay made an authentication failure look like a missing image.
 
 **Cron-based token refresh has a race condition.** My first fix was a cron job running `docker login` every 11 hours. But if a pull happened during the brief window between token expiry and the next cron execution, it still failed. The credential helper eliminates this window entirely.
 
-**Binary must match your architecture.** The helper binary is architecture-specific (`linux-amd64` vs `linux-arm64`). Using the wrong one fails silently — Docker reports "credentials not found" without indicating an architecture mismatch.
+**Binary must match your architecture.** The helper binary is architecture-specific (`linux-amd64` vs `linux-arm64`). If you select the wrong binary, Docker reports "credentials not found" without indicating an architecture mismatch.
 
 **`config.json` key must be the exact registry URL.** The `credHelpers` key must match the exact ECR registry URL including the account ID and region. A typo or wrong region means Docker falls back to no auth with no warning.
 
-## How It Works
+## How it works
 
 When Docker needs to pull an image, it checks `~/.docker/config.json` for credential helpers. If one is configured for the registry, Docker calls the helper binary, which fetches a fresh token from AWS STS using the instance's IAM role:
 
@@ -103,7 +103,7 @@ RUN curl -sL "https://amazon-ecr-credential-helper-releases.s3.us-east-2.amazona
 }
 ```
 
-The key must be the **exact** registry URL. Docker matches this string literally — `123456789.dkr.ecr.ap-northeast-2.amazonaws.com` must match your actual account ID and region.
+The key must be the **exact** registry URL. Docker matches this string literally. For example, `123456789.dkr.ecr.ap-northeast-2.amazonaws.com` must match your actual account ID and region.
 
 ### 3. Required IAM Permissions
 
@@ -117,7 +117,7 @@ The EC2 instance role needs these permissions:
 - ecr:BatchGetImage
 ```
 
-## Key Properties
+## Key properties
 
 - **On-demand**: Token fetched only when Docker needs it
 - **No storage**: Token used immediately, never written to disk
@@ -135,7 +135,7 @@ The EC2 instance role needs these permissions:
 
 The credential helper requires slightly more initial setup (install binary, configure `config.json`), but the zero-maintenance aspect is worth it. No cron jobs to monitor, no race conditions, no expired token incidents at 2 AM.
 
-## When to Use This
+## When to use this
 
 | Scenario                                 | Use Credential Helper?        |
 | ---------------------------------------- | ----------------------------- |
@@ -144,7 +144,7 @@ The credential helper requires slightly more initial setup (install binary, conf
 | Local development                        | Yes (convenient)              |
 | Lambda/ECS with ECR                      | No (AWS handles it)           |
 
-## When NOT to Use This
+## When not to use this
 
 - **Lambda or ECS tasks pulling from ECR** — AWS manages ECR authentication natively for these services. Adding the credential helper is redundant.
 - **Short-lived CI/CD containers** — If the entire pipeline completes in under 12 hours, a single `docker login` at the start is simpler and sufficient.

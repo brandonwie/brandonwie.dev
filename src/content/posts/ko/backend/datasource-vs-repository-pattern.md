@@ -26,7 +26,7 @@ references:
 ---
 
 NestJS 앱의 block 생성 서비스를 리팩토링하다 질문이 떠올랐어요. 서비스가
-`DataSource`로 TypeORM에 직접 말해야 할까, 아니면 그 사이에 repository 레이어를
+`DataSource`로 TypeORM을 직접 호출할까, 아니면 중간에 repository 레이어를
 유지해야 할까? 서비스는 이미 400줄이 넘었고 계속 늘어나는 중이었어요. 새 기능을
 하나 추가할 때마다 TypeORM import가 늘고, `EntityManager` 체인이 길어지고,
 테스트 파일은 ORM 전체를 mock하는 모습이 돼 갔어요. 뭔가 정리해야 했어요.

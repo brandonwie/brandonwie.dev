@@ -29,15 +29,15 @@ expanded: true
 
 When a retrieval-augmented system comes back with a weak first result, the next
 move is almost automatic: retry. Re-issue the query, maybe glue the previous
-context on, and hope round two lands closer. That reflex feels safe — it's the
-same instinct as backoff on a flaky network call. Wei et al. (2026) is the paper
+context on, and hope round two lands closer. That follows the same reflex as
+retrying after a failed network call. Wei et al. (2026) is the paper
 that convinced me it's the wrong default. Naive retry doesn't just fail to help;
 on the queries that matter most, it actively destroys the signal you already
 had.
 
 ## The trouble lives on the tail
 
-The damage shows up on out-of-distribution (OOD) queries — the unfamiliar,
+The damage shows up on unfamiliar, out-of-distribution (OOD) queries, the
 awkwardly phrased, multi-hop questions that make up most of a production RAG
 system's tail. In-distribution, where the retriever already works, the choice
 barely matters. OOD is where retry quietly burns you.
@@ -109,7 +109,7 @@ instead of grinding the same primitive.
 
 Wei ships four corrective skills: query rewriting, question decomposition,
 evidence focusing, and exit. When I adopted the pattern in my own knowledge
-system, I kept the _structure_ — typed routing — but swapped the signal source.
+system, I kept typed routing and changed which signal the router used.
 Instead of a hidden-state prober, I route on observable workflow telemetry I
 already had: empty result sets, repeated greps, broad-hit counts, stale index
 modification times, privacy-gate denials, tool-error classes. My corpus is
@@ -136,20 +136,21 @@ mapping above stays scoped to the Wei-derived set so the comparison is clean.
 ## Why it works
 
 The mechanism is almost obvious once the retry trap is visible. Binary gating
-has exactly one move after detection — go again — so it can only re-roll the
+can only retry after detecting a failure, so it resamples the
 same dice with more context attached, which is how it drifts. Typed routing's
 advantage is that each failure class gets a _different_ corrective action, and
 the round-one signal is preserved instead of overwritten. The gain concentrates
 on OOD precisely because that's where the single retry move was most likely to
 compound rather than recover.
 
-## When to reach for this — and when not
+## When typed routing is useful
 
 Use typed routing when:
 
 - The failure surface has **classifiable structure** — three or more modes you
   can name ahead of time.
-- Per-class corrective actions are **distinct and well-scoped**, not just "try
+- Define a specific corrective action for each class. A generic instruction
+  leaves the next step unspecified. One example is "try
   harder."
 - Failure-class signals are **observable without extra LLM inference cost**.
 - **Hard / OOD cases dominate** your real failure population.
@@ -173,8 +174,8 @@ I want to be honest about where the evidence stops:
 - **Domain transfer is unproven** — the authors say so. A vocabulary derived
   from open-domain QA "may not generalize to scientific literature or
   multilingual corpora." For a structured corpus (code, schemas, curated notes),
-  aligning at index time — author-declared aliases, for instance — may matter
-  more than rewriting at inference time.
+  index-time alignment may matter more than rewriting at inference time.
+  Author-declared aliases are one way to align at index time.
 - **There's no observable-signal-only ablation.** The paper never isolates plain
   observable telemetry against the hidden-state prober at equal routing output.
   So my "you might not need the probe" claim is reasoned, not proven — it's the
@@ -187,8 +188,8 @@ I want to be honest about where the evidence stops:
 ## The one line to keep
 
 Treat retrieval failure as a diagnostic signal, not a trigger to try harder.
-Detection was never the hard part — what you do in the gap between detecting
-failure and acting on it is.
+Once you detect a retrieval failure, the harder step is choosing a correction
+that addresses its cause.
 
 ## References
 

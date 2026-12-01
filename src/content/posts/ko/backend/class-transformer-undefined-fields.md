@@ -28,8 +28,7 @@ references:
 ---
 
 클라이언트가 실제로 보낸 DTO 필드만 골라내는 sync-relevance guard를 만들고
-있었어요. 서비스가 불필요한 Google Calendar API 호출을 건너뛰게 하려는
-목적이었죠. 로직은 간단했어요. `Object.keys(dto.detail)`을 돌면서 Google 관련
+있었어요. 서비스가 불필요한 Google Calendar API 호출을 피하도록 만든 검사였어요. `Object.keys(dto.detail)`을 돌면서 Google 관련
 필드가 들어와 있는지 확인하는 거였거든요. 평범한 객체로 짠 unit test에선 잘
 돌았어요. 그런데 실제 HTTP 요청으로 테스트하니까 모든 필드가 "보냈음"으로
 잡혔어요. 클라이언트가 보낸 적도 없는 필드까지요. 범인은 `class-transformer`의
@@ -140,7 +139,6 @@ optional 속성이 애초에 own property로 정의되지 않아요.
 
 ES2022 이상 TypeScript target에서 `class-transformer`를 쓸 때, 클라이언트가
 어떤 필드를 보냈는지 알기 위해 `Object.keys()`나 `in`을 믿으면 안 돼요. 항상
-`value !== undefined`로 확인하세요. 이 버그가 까다로운 이유는 컴파일러의 암묵적
-default가 트리거라는 점이에요. TypeScript target을 ES2021에서 ES2022로 올리는
+`value !== undefined`로 확인하세요. 이 버그는 컴파일러의 기본값이 암묵적으로 바뀌면서 발생해요. TypeScript target을 ES2021에서 ES2022로 올리는
 순간 클래스 필드 동작이 조용히 바뀌고, 코드나 설정 어디에도 그 사실이 명시적으로
 드러나지 않아요.

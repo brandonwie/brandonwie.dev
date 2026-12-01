@@ -35,9 +35,9 @@ valuable. The second is often fiction.
 
 3B's skills system is where that difference becomes unavoidable. A rule can be
 treated mostly as text: load it always, or route it lazily, and the agent reads
-instructions. A skill is heavier. It is a workflow primitive with trigger text,
+instructions. A skill is heavier. It is a reusable workflow with trigger text,
 arguments, reference files, version metadata, changelog history, and sometimes
-capability declarations. It is not just "context." It is a unit the runtime may
+capability declarations. A skill contains material the model reads as "context." The runtime can also
 discover, list, dispatch, or refuse to run.
 
 The June 14 architecture model captures the shape this way: 40 canonical skills
@@ -83,8 +83,7 @@ is not symmetrical.
 
 ## Claude: resolve the canonical file
 
-Claude is the cleanest path. The runtime already has a skill surface, and 3B's
-compatibility layer points that surface back at the canonical tree.
+Claude already has a skill loader. The 3B compatibility layer points it at the canonical tree.
 
 The chain is conceptually simple:
 
@@ -110,7 +109,7 @@ canonical-byte path.
 
 Codex is different. 3B does not treat the canonical Claude skill body as the
 Codex runtime artifact. It keeps a repo-local `.codex/skills/<name>/SKILL.md`
-adapter surface.
+adapter file.
 
 That sounds like duplication until you look at the guardrail. Codex adapters
 carry a version pin back to the canonical source:
@@ -153,14 +152,14 @@ that Codex has different constraints.
 AGY is the transport that punishes oversimplified diagrams.
 
 The June 11 model describes AGY's skill path in shared-inode terms: canonical
-skill bytes are visible through the Gemini-compatible skill surface, while only
+skill bytes are visible through the Gemini-compatible skill loader, while only
 a small subset receives generated plugin adapters. The subsystem notes frame the
 blog angle as "same skill, three transport physics": Claude symlink, AGY
 hardlink/shared inode, Codex version-pinned copy.
 
-The later AGY migration docs sharpen that into a two-surface model:
+The later AGY migration docs distinguish the two ways it loads skills:
 
-1. **Native workspace discovery** — AGY can see canonical workspace skills.
+1. **Native workspace discovery.** AGY can see canonical workspace skills.
 2. **Plugin adapter runnability** — `/3b:` commands require generated adapter
    directories inside the `3b-core` plugin.
 
@@ -188,7 +187,7 @@ The deprecated `sync-agy-skills.sh` script is a useful warning. User-tier
 mirroring into `~/.gemini/skills/` was disabled because it caused skill-name
 conflicts. That tells you the transport problem is not solved by "copy
 everything everywhere." Sometimes the correct transport is no mirror at all,
-plus a smaller generated adapter surface for the commands that need plugin
+plus a smaller set of generated adapter files for the commands that need plugin
 runnability.
 
 ## Verification makes asymmetry safe
@@ -212,8 +211,7 @@ These are different checks because the transports are different. A single
 checks close to the transport mechanism instead.
 
 That is also why the source files matter. `.agents/twin-registry.json` is not a
-random inventory. It is the registry for the Codex bridge state. The AGY
-manifest is not just a build artifact. It records projection metadata. The
+random inventory. It is the registry for the Codex bridge state. The AGY manifest records the metadata used to generate its skill files. The
 deprecated AGY mirror script is not dead trivia. It documents why a seemingly
 obvious mirror path was rejected.
 

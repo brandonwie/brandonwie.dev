@@ -34,7 +34,7 @@ The root cause: the EXDATE line came before the RRULE line in the recurrence arr
 
 ---
 
-## The Root Cause
+## The root cause
 
 Google Calendar stores recurrence rules as an array with mixed content. The order of elements in that array is not guaranteed. Here is what came back from the API:
 
@@ -55,7 +55,7 @@ That silent fallback is the dangerous part. The function returns a valid `RRule`
 
 ---
 
-## Why Debugging This Was Slow
+## Why debugging this was slow
 
 Four factors conspired to make this bug hard to find.
 
@@ -101,7 +101,7 @@ The strategy: let `rrulestr()` handle what it is good at (parsing RRULE lines), 
 
 ---
 
-## The Extraction Function
+## The extraction function
 
 The first step is isolating RRULE lines from the recurrence array:
 
@@ -119,7 +119,7 @@ The `sanitizeRRule` call handles another edge case -- proprietary extensions fro
 
 ---
 
-## The EXDATE Parser
+## The EXDATE parser
 
 Parsing EXDATE lines means handling four distinct formats that Google Calendar produces:
 

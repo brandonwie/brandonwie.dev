@@ -20,7 +20,7 @@ source_content_hash: b50f459c3c0ce287568e0cfb090d5d8b44736fc32c82a35b01f77ede278
 
 I keep a couple of Claude Code plugins and MCP servers deliberately turned off. I
 set `enabledPlugins["x"]: false` (or add the server to `disabledMcpjsonServers`),
-go about my day, run my toolchain updater — and find the thing switched back on.
+go about my day, run my toolchain updater, and find the thing switched back on.
 Disable it again. Next update, back on again. After the third round of this I
 stopped treating it as a fluke and went looking for whatever kept flipping the
 switch.
@@ -110,7 +110,7 @@ guard was doing the right thing rather than papering over a different bug.
 
 ## When this applies
 
-Reach for it when an updater — `/sync-update-everything`, a cron job, a setup script — runs
+Use it when `/sync-update-everything`, a cron job, or a setup script runs
 `claude plugin update` or `claude plugin marketplace update` and you keep
 specific plugins or MCP servers intentionally disabled, and you've watched them
 come back on after updates.
@@ -125,8 +125,7 @@ instead.
 
 If a setting you control keeps reverting, check whether something else owns the
 file you're writing to. Here the CLI treated `settings.json` as its own to
-reconcile, so the durable fix was never a better disable command — it was
-snapshotting my intent and re-asserting it after the tool had taken its turn.
+update. I saved the settings I wanted and restored them after the CLI update.
 
 ## References
 

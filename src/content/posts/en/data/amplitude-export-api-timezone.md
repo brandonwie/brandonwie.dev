@@ -22,7 +22,7 @@ references:
 source_content_hash: 3fc3122cf47dc13bd608dd9863b14e92e608185acde752d4ebd93c148bdad948
 ---
 
-If an Amplitude export job runs at 01:00 KST and the users are all in Korea, should it be fetching KST-based hours? It sounds like a question about users. It is really a question about one setting in the Amplitude project, and the answer is not in the API docs.
+An Amplitude export job runs at 01:00 KST for users in Korea. The hours it requests depend on the Amplitude project's time zone setting. The API docs do not explain that dependency.
 
 ---
 

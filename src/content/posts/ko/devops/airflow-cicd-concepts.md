@@ -43,7 +43,7 @@ with DAG('analytics_pipeline', schedule='@daily'):
 
 ### ETL = 실제 요리
 
-ETL(Extract, Transform, Load)은 실제 작업을 수행하는 코드에요.
+ETL(Extract, Transform, Load) 코드는 데이터를 추출하고 변환한 뒤 적재해요.
 
 - **E = Extract**: 데이터 가져오기(API 연결, 이벤트 다운로드)
 - **T = Transform**: 데이터 처리(정제, 계산, 조인)
@@ -53,7 +53,7 @@ ETL(Extract, Transform, Load)은 실제 작업을 수행하는 코드에요.
 
 ## Hot-Reload vs 재시작
 
-먼저 짚고 갈 게 있어요. 아래 내용은 전부 self-managed Airflow 기준이에요. scheduler, webserver, worker가 한 호스트 위에서 컨테이너로 돌고, DAG 폴더는 공유 네트워크 스토리지에서 마운트하고, ETL 이미지는 container registry에서 pull해 오는 구성이에요. MWAA나 Cloud Composer, Astronomer 같은 managed 서비스는 배포 방식이 달라요. DAG를 버킷에 올리거나 플랫폼이 알아서 동기화하고, 재시작도 플랫폼이 관리해요. 그대로 통하는 건 hot-reload와 리빌드를 가르는 경계고, 안 통하는 건 파일을 전달하는 방법이에요.
+여기서는 직접 운영하는 Airflow를 기준으로 설명해요. scheduler, webserver, worker가 한 호스트 위에서 컨테이너로 돌고, DAG 폴더는 공유 네트워크 스토리지에서 마운트하고, ETL 이미지는 container registry에서 pull해 오는 구성이에요. MWAA나 Cloud Composer, Astronomer 같은 managed 서비스는 배포 방식이 달라요. DAG를 버킷에 올리거나 플랫폼이 알아서 동기화하고, 재시작도 플랫폼이 관리해요. 그대로 통하는 건 hot-reload와 리빌드를 가르는 경계고, 안 통하는 건 파일을 전달하는 방법이에요.
 
 ### 재시작이 필요 없는 경우 (대부분의 변경)
 

@@ -21,7 +21,7 @@ translation_date: '2026-05-10'
 source_content_hash: e767390118af91ca90bd07c0817b75b09cb3ce6ee398b2ca4594218e98f7090d
 ---
 
-PostgreSQL을 이미 쓰고 있는 프로젝트에 semantic search를 추가해야 했어요. 가장 먼저 떠오른 건 Pinecone이나 Weaviate 같은 전용 vector database를 붙이는 거였는데, 서비스를 하나 더 추가한다는 건 관리할 connection이 하나 더 늘고, 비용이 늘고, 새벽 2시에 장애날 수 있는 포인트가 하나 더 생긴다는 의미잖아요. 그래서 궁금했어요 — PostgreSQL만으로 가능할까?
+PostgreSQL을 이미 쓰고 있는 프로젝트에 semantic search를 추가해야 했어요. 가장 먼저 떠오른 건 Pinecone이나 Weaviate 같은 전용 vector database를 붙이는 거였는데, 서비스를 하나 더 추가한다는 건 관리할 connection이 하나 더 늘고, 비용이 늘고, 새벽 2시에 장애날 수 있는 포인트가 하나 더 생긴다는 의미잖아요. 그래서 궁금했어요. PostgreSQL만으로 가능할까?
 
 가능해요. 답은 **pgvector**였어요. PostgreSQL 확장으로 붙여 쓰면 vector embedding을 저장하고, 익숙한 SQL 그대로 유사도 검색을 돌릴 수 있어요.
 
@@ -40,7 +40,7 @@ ORDER BY embedding <=> $1
 LIMIT 5;
 ```
 
-인덱스 없이 pgvector는 모든 row를 scan해요 — 수백 건이면 괜찮지만, 수천 건이 되면 느려져요. 여기서 HNSW가 등장해요.
+인덱스 없이 pgvector는 모든 row를 scan해요. 수백 건이면 괜찮지만, 수천 건이 되면 느려져요. 여기서 HNSW가 등장해요.
 
 ## HNSW: 빠른 근사 검색
 
@@ -85,7 +85,7 @@ trade-off는 조회 시 JOIN이 필요하다는 거예요. 하지만 실제로�
 
 데이터셋이 10만 건 이하이고 이미 PostgreSQL을 쓰고 있다면 pgvector를 선택하면 돼요. 인프라 추가 없이 vector search를 얻을 수 있고, embedding이 transaction과 backup에 함께 참여하며, 하나의 쿼리에서 relational data와 JOIN할 수 있어요.
 
-GCP를 쓰고 있다면, **Cloud SQL이 pgvector를 기본 지원**해요 — 직접 extension을 관리할 필요가 없어요.
+GCP를 쓰고 있다면, **Cloud SQL이 pgvector를 기본 지원**해요. 직접 extension을 관리할 필요가 없어요.
 
 수백만 건의 vector를 sub-millisecond latency로 검색해야 하거나, relational 요소 없이 순수 vector search만 하는 워크로드라면 pgvector는 넘어가세요. 그 규모에서는 전용 vector database가 제 몫을 해요.
 

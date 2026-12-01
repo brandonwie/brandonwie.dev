@@ -23,7 +23,7 @@ references:
 ---
 
 프로덕션 Airflow에서 특정 날짜의 데이터를 재처리해야 했어요. 날짜를
-하드코딩하면 이후 예약 실행을 오염시킬 위험이 있었어요. Airflow Variable은
+날짜를 코드에 직접 넣으면 뒤이은 예약 실행에도 같은 날짜가 적용될 수 있었어요. Airflow Variable은
 일회성 오버라이드에 쓰기엔 과한 느낌이었어요. 단 한 번의 실행에만 적용되고 이후
 사라지는 파라미터 전달 방법이 필요했어요.
 
@@ -223,6 +223,6 @@ START_DATE = '{{ dag_run.conf.get("start_date", (execution_date - macros.timedel
 사용), 자동화된 재처리 파이프라인(`airflow dags backfill` CLI 사용)에는
 맞지 않아요.
 
-핵심 인사이트는 `dag_run.conf`가 단일 실행에 스코핑된다는 점이에요. 그 스코핑
+`dag_run.conf`의 값은 해당 실행에만 적용돼요. 그 스코핑
 자체가 핵심이에요. 스케줄을 오염시킬 위험 없이 수동 오버라이드를 가능하게
 해줘요.

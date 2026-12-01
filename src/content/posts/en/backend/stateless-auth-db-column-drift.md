@@ -29,14 +29,12 @@ source_content_hash: e8f8da0e7e8ece8b8e7558b03bd5769c779db9570da5364782cd9cedec2
 
 Auth works. Mobile users log in fine. Web users log in fine. Both can
 hit protected endpoints. But query `users.access_token` and half are
-NULL — exactly the half that came in through the web path. The auth
+NULL. All of those rows came from the web path. The auth
 guard doesn't read the column anymore (stateless JWTs), so the drift
-is invisible to user-facing behavior. It only surfaces when ops or BI
-queries that column expecting data, and the bug is not in auth — auth
-is fine. It's a data-integrity contract drift downstream of the
+is invisible to user-facing behavior. Operations or BI can see the drift when they query that column. Authentication still works. It's a data-integrity contract drift downstream of the
 migration.
 
-## Who, When, Where
+## Who, when, where
 
 This pattern shows up for backend engineers migrating auth from
 stateful (DB-stored token compared on every request) to stateless
@@ -47,7 +45,7 @@ semantics diverge between paths. Look in any auth subsystem with a
 `users.access_token` (or equivalent) column that is no longer
 load-bearing for authentication itself.
 
-## What Drifts
+## What drifts
 
 When you migrate from stateful auth (guard reads `user.access_token`
 from DB and string-compares) to stateless auth (guard decrypts the
@@ -71,7 +69,7 @@ drift is **invisible to user-facing behavior**. It only surfaces when:
   write-sites and gets a contradictory mental model (mobile writes
   JWT, web preserves null).
 
-## Why It's a Gotcha
+## Why it's a gotcha
 
 Two failure modes hide the drift:
 
@@ -196,7 +194,7 @@ async function rotateRefreshToken(userId: string) {
 Both users are logged in. Both can call protected endpoints. Only one
 of them has a non-NULL `users.access_token`.
 
-The fix is mechanical — the web path writes the token it just issued,
+The web path must write the token it just issued,
 the same way the mobile path does:
 
 ```ts
@@ -211,7 +209,7 @@ async function loginFromWeb(user: User) {
 The next step (which the ADR should commit to) is deciding whether
 the column should exist at all once both paths agree.
 
-## Key Points
+## Key points
 
 - Stateless auth makes the DB token column **dead for auth** but
   not necessarily for ops/BI/audit.
@@ -224,7 +222,7 @@ the column should exist at all once both paths agree.
   deferral. Pick drop-writes OR write-consistently; document the
   choice in an ADR.
 
-## When to Use
+## When to use
 
 - Auditing a partially-migrated auth subsystem.
 - Adding stateless JWT validation but keeping the legacy DB column
@@ -234,18 +232,17 @@ the column should exist at all once both paths agree.
 - Investigating ops dashboards that show NULL token columns despite
   users being logged in.
 
-## When NOT to Use
+## When not to use
 
 - Pure greenfield stateless auth (no DB column at all — no drift
   possible).
-- Pure stateful auth (DB column is load-bearing — drift would break
-  login, not just dashboards).
+- In a stateful auth system, the login flow reads this column. Drift can break login and dashboards.
 
 ## Takeaway
 
 A migration that works for the auth path can still break the data
 contract downstream of auth. The fix isn't more clever code — it's
 a deliberate, documented decision about whether the column has a
-purpose, applied consistently across every path that touches it,
+purpose, applied consistently across every path that writes to the column,
 and pinned by a test that fails the day someone adds a new path
 that doesn't get the memo.

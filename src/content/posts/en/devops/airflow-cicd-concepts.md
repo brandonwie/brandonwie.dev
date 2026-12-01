@@ -55,9 +55,9 @@ The key insight: **the DAG doesn't process data**. It tells the worker "run this
 
 ## What Needs a Restart?
 
-This is the question that confused me most. The answer depends on what changed — and on which Airflow you are running.
+This is the question that confused me most. The answer depends on what changed and which Airflow setup you use.
 
-So, up front: everything below describes self-managed Airflow. Scheduler, webserver, and workers run as containers on a single host, the DAGs folder is mounted from shared network storage, and ETL images are pulled from a container registry. On a managed offering — MWAA, Cloud Composer, Astronomer — the shipping mechanics differ: you drop DAGs in a bucket or let the platform sync them, and the platform owns the restart. The hot-reload versus rebuild boundary is the part that carries over. How you deliver the file is the part that doesn't.
+This article covers self-managed Airflow. Scheduler, webserver, and workers run as containers on a single host, the DAGs folder is mounted from shared network storage, and ETL images are pulled from a container registry. Managed offerings such as MWAA, Cloud Composer, and Astronomer deploy differently: you drop DAGs in a bucket or let the platform sync them, and the platform owns the restart. The hot-reload versus rebuild boundary is the part that carries over. How you deliver the file is the part that doesn't.
 
 ### No Restart Needed (most changes)
 
@@ -66,7 +66,7 @@ So, up front: everything below describes self-managed Airflow. Scheduler, webser
 | `dags/my_dag.py` (new/modify) | Scheduler auto-detects in ~30 sec |
 | ETL code (`etl-repo`)         | Next DAG run uses new container   |
 
-DAG file changes are hot-reloaded — the Airflow scheduler continuously scans the DAGs folder and picks up changes within ~30 seconds. ETL code changes are even simpler: since each task run pulls a fresh Docker image, pushing a new image to ECR means the next DAG run automatically uses the updated code.
+Airflow reloads changes to DAG files because the scheduler continuously scans the DAGs folder and picks up changes within ~30 seconds. ETL code changes are even simpler: since each task run pulls a fresh Docker image, pushing a new image to ECR means the next DAG run automatically uses the updated code.
 
 ### Restart Required (image-level changes)
 
@@ -100,9 +100,9 @@ Different types of code live in different repositories, each with their own depl
 | `etl-repo`    | ETL job code   | ECR push             | No (auto-pulls latest) |
 | `infra-repo`  | Infrastructure | Terraform (one-time) | N/A                    |
 
-The separation matters because the three change at very different rates — DAG files most often, ETL code less often, infrastructure rarely. Each should deploy independently without affecting the others, so a DAG tweak never waits on an infrastructure review.
+DAG files change most often. ETL code changes less often, and infrastructure changes are rare. Each should deploy independently without affecting the others, so a DAG tweak never waits on an infrastructure review.
 
-## Why This Matters
+## Why this matters
 
 Understanding the deployment model prevents two common mistakes:
 

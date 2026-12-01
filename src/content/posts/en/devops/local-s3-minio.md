@@ -45,7 +45,7 @@ I chose MinIO because the project only needed S3 — no SQS, Lambda, or DynamoDB
 | Safe sandbox       | Won't touch production data   |
 | 100% S3 compatible | Same API, drop-in replacement |
 
-## Docker Compose Setup
+## Docker Compose setup
 
 Getting MinIO running is straightforward with Docker Compose. The setup includes the MinIO server itself and an init container that creates your buckets automatically on startup:
 
@@ -152,7 +152,7 @@ This distinction tripped me up initially, so it's worth explaining:
 
 AWS S3 supports both styles but defaults to virtual-hosted. MinIO only supports path-style, so `path.style.access=true` is required in every client that talks to MinIO.
 
-## Access Methods
+## Access methods
 
 Once MinIO is running, you can interact with it in several ways:
 
@@ -164,23 +164,23 @@ Once MinIO is running, you can interact with it in several ways:
 
 The web console at port 9001 is handy for visually inspecting bucket contents during development, similar to the AWS S3 console but running entirely on your machine.
 
-## When to Use This
+## When to use This
 
 - Local development of any S3-dependent code (ETL, file uploads, backups)
 - CI/CD pipelines that need S3 for integration tests without AWS credentials
 - Offline development where internet access is unreliable or unavailable
 - Rapid iteration where real S3 latency would slow the feedback loop
 
-## When NOT to Use This
+## When NOT to use This
 
 - **Multi-service AWS emulation** — If you need SQS, Lambda, DynamoDB, etc. alongside S3, use LocalStack instead; MinIO only emulates S3
-- **S3 Select or Glacier** — MinIO does not support all S3 features; advanced features like S3 Select, Glacier tiers, or S3 Object Lock may behave differently or be absent
+- **S3 compatibility.** S3 Select, Glacier tiers, and S3 Object Lock may behave differently in MinIO or be absent
 - **Performance benchmarking** — Local MinIO on Docker has different latency and throughput characteristics than real S3; do not use it for performance testing
 - **Virtual-hosted style URLs** — If your code relies on virtual-hosted bucket URLs and cannot be configured for path-style, MinIO will not work without code changes
 
 ## Takeaway
 
-MinIO gives you a free, offline, production-compatible S3 environment in a single Docker container. The setup takes five minutes. The key gotchas are path-style addressing (required for MinIO), separate S3A configuration for PySpark, and the `service_healthy` dependency to avoid startup race conditions. Once configured, the same code runs against MinIO locally and AWS S3 in production — controlled entirely by environment variables.
+MinIO runs a free, S3-compatible environment offline in one Docker container. The setup takes five minutes. The key gotchas are path-style addressing (required for MinIO), separate S3A configuration for PySpark, and the `service_healthy` dependency to avoid startup race conditions. Once configured, the same code runs against MinIO locally and AWS S3 in production — controlled entirely by environment variables.
 
 ## References
 

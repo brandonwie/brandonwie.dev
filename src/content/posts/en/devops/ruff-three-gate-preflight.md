@@ -36,7 +36,7 @@ cycle: format failed again — this time in a directory I had not touched on tha
 branch. Three CI cycles to learn that "ruff" in CI is actually three gates, and
 the local pre-flight needs to mirror all of them.
 
-## The Three Gates
+## The three gates
 
 A common Ruff CI configuration runs three steps that look related but gate
 independently:
@@ -51,7 +51,7 @@ Running `ruff check` locally and seeing "All checks passed!" feels like green
 CI. It is not. The format check is a separate command; the lockfile check is a
 separate tool. CI runs all three; one local pass plays only one.
 
-## How the Failure Cycle Plays Out
+## How the failure cycle plays out
 
 Each missed gate eats one CI cycle:
 
@@ -65,7 +65,7 @@ Each cycle costs CI minutes and wall-clock. On a quota-constrained runner,
 three failed cycles can burn enough minutes to block other deploys waiting in
 the queue.
 
-## The Pre-Flight Pattern
+## The pre-flight pattern
 
 Run **all three gates** locally before every push:
 
@@ -87,7 +87,7 @@ edited." Drift in unrelated directories — for example, a Markdown linter in my
 own tooling repo that auto-rewraps `.agents/rules/*.md` between my edits and CI
 — will fail at CI time even though `git diff` looks clean.
 
-## Reusable Pre-Flight Script
+## Reusable pre-flight script
 
 A reusable shell function that loops over directories:
 
@@ -122,7 +122,7 @@ preflight:
 
 Either form runs in a few seconds locally — far cheaper than a CI cycle.
 
-## Key Points
+## Key points
 
 - **Ruff's three gates are orthogonal.** Lint and format produce distinct diff
   sets. Lint flags unused imports; format flags line-wrap. They never overlap,
@@ -141,7 +141,7 @@ Either form runs in a few seconds locally — far cheaper than a CI cycle.
   Local manual formatting will drift from `ruff format`; just run the
   formatter on every save (editor integration) and don't fight it.
 
-## What Each Gate's Auto-Fix Actually Does
+## What each gate's auto-fix actually does
 
 A subtle one: `ruff check --fix` does NOT trigger `ruff format`. They are
 separate commands. Running `--fix` and assuming format follows is the most
@@ -157,7 +157,7 @@ common version of the three-cycle loop. The fix-flag table:
 preservation. For your own code, unsafe fixes are usually fine. For
 pre-existing third-party files, prefer reviewing the diff before accepting.
 
-## When Pre-Existing Main Breakage Compounds
+## When pre-existing main breakage compounds
 
 If `main` is already red on a Ruff gate, your branch's clean diff still
 triggers a hard block at CI time. The gate runs against the whole repo state,
@@ -173,13 +173,13 @@ Choosing depends on PR size and review urgency, but the option you should not
 take is "skip the gate" — disabling Ruff in `pyproject.toml` removes the
 safety net entirely, and the directory becomes a drift accumulator.
 
-## When to Use
+## When to use
 
 - Before every push to a PR with Python changes.
 - After rebasing onto `main` (CI scope = full repo, your diff is partial).
 - When you see "ruff" in CI output for the first time on a project.
 
-## When NOT to Use
+## When not to use
 
 - Pure docs / non-Python changes — the gates won't fire.
 - Inside a hot debugging loop on a single file — running repo-wide pre-flight

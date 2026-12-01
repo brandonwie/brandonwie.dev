@@ -94,9 +94,9 @@ the staged tree that will be committed, after formatting and restaging have
 happened. That is why the pre-commit validator runs after lint-staged: the final
 check needs to validate the final staged content, not an earlier version.
 
-This is a small but serious boundary. Human approval is not just "the user said
-yes somewhere in the conversation." It is approval of a described mutation
-against a specific staged tree.
+A conversation entry might read "the user said
+yes somewhere in the conversation." Record the described change and the
+staged tree the person approved.
 
 ## Gate C: review the system's behavior over time
 
@@ -114,7 +114,7 @@ goes quiet for months, consider whether it has earned its context budget.
 
 Governance has to be governed too.
 
-## ADRs store the reason, not just the rule
+## ADRs record why a rule exists
 
 The gates rely on a decision system underneath them.
 
@@ -123,14 +123,12 @@ working-folder decisions. ADRs are treated as immutable once accepted. If a
 decision changes, the system supersedes it with a new ADR rather than rewriting
 history.
 
-That sounds formal, but it solves a practical agent problem. Future sessions do
-not only need to know what the rule says. They need to know why the rule exists,
-which options were rejected, what the rollback path was, and what tradeoff the
-human accepted.
+Future sessions need the rule and the reasoning behind it. An ADR records the
+options the team ruled out, the rollback path, and the tradeoff the person
+accepted.
 
-Gate B reinforces this by treating ADR amendments as high-ceremony work. Editing
-an accepted decision record is not just another markdown patch; it changes the
-historical basis future agents use to reason.
+Gate B requires extra checks for ADR amendments. Editing an accepted decision
+changes the record that future agents consult.
 
 ## The self-referential edge is intentional
 

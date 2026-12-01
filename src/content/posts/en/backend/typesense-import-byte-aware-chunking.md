@@ -29,7 +29,7 @@ import failed and the initial full-index backfill (the bootstrap that builds
 the collection from empty) stalled. The fix wasn't lowering the count; it was
 switching strategies entirely.
 
-## The Two Strategies
+## The two strategies
 
 Typesense's `documents/import` endpoint accepts a JSON body with a hard cap
 (40 MB at the time of writing — verify against your version). Any service
@@ -47,7 +47,7 @@ felt fine in dev." Then a power user creates a single document with a
 multi-MB note, the chunk crosses 40 MB, the entire batch fails, and the
 initial index build never completes.
 
-## When Count-Based Is Fine
+## When count-based is fine
 
 Count-based is the right call when ALL of:
 
@@ -73,7 +73,7 @@ await typesense
   .import(docs, { action: "upsert" });
 ```
 
-## When You Need Byte-Aware
+## When you need byte-aware
 
 Switch to byte-aware splitting when ANY of:
 
@@ -126,7 +126,7 @@ export function splitByByteSize<T extends { id?: string }>(
 }
 ```
 
-## Pair Byte-Aware with a Count Cap
+## Pair byte-aware with a count cap
 
 Pure byte-aware can produce one huge job containing thousands of tiny docs,
 which is bad for retry granularity — a single failure forces a re-import of
@@ -148,7 +148,7 @@ for (const group of groups) {
 The count cap (e.g., 200 IDs/job) bounds the retry surface; the byte-split
 inside handles outliers within those 200.
 
-## Key Points
+## Key points
 
 - **Cap with a safety margin.** 40 MB Typesense cap → use 30 MB budget.
   UTF-16 strings, protocol framing, and gzip header overhead all eat into
@@ -167,7 +167,7 @@ inside handles outliers within those 200.
   multibyte chars silently underestimate. Don't use
   `JSON.stringify(doc).length` either, for the same reason.
 
-## Why Count-Based Slips Through Tests
+## Why count-based slips through tests
 
 CI seed fixtures and local-dev databases rarely contain the multi-MB docs
 that prod accumulates after years of use. A 500-per-job count-based limit
@@ -254,7 +254,7 @@ dropping one shouldn't block the other 199, and (b) truncating note text
 would corrupt search behavior. The return tuple is what makes option 3
 honest — without it, the choice degenerates into "silently lose data."
 
-## When to Use
+## When to use
 
 - **Count-based:** uniform-shape collections — contacts, user accounts,
   reference codes, anything with bounded fixed-size fields.
@@ -262,7 +262,7 @@ honest — without it, the choice degenerates into "silently lose data."
   descriptions, blog posts, comments, support tickets, audit log entries
   with payload field.
 
-## When NOT to Use
+## When not to use
 
 - Skip both and use individual `documents().upsert` per doc when the volume
   is naturally small (`< 50 docs` per operation) — chunking adds complexity

@@ -38,7 +38,7 @@ I had a 24-hour log-observation gate open on crucio, one of my own projects: shi
 
 It came back clean. The window it actually searched started six hours *after* the gate opened.
 
-Nothing in the output says so, which is the part I think is worth writing down. A log query that searches the wrong window does not look any different from one that searches the right window and finds nothing.
+The output did not show the time window. An empty result looks the same whether the query searched the intended hours or missed them.
 
 A gate query has this shape: an anchor string that the fix logs, scoped to one service and bounded by a freshness window.
 

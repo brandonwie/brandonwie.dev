@@ -24,7 +24,7 @@ references:
 Amplitude export 파일에 `gzip.decompress()`를 호출했더니 알 수 없는
 에러가 났어요. 파일 이름이 `*.json.gz`여서 당연히 gzip 압축된 JSON이라고
 생각했는데, 아니었어요. 30분 디버깅 후에 첫 바이트를 hex-dump 해보니
-`PK`가 나왔어요 -- GZIP이 아니라 ZIP 파일의 magic bytes였어요.
+`PK`가 나왔어요. GZIP이 아니라 ZIP 파일의 magic bytes였어요.
 
 Amplitude Export API는 `.json.gz` 확장자를 가진 파일을 반환하는데, gzip
 파일이 아니에요. 안에 gzip 파일을 포함하는 ZIP 아카이브예요. 이
@@ -140,9 +140,7 @@ API는 요청당 하나의 ZIP 파일을 반환해요. 각 요청은 시간 단�
 | 429  | Rate limit 초과 | exponential backoff로 재시도      |
 | 504  | 서버 타임아웃   | 로그 남기고 건너뛰기              |
 
-404는 에러가 아니에요 -- 해당 시간 동안 이벤트가 기록되지 않았다는
-의미예요. 400은 응답이 4GB를 초과한다는 의미이므로, 시간 범위를 좁혀서
-재시도하면 돼요.
+해당 시간에 이벤트가 없으면 404가 반환돼요. 400은 응답이 4GB를 넘었다는 뜻이에요. 시간 범위를 좁혀 다시 요청하세요.
 
 ## 이 지식을 사용할 때
 

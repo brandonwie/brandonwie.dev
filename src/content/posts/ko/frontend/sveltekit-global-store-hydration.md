@@ -21,7 +21,7 @@ source_updated: '2026-08-02'
 translation_date: '2026-06-14'
 ---
 
-공유 `writable` store는 SvelteKit 앱에서 같은 데이터를 여러 component에 넘기는 가장 자연스러운 방법이에요. 그런데 한 페이지의 `onMount`에서만 채우면, 그 route에서만 채워지고 나머지 페이지는 전부 빈 store를 읽게 돼요. 한 화면에만 있던 기능을 사이트 전체로 끌어올리다가 이 문제를 만났는데, 해결의 핵심은 hydration을 _어떻게_ 하느냐가 아니라 _어디서_ 하느냐를 살짝 바꾸는 거였어요.
+SvelteKit에서는 공유 `writable` 스토어로 여러 컴포넌트에 같은 데이터를 넘길 수 있어요. 그런데 한 페이지의 `onMount`에서만 채우면, 그 route에서만 채워지고 나머지 페이지는 전부 빈 store를 읽게 돼요. 한 화면에만 있던 기능을 사이트 전체로 끌어올리다가 이 문제를 만났는데, 해결의 핵심은 hydration을 _어떻게_ 하느냐가 아니라 _어디서_ 하느냐를 살짝 바꾸는 거였어요.
 
 ## 어쩌다 마주쳤나
 
@@ -34,7 +34,7 @@ translation_date: '2026-06-14'
 그래서 **layout**을 단일 hydration 지점으로 만들면 돼요. 여기엔 SvelteKit의 두 가지 디테일이 깔끔하게 맞물려요.
 
 1. **`+layout.svelte`의 `data`는 layout 자신의 `load` 반환값이에요.** 자식 페이지와 병합된 데이터가 아니라서 거기서 `data.posts`로 store를 채워도 `posts`를 반환하는 페이지와 부딪히지 않아요.
-2. **`onMount` 대신 `$effect`를 써요.** layout instance는 client-side navigation 내내 살아 있어서 `onMount`는 딱 한 번만 실행돼요. 반면 `$effect`는 `data`가 바뀔 때마다 다시 돌기 때문에, EN↔KO로 오갈 때 그 locale의 post 묶음으로 자연스럽게 갈아끼워져요.
+2. **`onMount` 대신 `$effect`를 써요.** layout instance는 client-side navigation 내내 살아 있어서 `onMount`는 딱 한 번만 실행돼요. 반면 `$effect`는 `data`가 바뀔 때마다 다시 돌기 때문에, 영어와 한국어를 전환할 때 그 locale의 post 묶음으로 자연스럽게 갈아끼워져요.
 
 ## 해결 방법
 
@@ -77,7 +77,7 @@ export const load: LayoutLoad = ({ url }) => ({
 | ------------------------------- | ------------------- | --------------------- |
 | 실행 시점                       | route 하나          | 모든 navigation       |
 | 다른 route에서의 store          | 비어 있음           | 채워져 있음           |
-| `data` 변화에 반응 (EN↔KO)      | 안 함               | 함                    |
+| `data` 변화에 반응 (언어 전환)      | 안 함               | 함                    |
 | 어울리는 경우                   | 데이터가 페이지 한정 | 데이터가 사이트 전역  |
 
 ## 여기서 왜 `onMount`가 아니라 `$effect`인가

@@ -33,7 +33,7 @@ result = task1 >> task2  # result는 task2
 
 ## 린터 경고
 
-Python 린터가 사용되지 않는 표현식에 대해 경고할 수 있어요.
+표현식의 반환값을 사용하지 않으면 Python 린터가 경고할 수 있어요.
 
 ```python
 # 린터 경고: "Statement seems to have no effect"

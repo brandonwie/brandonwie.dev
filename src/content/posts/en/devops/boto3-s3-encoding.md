@@ -21,9 +21,9 @@ source_content_hash: 27bf5ca16ca0554a562034c8e1ce516280ebc6d3a5e9fc78a1019c0ed36
 expanded: true
 ---
 
-I hit this in an ETL pipeline that uploaded JSON manifests to S3: the `put_object()` call was passing a Python string where boto3 expects bytes, and GitHub Copilot flagged it in a pull request review before any test did. The error message — "Invalid type for parameter Body" — never mentions encoding, making the fix non-obvious if you don't already know the `str` vs `bytes` distinction in Python 3.
+I hit this in an ETL pipeline that uploaded JSON manifests to S3: the `put_object()` call was passing a Python string where boto3 expects bytes, and GitHub Copilot flagged it in a pull request review before any test did. The error message says "Invalid type for parameter Body" and omits encoding. The fix depends on knowing the difference between `str` and `bytes` in Python 3.
 
-## The Problem
+## The problem
 
 `json.dumps()` returns a Python `str` (Unicode text). But `boto3.client('s3').put_object()` expects the `Body` parameter to be `bytes`, `bytearray`, or a file-like object. Passing a `str` directly causes a runtime parameter validation error:
 
@@ -51,7 +51,7 @@ Invalid type for parameter Body, value: <str>, type: <class 'str'>,
 valid types: <class 'bytes'>, <class 'bytearray'>, file-like object
 ```
 
-## Why This Is Easy to Miss
+## Why this is easy to miss
 
 **The error message doesn't mention encoding.** It lists valid types but never suggests `.encode()`. If you don't already know that `json.dumps()` returns `str` (not `bytes`), the connection isn't obvious.
 
@@ -61,7 +61,7 @@ valid types: <class 'bytes'>, <class 'bytearray'>, file-like object
 
 **Tests may not catch it.** In my case, the `put_object` call sat in a code path that only ran during real S3 uploads. Local tests mocked the S3 client, so parameter validation never fired until the code reached a real S3 endpoint.
 
-## The Fix
+## The fix
 
 Always encode JSON strings to bytes using `.encode("utf-8")` before uploading:
 
@@ -101,21 +101,21 @@ s3_client.put_object(
 
 This makes it explicit that you're working with bytes, which is helpful in code review.
 
-## When to Encode
+## When to encode
 
 - Any time you call `s3.put_object()` with text content (JSON, CSV, plain text)
 - When building ETL pipelines that write output files to S3
 - When serializing Python objects to JSON for S3 storage
 - Any boto3 API that accepts a `Body` parameter with text data
 
-## When NOT to Encode
+## When not to encode
 
 - **Binary data** (images, PDFs, Parquet files) — these are already bytes; don't encode them
 - **File-like objects** — if you open a file with `open(path, "rb")`, pass the file handle directly; no `.encode()` needed
 - **`s3.upload_file()` or `s3.upload_fileobj()`** — these methods handle encoding internally and expect file paths or file objects, not byte strings
 - **AWS SDK v2 / resource API** — `s3.Object().put()` behaves the same way, but `s3.upload_file()` abstracts this away entirely
 
-## Places to Check in Your Codebase
+## Places to check in your codebase
 
 If you have an ETL pipeline, audit these common locations:
 

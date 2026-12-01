@@ -24,7 +24,7 @@ references:
 source_content_hash: de981162f6c789fe8af46da7f97fe49f1ac1df25cf901e5c092c5f352bd83e71
 ---
 
-FastAPI lifespan code runs before the application starts accepting requests. If startup awaits an optional dependency such as Kafka, Cloud Run cold starts can fail user-facing health checks and E2E probes even when the API could safely serve routes without that dependency. The misleading signal: a Kafka producer failure during startup looks like a service startup failure, even though the actual contract was narrower — the core write path should not wait for Kafka when the events it emits are best-effort observability.
+FastAPI lifespan code runs before the application starts accepting requests. If startup awaits an optional dependency such as Kafka, Cloud Run cold starts can fail user-facing health checks and E2E probes even when the API could safely serve routes without that dependency. A Kafka producer failure during startup looks like a full service outage. The core write path should keep running independently of Kafka when the events it emits are best-effort observability.
 
 The transferable lesson is the distinction between dependencies that gate correctness (database, auth) and dependencies that gate observability (event bus, audit fan-out, cache warmer). The first must block startup. The second must not.
 
@@ -50,13 +50,13 @@ async def lifespan(app: FastAPI):
     await stop_kafka_producer()
 ```
 
-Two things make this work. First, `asyncio.create_task` schedules the producer initialization without blocking the lifespan continuation — the app finishes coming up while the producer connects in the background. Second, the cancel-then-await shutdown sequence is needed because `stop_kafka_producer()` may also need to run cleanly, and we want to handle the case where init is still in flight when shutdown fires.
+Two things make this work. First, `asyncio.create_task` schedules the producer initialization without blocking the lifespan continuation. The app finishes coming up while the producer connects in the background. Second, the cancel-then-await shutdown sequence is needed because `stop_kafka_producer()` may also need to run cleanly, and we want to handle the case where init is still in flight when shutdown fires.
 
 ## Test it with latency, not connectivity
 
-A direct socket-based test would have been flaky — Kafka availability varies across CI environments, and a connection-refused error doesn't reliably reproduce the original startup-stall symptom. The regression check that actually catches the bug is latency-based: a slow `start_kafka_producer()` stub must not delay lifespan completion past the service startup budget.
+A direct socket test would have been flaky because Kafka availability varies across CI environments, and a connection-refused error doesn't reliably reproduce the original startup-stall symptom. The regression check that actually catches the bug is latency-based: a slow `start_kafka_producer()` stub must not delay lifespan completion past the service startup budget.
 
-This shape of test is generally more robust for "did we accidentally make this blocking again" than testing the dependency directly. The actual failure mode is "lifespan held the event loop too long," not "the dependency failed" — so the test should target the loop-holding behavior.
+This shape of test is generally more robust for "did we accidentally make this blocking again" than testing the dependency directly. The actual failure mode is "lifespan held the event loop too long," not "the dependency failed". The test should measure how long startup blocks.
 
 ## When this fits
 

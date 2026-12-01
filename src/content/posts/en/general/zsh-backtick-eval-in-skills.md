@@ -25,7 +25,7 @@ references:
 source_content_hash: 12e2569c2da649958205f1210d0f0e1ab9a2dba5351d0a5a83c8874887064dac
 ---
 
-I was writing a Claude Code SKILL.md file -- a markdown document that defines instructions for Claude's `/wrap` command. The skill worked fine on my colleague's machine. On mine, every invocation printed two lines of errors to stderr before doing anything useful:
+I was writing the Claude Code SKILL.md file that defines the `/wrap` command. The skill worked fine on my colleague's machine. On mine, every invocation printed two lines of errors to stderr before doing anything useful:
 
 ```text
 (eval):1: command not found: fixed
@@ -67,7 +67,7 @@ The `(eval)` prefix in the error messages is the key diagnostic clue. It tells y
 
 This bug is shell-specific. If your default shell is bash, backticks inside `eval` behave differently -- bash is more lenient about what constitutes a valid command substitution in certain contexts. The error surfaces on zsh, which is the default shell on macOS since Catalina. So a SKILL.md file that works fine on a Linux CI server with bash will break on a developer's MacBook.
 
-## The Fix
+## The fix
 
 Remove backtick formatting from text that contains shell-sensitive characters. The content does not need inline code styling to be readable.
 
@@ -88,9 +88,9 @@ If you need to preserve the formatting, consider restructuring the content so th
 If you see `(eval):N: command not found` errors in Claude Code, check these things:
 
 1. **Look for backtick pairs in your SKILL.md files** that surround characters with shell meaning (`!`, `$`, `()`, `{}`)
-2. **Check if the error text matches content in your skill file** -- the "command not found" string will be a word from your markdown
-3. **Verify your shell** -- run `echo $SHELL` to confirm you are on zsh
-4. **Test with bash** -- if the error disappears under `bash -c`, the issue is zsh-specific backtick handling
+2. **Check if the error text matches content in your skill file**. The "command not found" string will be a word from your markdown
+3. **Verify your shell**. Run `echo $SHELL` to confirm you are on zsh
+4. **Test with bash**. If the error disappears under `bash -c`, the issue is zsh-specific backtick handling
 
 ## Takeaway
 

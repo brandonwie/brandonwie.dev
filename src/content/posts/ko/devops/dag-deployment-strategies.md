@@ -30,7 +30,7 @@ references:
     type: official
 ---
 
-EC2에서 Docker Compose로 Airflow를 셋업하면서 제일 먼저 막힌 질문은 이거였어요.
+EC2에서 Docker Compose로 Airflow를 설정하다가 먼저 DAG 파일 배포 방법을 정해야 했어요.
 Git에 있는 DAG 파일을 실행 중인 컨테이너에 어떻게 전달하지? Airflow 공식 문서는
 여러 방법을 설명하면서도 하나를 추천하지 않아요. 초반에 전략을 잘못 고르면 팀이나
 인프라가 커졌을 때 마이그레이션이 고통스러워지고요.

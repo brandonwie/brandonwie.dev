@@ -29,9 +29,8 @@ system.
 
 3B treats that as an architecture problem.
 
-Friction is not only a feeling. It is data. If an agent hits a tool footgun,
-makes a wrong assumption, finds a missing rule, or gets blocked by permissions,
-the system wants that captured while the context is still fresh.
+An agent records unexpected tool behavior, wrong assumptions, missing rules,
+and permission failures while it still has the context.
 
 ## Capture happens at the moment of pain
 
@@ -169,5 +168,4 @@ they feel pain. The lesson is that agent pain can become governed evidence. Once
 the evidence is durable, the system can decide what deserves a rule, what
 deserves a hook, what deserves a knowledge entry, and what deserves deletion.
 
-That is a harness that fixes itself without pretending every fix should live
-forever.
+The workflow keeps the fixes it still needs and removes the ones it no longer uses.

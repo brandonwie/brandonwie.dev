@@ -24,13 +24,13 @@ references:
 source_content_hash: abb98255c5e0741f666b098aa464ed85f40357596728b1a2d6f689d2bfb360b1
 ---
 
-I was building a FuzzyFinder component -- a Ctrl+P search modal that shows a list of results and lets users arrow-key through them. The selected item needed to auto-scroll into view whenever the selection index changed. In Svelte 4, I would have reached for a reactive statement (`$: { }`), but this project uses Svelte 5, where reactive statements are replaced by runes.
+I was building a FuzzyFinder component, a Ctrl+P search modal that shows a list of results and lets users arrow-key through them. The selected item needed to auto-scroll into view whenever the selection index changed. In Svelte 4, I would have reached for a reactive statement (`$: { }`), but this project uses Svelte 5, where reactive statements are replaced by runes.
 
-That FuzzyFinder forced me to understand `$effect` properly -- how it tracks dependencies automatically, when it re-runs, and how cleanup works. Coming from React's `useEffect`, the mental model shift was bigger than I expected.
+Building FuzzyFinder taught me how `$effect` tracks dependencies automatically, when it re-runs, and how cleanup works. Coming from React's `useEffect`, the mental model shift was bigger than I expected.
 
 ---
 
-## The Syntax: Deceptively Simple
+## The syntax: deceptively simple
 
 At its most basic, `$effect` looks like this:
 
@@ -49,7 +49,7 @@ You write a function. Inside it, you reference reactive state. Svelte figures ou
 
 ---
 
-## Automatic Dependency Tracking
+## Automatic dependency tracking
 
 This is the biggest departure from React. In React, you explicitly list dependencies in the second argument to `useEffect`:
 
@@ -154,7 +154,7 @@ $effect(() => {
 });
 ```
 
-This pattern is familiar if you have used React's `useEffect`, but the timing differs in a subtle way. In React, cleanup runs on unmount and before re-execution (depending on your dependency array). In Svelte, cleanup always runs before the next execution and on unmount -- there is no conditional behavior because there is no dependency array. Every re-run gets a clean slate.
+This pattern is familiar if you have used React's `useEffect`, but the timing differs in a subtle way. In React, cleanup runs on unmount and before re-execution (depending on your dependency array). In Svelte, cleanup always runs before the next execution and on unmount. There is no conditional behavior because there is no dependency array. Every re-run gets a clean slate.
 
 This makes cleanup more predictable. You do not need to reason about which dependency change triggered the re-run to understand when cleanup fires.
 
@@ -182,7 +182,7 @@ Four patterns where `$effect` is the wrong choice:
 
 **One-time initialization.** For setup that runs once on mount -- adding event listeners to `window`, fetching initial data -- use `onMount()`. An `$effect` would re-run every time its dependencies change, which is wasteful if you only need it once.
 
-**Synchronous state updates in response to other state.** If `$effect` updates state A, which triggers another `$effect` that updates state B, you get cascading reactivity -- a chain of updates that is hard to debug and reason about. Restructure with `$derived` or consolidate the logic into a single reactive expression.
+**Synchronous state updates in response to other state.** If `$effect` updates state A, which triggers another `$effect` that updates state B, you get a chain of reactive updates that is hard to debug. Restructure with `$derived` or consolidate the logic into a single reactive expression.
 
 **Heavy computations on every state change.** `$effect` runs synchronously after render. Expensive operations like network requests or large DOM mutations should be debounced or guarded with explicit conditions to avoid performance problems.
 

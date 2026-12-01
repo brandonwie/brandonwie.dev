@@ -30,7 +30,7 @@ references:
 
 ## 한 명의 작성자, 세 개의 runtime
 
-AI coding agent를 두 개 넘게 돌려본 적 있다면 이미 겪어봤을 거예요. Claude Code는 설정을 `~/.claude/`에서 읽고 Codex는 `~/.codex/`에서 읽어요. 세 번째 agent인 AGY(Antigravity CLI)는 또 다른 데서 읽는데 사라진 Gemini CLI한테 물려받은 `~/.gemini/` 자리를 그대로 써요. CLI마다 자기가 읽을 경로를 코드에 박아두고 옆에 다른 agent가 있다는 건 몰라요.
+Claude Code는 설정을 `~/.claude/`에서 읽고 Codex는 `~/.codex/`에서 읽어요. 세 번째 agent인 AGY(Antigravity CLI)는 또 다른 데서 읽는데 사라진 Gemini CLI한테 물려받은 `~/.gemini/` 자리를 그대로 써요. CLI마다 자기가 읽을 경로를 코드에 박아두고 옆에 다른 agent가 있다는 건 몰라요.
 
 이제 규칙을 하나 적어봐요. "`git add -A`로 stage하지 마라." "symlink 말고 source of truth를 고쳐라." "Markdown 고치기 전에 frontmatter schema부터 확인해라." 이걸 세 agent가 다 따랐으면 좋겠어요. 제일 손쉬운 방법은 설정 트리 세 곳에 같은 규칙을 붙여넣는 거예요. 그런데 이 방법은 그 규칙을 두 번 다시 안 건드리는 동안만 잘 돌아가요. 한 곳에서 규칙을 다듬는 순간 나머지 두 곳은 슬그머니 낡기 시작하고 세 agent는 또 제각각 움직여요. 더 고약한 건 이제는 셋이 같은 규칙을 따른다고 _믿고_ 있다는 거예요.
 

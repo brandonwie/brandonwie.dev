@@ -288,8 +288,7 @@ crash site is evidence about headroom before it is evidence about fault.
 ## References
 
 - [Streaming Responses — HTTPX quickstart](https://www.python-httpx.org/quickstart/#streaming-responses)
-  — `httpx.stream()`, `iter_bytes()` vs `iter_raw()`, and the Content-Length
-  conditional-load pattern
+  Covers `httpx.stream()`, the difference between `iter_bytes()` and `iter_raw()`, and how to decide whether to load the response based on Content-Length.
 - [Streaming responses (async) — HTTPX](https://www.python-httpx.org/async/#streaming-responses)
   — the same mechanics for an async client
 - [Installing a parser — Beautiful Soup documentation](https://www.crummy.com/software/BeautifulSoup/bs4/doc/#installing-a-parser)

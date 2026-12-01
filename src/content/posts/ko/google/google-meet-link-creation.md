@@ -53,7 +53,7 @@ Calendar API 방식은 conferenceData가 포함된 임시 캘린더 이벤트를
 
 ### 왜 이 방식이 동작하는가
 
-1. **범용 호환성**: 무료 Gmail과 유료 Workspace 계정 모두에서 동작해요 — 계정 유형에 따른 제한이 없어요
+1. **범용 호환성**: 무료 Gmail과 유료 Workspace 계정 모두에서 동작해요. 계정 유형에 따른 제한이 없어요
 2. **이벤트 삭제 후에도 Meet 링크 유지**: 임시 캘린더 이벤트를 삭제해도 회의실은 계속 접근 가능해요
 3. **명확한 소유권**: 캘린더 소유자가 회의 호스트가 되고, 캘린더 쓰기 권한이 회의 생성 권한으로 매핑돼요
 4. **최소 오버헤드**: 이벤트 생성, 링크 추출, 이벤트 삭제 — 1초 안에 끝나는 API 호출 세 번이에요
@@ -93,7 +93,7 @@ event.conferenceData = {
 
 나중에 기존 이벤트에서 Meet 링크를 *제거*해야 할 일이 생겼어요. 이것도 별도의 디버깅 세션이 됐죠.
 
-`hangoutLink`는 Google Calendar API에서 **읽기 전용**이에요 — `conferenceData`에서 파생되는 값이라 직접 설정할 수 없어요. Meet 링크를 제거하려면 `conferenceDataVersion: 1`과 함께 `conferenceData: null`을 보내야 해요.
+`hangoutLink`는 Google Calendar API에서 **읽기 전용**이에요. `conferenceData`에서 파생되는 값이라 직접 설정할 수 없어요. Meet 링크를 제거하려면 `conferenceDataVersion: 1`과 함께 `conferenceData: null`을 보내야 해요.
 
 ### 세 가지 상태 의미론
 
@@ -113,7 +113,7 @@ API는 `conferenceData`의 값과 `conferenceDataVersion` 설정 여부에 따�
 
 ### TypeScript 타입 갭
 
-Google의 `googleapis` npm 패키지 타입은 `conferenceData`를 `Schema$ConferenceData | undefined`로 정의해요 — union에 `null`이 없어요. 하지만 REST API는 conference data를 제거하기 위해 `null`을 _실제로_ 받아들여요. type assertion으로 우회해야 해요:
+Google의 `googleapis` npm 패키지 타입은 `conferenceData`를 `Schema$ConferenceData | undefined`로 정의해요. Union에 `null`이 없어요. 하지만 REST API는 conference data를 제거하기 위해 `null`을 _실제로_ 받아들여요. type assertion으로 우회해야 해요:
 
 ```typescript
 // Google's types don't model null for request semantics
@@ -124,14 +124,14 @@ TypeScript 타입과 실제 API 의미론이 맞지 않는 경우예요. REST AP
 
 ## 핵심 교훈
 
-1. **계정 유형 요구사항을 먼저 확인하세요** — API마다 무료/유료 계정에서 다른 기능을 제공할 수 있어요. 접근 방식을 확정하기 전에 둘 다 테스트하세요.
+1. **계정 유형 요구사항을 먼저 확인하세요**. API마다 무료/유료 계정에서 다른 기능을 제공할 수 있어요. 접근 방식을 확정하기 전에 둘 다 테스트하세요.
 
-2. **"새롭고 반짝이는" 것이 항상 좋은 건 아니에요** — Meet REST API(2024년 2월 출시)가 이상적으로 보였지만, 더 오래된 Calendar API 방식에는 없는 치명적인 제한이 있었어요.
+2. **"새롭고 반짝이는" 것이 항상 좋은 건 아니에요**. Meet REST API(2024년 2월 출시)가 이상적으로 보였지만, 더 오래된 Calendar API 방식에는 없는 치명적인 제한이 있었어요.
 
-3. **우회 방법이 영구적인 해결책이 될 수 있어요** — 임시 이벤트를 만들고 삭제하는 건 이상하게 느껴지지만, Google이 직접 권장하는 방식이에요. 다만, 앱이 이미 실제 캘린더 이벤트를 생성한다면 그 호출에 편승하세요 — 오버헤드 제로이고, Meet 링크가 실제 이벤트에 연결돼요.
+3. **우회 방법이 영구적인 해결책이 될 수 있어요**. 임시 이벤트를 만들고 삭제하는 건 이상하게 느껴지지만, Google이 직접 권장하는 방식이에요. 다만, 앱이 이미 실제 캘린더 이벤트를 생성한다면 같은 요청에서 Meet 링크를 생성하세요. 추가 호출 없이 실제 이벤트에 Meet 링크를 연결할 수 있어요.
 
-4. **200 OK 응답이 거짓말할 수 있어요** — `conferenceDataVersion`이 빠지면 Google은 요청을 받아들이고 아무것도 안 해요. 상태 변경은 항상 후속 조회로 확인하세요.
+4. **200 OK를 받아도 링크가 삭제되지 않을 수 있어요.** `conferenceDataVersion`이 빠지면 Google은 요청을 받아들이고 아무것도 안 해요. 상태 변경은 항상 후속 조회로 확인하세요.
 
-5. **타입 정의가 API 현실보다 뒤처질 수 있어요** — 공식 타입이 유효한 API 상태(예: 제거를 위한 `null`)를 모델링하지 않을 때는 REST 문서를 확인하고 타겟 type assertion을 사용하세요.
+5. **타입 정의가 API 현실보다 뒤처질 수 있어요**. 공식 타입이 유효한 API 상태(예: 제거를 위한 `null`)를 모델링하지 않을 때는 REST 문서를 확인하고 타겟 type assertion을 사용하세요.
 
-6. **가능하면 편승하세요** — 이미 `events.insert()`나 `events.update()`를 호출하고 있다면, 별도의 임시 이벤트 왕복 대신 `conferenceData.createRequest`를 포함시키세요. 오버헤드 제로이고, Meet 링크가 실제 이벤트에 의미적으로 바인딩돼요.
+6. **이미 보내는 이벤트 요청을 사용하세요.** 이미 `events.insert()`나 `events.update()`를 호출하고 있다면, 별도의 임시 이벤트 왕복 대신 `conferenceData.createRequest`를 포함시키세요. 오버헤드 제로이고, Meet 링크가 실제 이벤트에 의미적으로 바인딩돼요.

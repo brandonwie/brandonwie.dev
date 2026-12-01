@@ -34,7 +34,7 @@ because connection to the database already established.
 
 ## 원인
 
-NestJS 앱 부팅 방식의 `ormconfig.ts`가 문제에요.
+`ormconfig.ts`가 NestJS 앱 전체를 시작해서 생긴 문제예요.
 
 ```typescript
 export default NestFactory.create(AppModule).then((app) => {
@@ -97,8 +97,8 @@ export default dataSource;
 
 **환경 파일 확인은 필수에요.**
 
-- `.env` → 로컬 DB(안전)
-- `.env.development` → AWS 개발 DB
-- `.env.production` → AWS 운영 DB
+- `.env`는 로컬 DB에 연결해요.
+- `.env.development`는 AWS 개발 DB에 연결해요.
+- `.env.production`은 AWS 운영 DB에 연결해요.
 
 실수로 잘못된 환경 파일을 사용하면 실제 DB가 변경될 수 있어요.

@@ -98,7 +98,7 @@ query_result = client.models.embed_content(
 )
 ```
 
-인덱싱 루프를 짜기 전에 알아둘 제약이 세 가지 있어요. Vertex AI에서 `gemini-embedding-001` 요청은 "can only include a single input text"라서 배치를 얼마나 묶을 수 있는지는 어떤 API surface를 쓰느냐에 달려 있어요. 입력 텍스트 하나당 2,048 토큰 제한이 있고 `autoTruncate` 기본값이 `true`라서 너무 긴 chunk를 조용히 자르는 대신 에러로 알고 싶다면 `false`로 두면 돼요. 그리고 `output_dimensionality`로 vector를 줄이면 정규화는 직접 해야 해요. 이 모델은 3,072차원 전체 출력만 normalized 상태로 돌아오거든요.
+인덱싱 루프를 짜기 전에 알아둘 제약이 세 가지 있어요. Vertex AI에서 `gemini-embedding-001` 요청은 "can only include a single input text"라서 배치를 얼마나 묶을 수 있는지는 어떤 API surface를 쓰느냐에 달려 있어요. 입력 텍스트 하나당 2,048 토큰 제한이 있고 `autoTruncate` 기본값이 `true`라서 너무 긴 chunk를 조용히 자르는 대신 에러로 알고 싶다면 `false`로 두면 돼요. `output_dimensionality`로 벡터 차원을 줄인다면 직접 정규화해야 해요. 이 모델은 3,072차원 전체 출력만 normalized 상태로 돌아오거든요.
 
 ## 새 모델에서 바뀐 것
 

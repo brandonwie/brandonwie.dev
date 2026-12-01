@@ -25,7 +25,7 @@ The classic check-then-insert race condition is one of those bugs that never app
 
 ---
 
-## The Problem
+## The problem
 
 The check-then-insert pattern without locking looks correct but hides a race condition:
 
@@ -55,7 +55,7 @@ Two processes check for the same record at the same instant. Both find nothing. 
 
 ---
 
-## The Solution: Pessimistic Write Lock
+## The solution: Pessimistic Write Lock
 
 The fix is `SELECT FOR UPDATE` — a SQL construct that locks the matching row so other transactions must wait before reading it. By wrapping the check-then-insert in a transaction with a pessimistic write lock, the second process blocks at the SELECT until the first process commits:
 
@@ -117,7 +117,7 @@ async createIfNotExists(integrationId: number, calendarId: string) {
 }
 ```
 
-This two-layer defense — pessimistic lock for the common case, duplicate key catch for the edge case — is robust against any timing scenario. The lock handles the case where a row exists, and the error handler covers the case where it doesn't.
+The pessimistic lock covers the case where the row already exists. If there is no row to lock, the duplicate-key handler covers competing inserts.
 
 ## Lock Types
 
@@ -140,15 +140,15 @@ Pessimistic locking isn't the only way to handle concurrent access. Here's how t
 | Unique constraint only | Simple                | Causes errors, wastes API calls |
 | **Pessimistic lock**   | Standard SQL pattern  | Brief lock contention           |
 
-## When to Use
+## When to use
 
 Choosing the right concurrency strategy depends on your access patterns:
 
-- ✅ Preventing duplicate INSERT on same key
-- ✅ Critical resources with low contention
-- ✅ External API calls after DB check (don't waste API calls)
-- ❌ High-frequency concurrent access (consider optimistic)
-- ❌ Long-running operations (locks block others)
+- Prevent duplicate inserts for the same key.
+- Protect shared resources when contention is low.
+- Check the database before making an external API call.
+- Consider optimistic locking for frequent concurrent access.
+- Avoid holding locks during long operations because they block other transactions.
 
 ## TypeORM Implementation
 

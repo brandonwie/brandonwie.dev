@@ -205,7 +205,7 @@ terraform {
 6. **remote state와 locking을 설정하세요.** state를 중앙에서 관리하면 대부분의
    drift를 예방할 수 있어요.
 
-## 마무리
+## 복구 전에 Terraform 상태 백업하기
 
 Terraform state 복구는 패턴이 정해져 있어요. 백업하고, 읽기 전용으로 맞춰보고, 빠진 리소스를 import하고, 설정 drift를 고치고, `plan`으로 확인해요. 핵심은 무엇이 state에 쓰일지 읽기 전에는 아무것도 쓰지 못하게 하는 거예요. 그래서 아직 실행은 되더라도 deprecated된 `terraform refresh`는 습관에서 지울 만해요. Remote state와 locking은 처음부터 설정해 두면 drift 상황 대부분을 막아줘요. 그래도 drift가 생기면, 파악 → import → 수정 → 검증 순서가 운영 리소스를 날리지 않고 깨끗한 state로 돌아가는 길이에요.
 

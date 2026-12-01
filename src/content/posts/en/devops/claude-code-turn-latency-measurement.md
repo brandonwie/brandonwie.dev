@@ -32,11 +32,11 @@ references:
     type: official
 ---
 
-A reported 5x slowdown in Claude Code sessions after a recent release needed verification before I touched any config. Perception is unreliable — users remember painful cases more than routine ones, and reported magnitudes can be off by 2x in either direction. I needed an objective number before deciding what to investigate.
+Users reported that Claude Code sessions were 5x slower after a release. Slow sessions stand out, and estimates can be off by a factor of two in either direction. I wanted to measure the change before touching the configuration.
 
-The good news: Claude Code already writes full session transcripts to `~/.claude/projects/{project_slug}/*.jsonl`, one line per message, each carrying a millisecond-precision `timestamp` field. Every past session is measurable from ground truth — no new instrumentation required. The data is already on disk.
+Claude Code already writes each session to `~/.claude/projects/{project_slug}/*.jsonl`. It writes one line per message and records its `timestamp` to the millisecond, so I could measure past sessions using the files on disk.
 
-The bad news: the JSONL format has quirks that caught me four separate times across two measurement efforts. Two were analysis errors I had to self-correct; two were contamination traps — one from a parallel session writing the same config, another from the measurement targets being silently disabled during the tracking window. This post covers the approach, all four traps, the reference output from the baseline I took, and why I chose retroactive transcript parsing over the other options.
+Four errors affected the two measurements. I made two mistakes in the analysis. A parallel session wrote to the same configuration, and some measurement targets stopped running during the tracking window. The examples below explain how I found each error and why I measured from existing transcripts.
 
 ## Why after-the-fact measurement is the right tool here
 
@@ -46,7 +46,7 @@ Three things make this kind of investigation hard, and they combine into a speci
 2. **Perception bias is real and cuts both ways.** A user's reported magnitude of a slowdown might be 2x off in either direction. You need an objective number to reconcile.
 3. **Claude Code's own logging is opaque.** There is no built-in "show me P90 latency for last week" flag. You have to dig the data out of somewhere.
 
-What rescues this situation is the JSONL transcripts. They are plain-text, append-only, one-line-per-message logs of every session, written automatically by Claude Code to `~/.claude/projects/{slug}/`. Each line is a JSON object with a `timestamp` field accurate to the millisecond. That means a measurement tool can walk the transcripts retroactively and produce a per-turn latency distribution for any historical period — as long as the tool knows how to handle the quirks.
+The JSONL transcripts let me measure past sessions. They are plain-text, append-only, one-line-per-message logs of every session, written automatically by Claude Code to `~/.claude/projects/{slug}/`. Each line is a JSON object with a `timestamp` field accurate to the millisecond. That means a measurement tool can walk the transcripts retroactively and produce a per-turn latency distribution for any historical period — as long as the tool knows how to handle the quirks.
 
 ## Four traps I walked into
 

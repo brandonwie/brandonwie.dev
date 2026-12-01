@@ -50,7 +50,7 @@ $ git log -1 --pretty=format:'%H %s'
 [graphify watch] Rebuild failed: Graph has 5196 nodes - too large for HTML viz.
 ```
 
-watcher가 들고 있던 어떤 상태가 `git log`의 HEAD 읽기와 겹친 것 같아요. `git rev-parse HEAD`는 `.git/HEAD`를 그냥 읽는 얇은 wrapper라서 hook과의 접점이 거의 없어요. `git log`는 일을 더 많이 해요 — commit을 렌더링하고, first-parent를 따라가고, 출력을 포맷해요. 그만큼 hook이 file descriptor나 환경 변수에 남긴 부수효과에 흔들릴 여지도 커요.
+watcher가 들고 있던 어떤 상태가 `git log`의 HEAD 읽기와 겹친 것 같아요. `git rev-parse HEAD`는 `.git/HEAD`를 그냥 읽는 얇은 wrapper라서 hook과의 접점이 거의 없어요. `git log`는 일을 더 많이 해요. commit을 렌더링하고, first-parent를 따라가고, 출력을 포맷해요. 그만큼 hook이 file descriptor나 환경 변수에 남긴 부수효과에 흔들릴 여지도 커요.
 
 이건 가설이지 증명된 게 아니에요. reproducer는 race를 잡을 만큼 짧은 succession으로 graphify watcher + `git log`를 실행해야 하는데, 계측이 어려워요. watcher 자신의 로그("Rebuild failed: Graph has 5196 nodes — too large for HTML viz")는 무관하고, git이나 watcher 어느 쪽도 HEAD-state sync gap에 대한 깔끔한 에러를 안 줘요.
 

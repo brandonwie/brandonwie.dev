@@ -76,7 +76,7 @@ I use `*` when the emphasized word may take a suffix with no space. That is the 
 
 Reading the spec explained why the closing `_` stayed literal, but it did not find the 13 lines. Those showed up only after a render, then a scan. The source looks intentional, so a diff review misses them until a parser refuses to close the delimiter. The check that caught them was the project's own parser at the time, micromark 4.0.2 under mdsvex.
 
-If a Hangul syllable touches the closing `_`, that run does not become emphasis, and `*` still closes there.
+If a Hangul syllable directly follows the closing `_`, Markdown leaves the underscores in the output. A closing `*` still marks emphasis there.
 
 ## References
 

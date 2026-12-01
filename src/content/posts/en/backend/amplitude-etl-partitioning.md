@@ -29,9 +29,9 @@ Amplitude's Export API hands you files whose names look like dates. A file calle
 
 I worked through the partitioning logic of an Amplitude ETL pipeline, and that single distinction turned out to decide whether the refined layer is correct or quietly wrong.
 
-## The Problem
+## The problem
 
-When ingesting Amplitude event data into a data lake, raw files are organized by arrival time — the hour the export API returned them. But events inside those files can belong to earlier dates: late-arriving data from mobile devices that were offline, or batched uploads that got delayed. If the ETL partitions refined data by arrival time instead of event time, analytics queries produce incorrect results. Events appear on the wrong date, and any daily metric derived from those partitions is inaccurate.
+The raw data lake files use arrival time, the hour the Amplitude export API returned them. The events can have older timestamps when a mobile device goes offline or a batch upload runs late. If the ETL partitions refined data by arrival time instead of event time, analytics queries produce incorrect results. Events appear on the wrong date, and any daily metric derived from those partitions is inaccurate.
 
 The raw file naming makes this worse. The `2026-01-25_18` segment looks like a date partition, but it is the export hour, not the event hour. Anyone reading the S3 structure for the first time would naturally assume the date in the filename is when the events occurred.
 
@@ -53,7 +53,7 @@ def write_to_s3(df, output_path, partition_cols=["dt"]):
 
 `mode("append")` is important here — it allows late-arriving data to be added to existing partitions. Spark creates `part-*.parquet` files within each `dt=YYYY-MM-DD/` directory. The trade-off is that rerunning the ETL creates duplicate files in a partition. You need downstream deduplication to handle this, or an overwrite strategy with careful partition management.
 
-## Options I Considered
+## Options I considered
 
 | Option                                    | Pros                                      | Cons                                                               |
 | ----------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------ |
@@ -128,7 +128,7 @@ It is a two-line change, and it is the difference between a test run that is gen
 
 ## Takeaway
 
-When building an ETL pipeline for event data from Amplitude — or any analytics platform carrying mobile SDK data — partition by `event_time`, not arrival time. Late-arriving data is normal with mobile SDKs: offline users, batched uploads, and network retries push events into export files hours or days after they happened. Arrival-time partitioning misplaces those events silently, and every dashboard built on the partitions inherits the error.
+When building an ETL pipeline for event data from Amplitude, or any analytics platform carrying mobile SDK data — partition by `event_time`, not arrival time. Late-arriving data is normal with mobile SDKs: offline users, batched uploads, and network retries push events into export files hours or days after they happened. Arrival-time partitioning misplaces those events silently, and every dashboard built on the partitions inherits the error.
 
 ## References
 

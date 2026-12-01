@@ -42,7 +42,7 @@ Recent Claude Code (and Opus 4.7) updates added very long built-in tool descript
 
 The `serena setup claude-code` CLI handles step 1 only. Steps 2 and 3 are manual. And in a dual-profile setup (`cpers` runs Claude with `CLAUDE_CONFIG_DIR=~/.claude`, `cwork` with `CLAUDE_CONFIG_DIR=~/.claude-work`), even step 1 needs to be re-run per profile because the installer ignores the env var.
 
-## Difficulties Encountered
+## Difficulties encountered
 
 ### 1. The Dual-Profile Installer Trap
 
@@ -52,7 +52,7 @@ The `serena setup claude-code` CLI handles step 1 only. Steps 2 and 3 are manual
 claude mcp add --scope user serena -- serena start-mcp-server --context=claude-code --project-from-cwd
 ```
 
-`claude mcp add --scope user` writes to `$HOME/.claude.json` unconditionally — NOT to whichever path `CLAUDE_CONFIG_DIR` resolves to. So in a dual-profile setup:
+`claude mcp add --scope user` always writes to `$HOME/.claude.json`, even when `CLAUDE_CONFIG_DIR` points elsewhere. So in a dual-profile setup:
 
 ```text
 ~/.claude.json              ← installer writes here (default home store)
@@ -79,7 +79,7 @@ Serena's docs example shows:
 claude --system-prompt="$(serena prompts print-cc-system-prompt-override)"
 ```
 
-A common (incorrect) assumption: `--system-prompt` is `--print`-mode-only, forcing interactive launchers to use `--append-system-prompt` instead. Wrong — both flags work in interactive Claude Code (verified via `claude --help`). The substantive difference:
+A common (incorrect) assumption: `--system-prompt` is `--print`-mode-only, forcing interactive launchers to use `--append-system-prompt` instead. Both flags work in interactive Claude Code (verified via `claude --help`). The substantive difference:
 
 | Flag                     | Behavior                                    |
 | ------------------------ | ------------------------------------------- |
@@ -253,7 +253,7 @@ The five obvious approaches and the trade-offs that made the env-override + SoT 
 | `claude mcp add --scope project` per repo        | Repo-scoped                                  | Defeats "global" intent — must remember to install per repo.                                               |
 | Skip auto-approve hook                           | Simpler                                      | Loses blanket-approval coverage for destructive Serena calls in `acceptEdits` mode.                        |
 
-The chosen approach (env-override + SoT symlinks + shell-launcher injection) keeps the install global, leverages existing 3B SoT pipelines, and degrades gracefully when Serena is uninstalled.
+The chosen approach (env-override + SoT symlinks + shell-launcher injection) keeps the install global, uses the existing 3B source-of-truth scripts, and degrades gracefully when Serena is uninstalled.
 
 ## Key takeaways for any multi-profile MCP install
 

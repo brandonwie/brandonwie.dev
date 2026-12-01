@@ -25,9 +25,9 @@ source_content_hash: 339fc6bf60fc5ea4f0b9e73daea3a23ea001f1025b936e24ab0377ed2fe
 expanded: true
 ---
 
-I manage my dotfiles with GNU Stow — it creates symlinks from system config paths (like `~/.config/gh/config.yml`) back to a dotfiles repo, making the repo the single source of truth. The problem: applications like `gh` and Karabiner-Elements silently overwrite these symlinks with regular files during updates, breaking the source-of-truth model without any warning.
+I manage my dotfiles with GNU Stow, which creates symlinks from system config paths (like `~/.config/gh/config.yml`) to the files I maintain in the dotfiles repo. Applications like `gh` and Karabiner-Elements silently overwrite these symlinks with regular files during updates, breaking the source-of-truth model without any warning.
 
-## The Silent Breakage
+## The silent breakage
 
 When an app updates its configuration, it typically:
 
@@ -71,7 +71,7 @@ In practice, running this across all Stow packages produces output like:
 
 This looks fine — until you discover that the per-file check is wrong in subtle ways.
 
-## Three Traps I Hit Building This
+## Three traps i hit building this
 
 I built `stow-doctor.sh` over several sessions, and three traps surfaced that turned what looked like a 30-minute script into a multi-day exercise. They're worth describing in detail because each one produces convincingly wrong output.
 
@@ -83,7 +83,7 @@ The first time I tried to onboard a package whose `~/.config/{pkg}` directory al
 existing target is not owned by stow: .config/{pkg}
 ```
 
-I assumed `--adopt` was a general "import everything that's currently here" flag. It isn't. `--adopt` is designed to adopt **individual files** into the package and re-link them — it has no strategy for merging an entire pre-existing directory tree. The fix is to remove the existing directory (or symlink) first, then run plain `stow` to create the directory-level symlink fresh.
+I assumed `--adopt` was a general "import everything that's currently here" flag. It isn't. `--adopt` is designed to adopt **individual files** into the package and re-link them. It has no strategy for merging an entire pre-existing directory tree. The fix is to remove the existing directory (or symlink) first, then run plain `stow` to create the directory-level symlink fresh.
 
 ### Trap 2: Tree folding produces false positives in leaf-only checks
 
@@ -158,7 +158,7 @@ Two important properties of this fix:
 
 ### Trap 3: Legacy path drift hides behind compat shims
 
-After moving the dotfiles repo from `~/dev/personal/dotfiles` to `~/dev/personal/3b/dotfiles`, all my stow symlinks still appeared healthy. They shouldn't have — they were pointing at the old location. What was happening: a compatibility symlink at the old path (`~/dev/personal/dotfiles → ~/dev/personal/3b/dotfiles`) was making the stow symlinks resolve via two-hop indirection, so everything looked fine.
+After moving the dotfiles repo from `~/dev/personal/dotfiles` to `~/dev/personal/3b/dotfiles`, all my stow symlinks still appeared healthy. The links still pointed at the old location. A compatibility symlink at the old path (`~/dev/personal/dotfiles → ~/dev/personal/3b/dotfiles`) was making the stow symlinks resolve via two-hop indirection, so everything looked fine.
 
 The trap is that this "healthy" state has a hidden dependency on the compat shim. If the shim is ever removed, every stow-owned config silently breaks at the same time. The fix is to **re-stow from the canonical path** during repo migrations so the symlinks point directly to the new location, with no compatibility hop in between.
 
@@ -177,13 +177,13 @@ This does two things:
 1. **Adopt:** Moves the system file into the repo (overwriting the repo version)
 2. **Restow (`-R`):** Re-creates the symlink from the system path to the repo
 
-After repair, always check `git diff` in the dotfiles repo. The adopted file may differ from what was in the repo — the app may have added new settings or changed values during its update. You can either commit the new version (accepting the app's changes) or `git checkout` to restore the repo version (the symlink stays either way).
+After repair, always check `git diff` in the dotfiles repo. During an update, the app may add or change settings in the file you adopt. You can either commit the new version (accepting the app's changes) or `git checkout` to restore the repo version (the symlink stays either way).
 
 Remember that `--adopt` only handles file conflicts. If the failure was a directory conflict (Trap 1), you need to remove the existing directory first, then run plain `stow`.
 
 ## Handling `.stow-local-ignore`
 
-Stow packages often contain non-config files (documentation, scripts, READMEs). The `.stow-local-ignore` file lists Perl regular expressions, one per line, and any file or directory in the package matching one of them is skipped during linking. That rule is written in the manual source — [`doc/stow.texi` at the v2.4.1 tag](https://github.com/aspiers/stow/blob/v2.4.1/doc/stow.texi#L590), which is Texinfo markup rather than rendered docs. When running health checks, you need to exclude these same patterns — otherwise your doctor script reports "missing" files that were intentionally excluded.
+Stow packages often contain non-config files (documentation, scripts, READMEs). The `.stow-local-ignore` file lists Perl regular expressions, one per line, and any file or directory in the package matching one of them is skipped during linking. That rule is written in the manual source — [`doc/stow.texi` at the v2.4.1 tag](https://github.com/aspiers/stow/blob/v2.4.1/doc/stow.texi#L590), which is Texinfo markup rather than rendered docs. When running health checks, you need to exclude these same patterns. Otherwise your doctor script reports "missing" files that were intentionally excluded.
 
 ## When to Run Health Checks
 
@@ -195,7 +195,7 @@ Run the symlink health check:
 - After moving or restructuring the dotfiles repo (Trap 3)
 - Periodically (weekly or monthly) as a safety net
 
-## Key Points
+## Key points
 
 - Apps silently overwrite symlinks on update — no warning is given
 - Detection: walk ancestor directories first, then check `[[ -L "$file" ]]` and verify the symlink target

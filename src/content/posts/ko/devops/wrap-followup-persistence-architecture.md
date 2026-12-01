@@ -27,7 +27,7 @@ session-state 대시보드를 오늘 journal 하나만 보고 다시 그리면, 
 1. **전체 덮어쓰기 regeneration** — Priorities 섹션을 오늘 신호에서만 다시 그리면서 어제 풀리지 않은 항목이 같이 빠져요.
 2. **단일 source 탐색** — 한 file pattern만 훑어요. project 단위 "Next Session" 섹션(`projects/{p}/todos.md`)이 안 보여요.
 3. **대화에서만 언급된 follow-up** — "next session: do X"라고 말은 했지만 journal에 안 적으면 `/clear`에서 같이 죽어요.
-4. **태그 없는 항목** — `(project)` prefix가 없으면 downstream으로 라우팅이 안 돼요.
+4. **태그 없는 항목.** `(project)`로 시작하지 않는 항목은 해당 프로젝트 목록으로 보낼 수 없어요.
 
 여기서 다루는 시스템은 제가 직접 쓰는 session-wrap skill이에요. `/wrap`은 코딩 session이 끝날 때 번호가 붙은 step을 정해진 순서대로 돌려요. 그날 있었던 일을 journal에 적고, 프로젝트 전반에서 아직 열려 있는 항목을 모아 `ACTIVE-STATUS.md` 대시보드를 다시 그려요. 아래 나오는 step 번호(5.65, 5.7, 9)는 그 순서 안의 위치이고, v1.3.0도 그 skill의 버전이에요. 어디서 설치할 수 있는 물건은 아니에요.
 
@@ -94,7 +94,7 @@ rollout하면서 세 가지에 걸렸어요.
 
 ## 실용적인 takeaway
 
-Cross-session 상태는 누락 모드마다 따로 방어막이 있을 때만 살아남아요. Durable-source-only로 다시 그리면 덮어쓰기 모드가 죽어요. 다중 source 누적 스캔이 탐색 모드를 죽여요. keyword로 발동하는 conversation 추출과 한 번의 batched prompt가 대화 모드를 죽여요. 자동으로 도출되는 project 태그와 부드러운 경고가 태그 누락 모드를 죽여요. generator + lock 조합은 skill 내부 머지보다 parallel-wrap 동시성 아래에서 안전한데, one-user 도구라도 별도 Node script로 빼낼 가치가 있어요.
+세션이 바뀌어도 후속 작업을 보존하려면 항목이 빠지는 경우를 각각 처리해야 해요. Durable-source-only로 다시 그리면 덮어쓰기 모드가 죽어요. 다중 source 누적 스캔이 탐색 모드를 죽여요. keyword로 발동하는 conversation 추출과 한 번의 batched prompt가 대화 모드를 죽여요. 자동으로 도출되는 project 태그와 부드러운 경고가 태그 누락 모드를 죽여요. generator + lock 조합은 skill 내부 머지보다 parallel-wrap 동시성 아래에서 안전한데, one-user 도구라도 별도 Node script로 빼낼 가치가 있어요.
 
 ## References
 

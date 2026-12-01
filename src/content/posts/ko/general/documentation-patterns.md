@@ -26,7 +26,7 @@ references:
     type: authoritative
 ---
 
-이 패턴은 근본적인 문제를 해결해요: 세션이 끝나거나 연결이 끊기면 소중한 인사이트가 사라진다는 것이죠.
+세션이 끝나거나 연결이 끊겨도 판단 근거를 다시 찾을 수 있게 메모를 남겨요.
 
 단일 buffer 파일(`.claude/buffer.md`)에 중요한 순간을 즉시 기록해요. 세션 끝에 `/wrap`을 실행하면 항목들이 journal과 knowledge 파일로 처리돼요.
 
