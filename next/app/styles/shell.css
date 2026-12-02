@@ -30,9 +30,7 @@
 		top: 0;
 		z-index: 50;
 		border-bottom: 1px solid var(--line);
-		background-color: color-mix(in srgb, var(--bg) 88%, transparent);
-		backdrop-filter: blur(10px);
-		-webkit-backdrop-filter: blur(10px);
+		background-color: var(--bg);
 	}
 
 	.site-header__in {
@@ -87,11 +85,16 @@
 	}
 
 	.site-nav a[aria-current='page'] {
+		position: relative;
 		color: var(--ink);
-		text-decoration: underline;
-		text-decoration-color: var(--accent);
-		text-decoration-thickness: 2px;
-		text-underline-offset: 0.45em;
+	}
+
+	.site-nav a[aria-current='page']::after {
+		position: absolute;
+		inset-inline: 0.6rem;
+		inset-block-end: 0.25rem;
+		border-block-end: 2px solid var(--accent);
+		content: '';
 	}
 
 	/* The `[K]` hint beside a control. Hidden where there is no keyboard to press. */

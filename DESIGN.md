@@ -275,6 +275,8 @@ paragraphs break between words (`word-break: keep-all`).
 - Long-form text (`.prose`) is 1.0625rem to 1.1875rem with a 1.75 line height
   and a 44rem measure.
 - Post and page titles are 1.875rem to 2.75rem, weight 700, balanced wrapping.
+  On the home page the author's name serves as a masthead, scaling from 2.25rem
+  to 3.75rem at weight 600.
 
 ## Layout
 
@@ -282,8 +284,9 @@ One page column, 68rem wide at most, with a gutter that grows with the screen.
 The sticky header is 3.5rem tall. Reading text keeps a 44rem measure inside the
 column.
 
-- The home page is the whole post index: one search box, category tabs, then
-  every post in year groups.
+- The home page groups every post by year. The result count sits beside search
+  on wide screens and above it on phones. Category tabs underline the selected
+  filter. From 48rem, each year stays in the left margin as its entries scroll.
 - A post is one text column. From 68rem a sticky rail to its right holds the
   contents and the share actions. Below that the contents are a collapsed block
   above the text.

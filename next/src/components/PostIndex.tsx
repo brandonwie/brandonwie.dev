@@ -46,12 +46,12 @@ export function PostIndex({ locale }: { locale: Locale }) {
 			<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: homeJsonLd(locale) }} />
 			<header className="index__head">
 				<h1>{SITE_NAME}</h1>
-				<p>
-					{copy.bio}{' '}
+				<div className="index__intro">
+					<p>{copy.bio}</p>
 					<AppLink className="text-link" href={`${base(locale)}/about`}>
 						{copy.aboutMore}
 					</AppLink>
-				</p>
+				</div>
 			</header>
 
 			<PostFilter

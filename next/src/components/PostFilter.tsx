@@ -272,6 +272,26 @@ export function PostFilter({
 
 	return (
 		<div className="index__controls" role="search">
+			<div className="index__summary">
+				<p className="index__count" role="status">
+					{status}
+				</p>
+				{tag ? (
+					<button
+						type="button"
+						className="tag"
+						aria-label={copy.removeTag.replace('{tag}', tag)}
+						onClick={() => setTag('')}
+					>
+						#{tag} <span aria-hidden="true">×</span>
+					</button>
+				) : null}
+				{filtered ? (
+					<button type="button" className="text-link" onClick={clear}>
+						{copy.clear}
+					</button>
+				) : null}
+			</div>
 			<label className="index__search">
 				<span className="sr-only">{copy.searchLabel}</span>
 				<input
@@ -294,7 +314,7 @@ export function PostFilter({
 
 			<div className="index__tabs" role="group" aria-label={copy.categories}>
 				<button type="button" aria-pressed={category === ''} onClick={() => setCategory('')}>
-					{copy.all} <span>{total}</span>
+					{copy.all}
 				</button>
 				{categories.map(({ name, count }) => (
 					<button
@@ -308,25 +328,11 @@ export function PostFilter({
 				))}
 			</div>
 
-			<p className="index__status">
-				<span role="status">{status}</span>
-				{tag ? (
-					<button
-						type="button"
-						className="tag"
-						aria-label={copy.removeTag.replace('{tag}', tag)}
-						onClick={() => setTag('')}
-					>
-						#{tag} <span aria-hidden="true">×</span>
-					</button>
-				) : null}
-				{filtered ? (
-					<button type="button" className="text-link" onClick={clear}>
-						{copy.clear}
-					</button>
-				) : null}
-				{fullTextFailed ? <span className="index__note">{copy.fullTextUnavailable}</span> : null}
-			</p>
+			{fullTextFailed ? (
+				<p className="index__note" role="status">
+					{copy.fullTextUnavailable}
+				</p>
+			) : null}
 		</div>
 	);
 }
