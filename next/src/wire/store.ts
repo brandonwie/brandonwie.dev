@@ -1,0 +1,393 @@
+import { BLUESKY_ACCOUNTS } from './accounts';
+import { finite, httpUrl, isRecord, text } from './parse';
+import {
+	fetchAuthors,
+	fetchHeat,
+	fetchPosts,
+	postId,
+	toPost,
+	type Authors,
+} from './sources/bluesky';
+import { fetchModels, fetchPapers } from './sources/hf';
+import { fetchHackerNews } from './sources/hn';
+import { openStream, type Stream } from './sources/jetstream';
+import {
+	SOURCES,
+	WINDOW_MS,
+	type LiveState,
+	type SourceId,
+	type SourceResult,
+	type SourceStatus,
+	type WireItem,
+} from './types';
+
+export interface WireState {
+	/** Every story in the window, newest first. */
+	readonly items: readonly WireItem[];
+	/** Stories that arrived after the first fill; the list keeps them back until asked. */
+	readonly held: ReadonlySet<string>;
+	readonly arrivedAt: ReadonlyMap<string, number>;
+	readonly status: Readonly<Record<SourceId, SourceStatus>>;
+	readonly live: LiveState;
+	readonly liveNote: string | null;
+	readonly paused: boolean;
+	/** True once every source has answered once, or the wait ran out. */
+	readonly settled: boolean;
+	/** When the shown stories come from the last visit and no source has answered yet. */
+	readonly cachedAt: number | null;
+}
+
+export interface WireStore {
+	subscribe(listener: () => void): () => void;
+	getState(): WireState;
+	start(): void;
+	stop(): void;
+	showHeld(): void;
+	setPaused(paused: boolean): void;
+}
+
+const MINUTE = 60_000;
+const EVERY: Readonly<Record<SourceId, number>> = {
+	hn: 4 * MINUTE,
+	papers: 30 * MINUTE,
+	models: 30 * MINUTE,
+	bsky: 30 * MINUTE,
+};
+/** Without the stream, Bluesky is polled instead. */
+const BSKY_EVERY_UNSTREAMED = 5 * MINUTE;
+const HEAT_EVERY = 5 * MINUTE;
+const HEAT_MAX_AGE = 12 * 60 * MINUTE;
+const TICK = 20_000;
+const SETTLE_WAIT = 8_000;
+const HIDDEN_GRACE = MINUTE;
+const FRESH_FOR = 10 * MINUTE;
+const CLOCK_SLACK = 10 * MINUTE;
+const MAX_ITEMS = 260;
+const CACHE_KEY = 'wire:v1';
+const CACHE_MAX_AGE = 30 * MINUTE;
+const CACHE_DELAY = 3_000;
+
+const IDLE: SourceStatus = { phase: 'idle', note: null, retryAt: null };
+
+export const EMPTY_STATE: WireState = {
+	items: [],
+	held: new Set(),
+	arrivedAt: new Map(),
+	status: { papers: IDLE, models: IDLE, hn: IDLE, bsky: IDLE },
+	live: 'off',
+	liveNote: null,
+	paused: false,
+	settled: false,
+	cachedAt: null,
+};
+
+function reason(error: unknown): string {
+	if (error instanceof TypeError) return 'network error';
+	return error instanceof Error ? error.message : String(error);
+}
+
+function isSource(value: unknown): value is SourceId {
+	return SOURCES.some((source) => source === value);
+}
+
+function fromCache(value: unknown): WireItem | null {
+	if (!isRecord(value)) return null;
+	const id = text(value.id);
+	const title = text(value.title);
+	const url = httpUrl(value.url);
+	const time = finite(value.time);
+	if (!id || !isSource(value.source) || !title || !url || time === null) return null;
+	return {
+		id,
+		source: value.source,
+		title,
+		url,
+		discussUrl: httpUrl(value.discussUrl) ?? undefined,
+		time,
+		heat: finite(value.heat) ?? 0,
+		byline: text(value.byline) ?? undefined,
+		linkKey: text(value.linkKey) ?? undefined,
+		topics: Array.isArray(value.topics)
+			? value.topics.filter((topic) => typeof topic === 'string')
+			: [],
+	};
+}
+
+/**
+ * The page's data: four sources polled on their own clocks, one live stream,
+ * and a copy of the last visit in session storage. Nothing runs until
+ * `start`; `stop` cancels every request and timer and may be followed by
+ * `start` again.
+ */
+export function createWireStore(): WireStore {
+	let state = EMPTY_STATE;
+	const listeners = new Set<() => void>();
+	const byId = new Map<string, WireItem>();
+	const lastRun: Record<SourceId, number> = { papers: 0, models: 0, hn: 0, bsky: 0 };
+	const fails: Record<SourceId, number> = { papers: 0, models: 0, hn: 0, bsky: 0 };
+	const running = new Set<SourceId>();
+	let awaited = new Set<SourceId>(SOURCES);
+	let authors: Authors | null = null;
+	let stream: Stream | null = null;
+	let abort: AbortController | null = null;
+	let ticker: ReturnType<typeof setInterval> | undefined;
+	let settleTimer: ReturnType<typeof setTimeout> | undefined;
+	let hiddenTimer: ReturnType<typeof setTimeout> | undefined;
+	let cacheTimer: ReturnType<typeof setTimeout> | undefined;
+	let heatAt = 0;
+	let cacheUsable = true;
+
+	function emit(patch: Partial<WireState>): void {
+		state = { ...state, ...patch };
+		for (const listener of listeners) listener();
+	}
+
+	function sorted(): WireItem[] {
+		return [...byId.values()].sort((a, b) => b.time - a.time || a.id.localeCompare(b.id));
+	}
+
+	function saveSoon(): void {
+		if (!cacheUsable) return;
+		clearTimeout(cacheTimer);
+		cacheTimer = setTimeout(() => {
+			try {
+				sessionStorage.setItem(
+					CACHE_KEY,
+					JSON.stringify({ savedAt: Date.now(), items: state.items }),
+				);
+			} catch {
+				// Storage can be full or blocked; the page works without the copy.
+				cacheUsable = false;
+			}
+		}, CACHE_DELAY);
+	}
+
+	function loadCache(): void {
+		let saved: unknown;
+		try {
+			saved = JSON.parse(sessionStorage.getItem(CACHE_KEY) ?? 'null');
+		} catch {
+			cacheUsable = false;
+			return;
+		}
+		if (!isRecord(saved) || !Array.isArray(saved.items)) return;
+		const savedAt = finite(saved.savedAt);
+		const now = Date.now();
+		if (savedAt === null || now - savedAt > CACHE_MAX_AGE) return;
+		for (const value of saved.items) {
+			const item = fromCache(value);
+			if (item && item.time >= now - WINDOW_MS && !byId.has(item.id)) byId.set(item.id, item);
+		}
+		if (byId.size > 0) emit({ items: sorted(), cachedAt: savedAt });
+	}
+
+	function setStatus(source: SourceId, status: SourceStatus): void {
+		emit({ status: { ...state.status, [source]: status } });
+	}
+
+	function merge(incoming: readonly WireItem[]): void {
+		const now = Date.now();
+		let held = state.held;
+		let arrivedAt = state.arrivedAt;
+		for (const item of incoming) {
+			if (item.time < now - WINDOW_MS || item.time > now + CLOCK_SLACK) continue;
+			if (state.settled && !byId.has(item.id)) {
+				held = new Set(held).add(item.id);
+				arrivedAt = new Map(arrivedAt).set(item.id, now);
+			}
+			byId.set(item.id, item);
+		}
+		const all = sorted();
+		for (const dropped of all.slice(MAX_ITEMS)) byId.delete(dropped.id);
+		emit({ items: all.slice(0, MAX_ITEMS), held, arrivedAt });
+		saveSoon();
+	}
+
+	function remove(ids: readonly string[]): void {
+		const present = ids.filter((id) => byId.delete(id));
+		if (present.length === 0) return;
+		const held = new Set(state.held);
+		const arrivedAt = new Map(state.arrivedAt);
+		for (const id of present) {
+			held.delete(id);
+			arrivedAt.delete(id);
+		}
+		emit({ items: sorted(), held, arrivedAt });
+		saveSoon();
+	}
+
+	function prune(now: number): void {
+		remove(state.items.filter((item) => item.time < now - WINDOW_MS).map((item) => item.id));
+		const stale = [...state.arrivedAt].filter(
+			([id, at]) => now - at > FRESH_FOR && !state.held.has(id),
+		);
+		if (stale.length === 0) return;
+		const arrivedAt = new Map(state.arrivedAt);
+		for (const [id] of stale) arrivedAt.delete(id);
+		emit({ arrivedAt });
+	}
+
+	function settle(): void {
+		clearTimeout(settleTimer);
+		if (!state.settled) emit({ settled: true, cachedAt: null });
+	}
+
+	function closeStream(): void {
+		stream?.close();
+		stream = null;
+		if (state.live !== 'off') emit({ live: 'off', liveNote: null });
+	}
+
+	function ensureStream(): void {
+		if (stream || !abort || !authors || authors.size === 0 || state.paused) return;
+		if (document.visibilityState !== 'visible') return;
+		const shown = authors;
+		stream = openStream([...shown.keys()], {
+			onCreate(did, rkey, record) {
+				const item = toPost({ did, rkey, record }, shown, Date.now());
+				if (item) merge([item]);
+			},
+			onDelete(did, rkey) {
+				remove([postId(did, rkey)]);
+			},
+			onState(live, note) {
+				if (live === 'off') stream = null;
+				emit({ live, liveNote: note });
+			},
+		});
+	}
+
+	async function load(
+		source: SourceId,
+		since: number,
+		now: number,
+		signal: AbortSignal,
+	): Promise<SourceResult> {
+		if (source === 'hn') return fetchHackerNews(since, signal);
+		if (source === 'papers') return fetchPapers(since, now, signal);
+		if (source === 'models') return fetchModels(since, signal);
+		authors ??= await fetchAuthors(BLUESKY_ACCOUNTS, signal);
+		return fetchPosts(authors, since, now, signal);
+	}
+
+	async function run(source: SourceId): Promise<void> {
+		if (!abort || running.has(source)) return;
+		const { signal } = abort;
+		running.add(source);
+		if (state.status[source].phase === 'idle') setStatus(source, { ...IDLE, phase: 'loading' });
+		const now = Date.now();
+		lastRun[source] = now;
+		try {
+			const result = await load(source, now - WINDOW_MS, now, signal);
+			if (signal.aborted) return;
+			fails[source] = 0;
+			merge(result.items);
+			setStatus(source, { phase: 'ok', note: result.note ?? null, retryAt: null });
+			if (state.cachedAt !== null) emit({ cachedAt: null });
+			if (source === 'bsky') ensureStream();
+		} catch (error) {
+			if (signal.aborted) return;
+			fails[source] += 1;
+			const retryAt = Date.now() + Math.min(EVERY[source], MINUTE * 2 ** (fails[source] - 1));
+			setStatus(source, { phase: 'error', note: reason(error), retryAt });
+		} finally {
+			running.delete(source);
+			awaited.delete(source);
+			if (awaited.size === 0 && !signal.aborted) settle();
+		}
+	}
+
+	async function refreshHeat(): Promise<void> {
+		if (!abort) return;
+		const { signal } = abort;
+		const now = Date.now();
+		heatAt = now;
+		const ids = state.items
+			.filter((item) => item.source === 'bsky' && now - item.time < HEAT_MAX_AGE)
+			.map((item) => item.id);
+		if (ids.length === 0) return;
+		try {
+			const { heat, gone } = await fetchHeat(ids, signal);
+			if (signal.aborted) return;
+			remove(gone);
+			const changed: WireItem[] = [];
+			for (const [id, value] of heat) {
+				const item = byId.get(id);
+				if (item && item.heat !== value) changed.push({ ...item, heat: value });
+			}
+			if (changed.length > 0) merge(changed);
+		} catch (error) {
+			if (signal.aborted) return;
+			setStatus('bsky', { phase: 'error', note: reason(error), retryAt: now + HEAT_EVERY });
+		}
+	}
+
+	function due(source: SourceId, now: number): boolean {
+		const { retryAt } = state.status[source];
+		if (retryAt !== null) return now >= retryAt;
+		const every =
+			source === 'bsky' && state.live !== 'open' ? BSKY_EVERY_UNSTREAMED : EVERY[source];
+		return now >= lastRun[source] + every;
+	}
+
+	function tick(): void {
+		if (!abort || state.paused || document.visibilityState !== 'visible') return;
+		const now = Date.now();
+		prune(now);
+		for (const source of SOURCES) if (due(source, now)) void run(source);
+		if (now >= heatAt + HEAT_EVERY) void refreshHeat();
+	}
+
+	function onVisibility(): void {
+		clearTimeout(hiddenTimer);
+		if (document.visibilityState === 'hidden') {
+			hiddenTimer = setTimeout(closeStream, HIDDEN_GRACE);
+			return;
+		}
+		ensureStream();
+		tick();
+	}
+
+	return {
+		subscribe(listener) {
+			listeners.add(listener);
+			return () => listeners.delete(listener);
+		},
+		getState: () => state,
+		start() {
+			if (abort) return;
+			abort = new AbortController();
+			awaited = new Set(SOURCES);
+			heatAt = Date.now();
+			if (state.settled) emit({ settled: false });
+			loadCache();
+			document.addEventListener('visibilitychange', onVisibility);
+			ticker = setInterval(tick, TICK);
+			settleTimer = setTimeout(settle, SETTLE_WAIT);
+			for (const source of SOURCES) void run(source);
+		},
+		stop() {
+			abort?.abort();
+			abort = null;
+			clearInterval(ticker);
+			clearTimeout(settleTimer);
+			clearTimeout(hiddenTimer);
+			clearTimeout(cacheTimer);
+			document.removeEventListener('visibilitychange', onVisibility);
+			running.clear();
+			closeStream();
+		},
+		showHeld() {
+			if (state.held.size > 0) emit({ held: new Set() });
+		},
+		setPaused(paused) {
+			if (paused === state.paused) return;
+			emit({ paused });
+			if (paused) closeStream();
+			else {
+				ensureStream();
+				tick();
+			}
+		},
+	};
+}
