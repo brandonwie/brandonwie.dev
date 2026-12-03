@@ -194,6 +194,7 @@ export function wireCopy(locale: Locale) {
 			echo: m.wire_echo({ source: '{source}' }, { locale }),
 			newTab: m.wire_new_tab({}, { locale }),
 			empty: m.wire_empty({}, { locale }),
+			down: m.wire_down({}, { locale }),
 			error: m.wire_error({ source: '{source}', reason: '{reason}', time: '{time}' }, { locale }),
 			partial: m.wire_partial(
 				{ source: '{source}', failed: '{failed}', total: '{total}' },

@@ -139,6 +139,7 @@
 	"wire_echo": "also on {source}",
 	"wire_new_tab": "opens in a new tab",
 	"wire_empty": "No stories match this selection in the last 48 hours.",
+	"wire_down": "No source has loaded. The page tries again by itself.",
 	"wire_error": "{source} did not load ({reason}). Next try at {time}.",
 	"wire_partial": "{source}: {failed} of {total} accounts did not load.",
 	"wire_reason_network": "network error",
