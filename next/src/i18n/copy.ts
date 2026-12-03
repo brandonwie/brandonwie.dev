@@ -207,6 +207,10 @@ export function wireCopy(locale: Locale) {
 			},
 			cached: m.wire_cached({}, { locale }),
 			streamOff: m.wire_stream_off({ reason: '{reason}' }, { locale }),
+			notices: {
+				one: m.wire_notices_one({ count: '{count}' }, { locale }),
+				other: m.wire_notices({ count: '{count}' }, { locale }),
+			},
 			credits: m.wire_credits({}, { locale }),
 		},
 	};

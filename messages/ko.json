@@ -147,5 +147,7 @@
 	"wire_reason_http": "HTTP {status}",
 	"wire_cached": "지난 방문 때의 소식입니다. 출처를 불러오는 중입니다.",
 	"wire_stream_off": "Bluesky 실시간 스트림이 멈췄습니다 ({reason}). 새 글은 5분마다 계속 확인합니다.",
+	"wire_notices": "알림 {count}건",
+	"wire_notices_one": "알림 {count}건",
 	"wire_credits": "출처: Algolia 검색 API로 읽는 Hacker News, Hugging Face의 일간 논문과 인기 모델, 그리고 정해 둔 Bluesky 계정들입니다."
 }

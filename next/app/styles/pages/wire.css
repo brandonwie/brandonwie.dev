@@ -30,10 +30,12 @@
 		text-wrap: pretty;
 	}
 
-	/* A block, not a grid: the notes after the body stick to the bottom of the
-	   screen inside it. */
+	/* A flex column, not a grid: an item of a grid sticks only inside its own
+	   row, and the notes button floats over all of the live part. */
 	.wire__live {
 		--wire-gap: clamp(1.5rem, 4vw, 2.5rem);
+		display: flex;
+		flex-direction: column;
 		min-inline-size: 0;
 	}
 
@@ -334,30 +336,65 @@
 	}
 
 	/* The notes are in the page twice, and one copy shows. Beside the spiral a
-	   note would push every row of a one-column page, so there the copy after
-	   the list shows: it stays at the bottom of the screen and takes room only
-	   at the end of the page. A shown copy stays in the page while it is empty,
-	   so a later note is announced; it only gives up its room. */
+	   note would push every row of a one-column page. So there the notes wait
+	   behind a button that floats at the bottom of the screen and takes no
+	   room: a note that comes or goes cannot move a row or change the length of
+	   the page. With no row on the page there is none to push, and the notes
+	   show in full. A shown copy stays in the page while it is empty, so a
+	   later note is announced. */
 	.wire__notes--side {
 		display: none;
+		margin-block-start: 0.75rem;
+	}
+
+	.wire__notes--side:empty {
+		margin-block-start: 0;
+	}
+
+	.wire__live[data-empty] .wire__notes--side {
+		display: grid;
 	}
 
 	.wire__notes--foot {
 		position: sticky;
 		inset-block-end: 0.75rem;
 		z-index: 1;
+		order: 1;
+		block-size: 0;
+		/* The room at the end of the page where the button rests. */
+		margin-block-start: 2.75rem;
+	}
+
+	.wire__live[data-empty] .wire__notes--foot {
+		display: none;
+	}
+
+	.wire__notes--foot summary {
+		position: absolute;
+		inset-block-end: 0;
+		inset-inline-end: 0;
+		border-color: var(--gold);
+		white-space: nowrap;
+		color: var(--gold);
+	}
+
+	.wire__notes--foot summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.wire__notes-list {
+		position: absolute;
+		inset-block-end: 2.75rem;
+		inset-inline-end: 0;
 		display: grid;
-		margin-block-start: var(--wire-gap);
+		gap: 0.25rem;
+		max-inline-size: min(100%, 26rem);
+		max-block-size: 60svh;
+		overflow-y: auto;
 		padding: 0.625rem 0.875rem;
 		border: 1px solid var(--line-strong);
 		border-radius: var(--radius);
 		background-color: var(--surface);
-	}
-
-	.wire__notes--foot:empty {
-		margin-block-start: 0;
-		padding: 0;
-		border: 0;
 	}
 
 	.wire__new {
@@ -508,15 +545,17 @@
 
 		.wire__notes--side {
 			display: grid;
-			margin-block-start: 0.75rem;
-		}
-
-		.wire__notes--side:empty {
-			margin-block-start: 0;
 		}
 
 		.wire__notes--foot {
 			display: none;
+		}
+	}
+
+	/* While the notes button floats, a link that takes the focus stops above it. */
+	@media (width < 60rem) {
+		html:has(.wire__notes--foot summary) {
+			scroll-padding-block-end: 3.5rem;
 		}
 	}
 

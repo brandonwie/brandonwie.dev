@@ -252,7 +252,17 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 	const liveState = state.paused ? 'paused' : state.live;
 
 	return (
-		<div className="wire__live">
+		<div className="wire__live" data-empty={listed.length === 0 ? '' : undefined}>
+			{/* On a one-column page with rows, the notes wait behind a button that
+			    floats: a note never moves a row. It is first here for the Tab order. */}
+			<div className="wire__notes wire__notes--foot" role="status">
+				{notes.length > 0 ? (
+					<details>
+						<summary className="button">{counted(copy.notices, notes.length)}</summary>
+						<div className="wire__notes-list">{noteLines}</div>
+					</details>
+				) : null}
+			</div>
 			<div className="wire__body">
 				<div className="wire__instrument">
 					<WireSpiral
@@ -375,11 +385,6 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 
 					<p className="wire__credits">{copy.credits}</p>
 				</div>
-			</div>
-
-			{/* The same notes for the one-column page, where they must not push the list. */}
-			<div className="wire__notes wire__notes--foot" role="status">
-				{noteLines}
 			</div>
 		</div>
 	);

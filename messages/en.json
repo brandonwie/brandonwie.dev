@@ -147,5 +147,7 @@
 	"wire_reason_http": "HTTP {status}",
 	"wire_cached": "These are the stories from your last visit. The sources are loading.",
 	"wire_stream_off": "The Bluesky live stream stopped ({reason}). New posts still arrive every five minutes.",
+	"wire_notices": "{count} notices",
+	"wire_notices_one": "{count} notice",
 	"wire_credits": "Sources: Hacker News through the Algolia search API, Hugging Face daily papers and trending models, and a fixed set of Bluesky accounts."
 }
