@@ -381,7 +381,7 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 					{loading ? (
 						<p className="wire__empty">{copy.loading}</p>
 					) : down ? (
-						<p className="wire__empty">{copy.down}</p>
+						<p className="wire__empty">{state.paused ? copy.downPaused : copy.down}</p>
 					) : groups.length === 0 ? (
 						<p className="wire__empty">{copy.empty}</p>
 					) : (
