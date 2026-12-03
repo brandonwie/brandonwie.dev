@@ -319,7 +319,7 @@ pieces (inline code, keys) have 4px. Tags are pills.
 - **study-btn, study-card, study-recall:** the controls of the study
   visualizers.
 - **wire spiral, wire list:** the AI wire page. A mark on the spiral is `--ink`
-  at an opacity that halves every 12 hours. `--accent` marks the current time,
+  at an opacity that halves every 12 hours, down to a floor of 20%. `--accent` marks the current time,
   a new story and the story under the pointer. In the list, the weight of a
   title is the heat of the story among the stories of its source, and its
   colour moves from `--ink` to `--muted` as the story ages.

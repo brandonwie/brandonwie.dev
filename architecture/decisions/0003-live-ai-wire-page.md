@@ -77,7 +77,7 @@ Sources D, form B.
    ends of the 48 hours meet on one line: now. The radius is the age. The lane
    is the source. The size is the heat among the stories of the same source,
    because points, upvotes and likes do not compare. The opacity halves every
-   12 hours.
+   12 hours, down to a floor of 20%.
 4. **One motion exception.** The page moves the marks of the spiral: a replay
    of the 48 hours (once on load, then on demand), a ring around a new story,
    and a line through the stories of one subject. This motion is declared only
@@ -100,11 +100,11 @@ Sources D, form B.
 
 ## Consequences
 
-- **Good:** other pages are unchanged in weight. Measured on the build of
-  2026-12-03: each existing page gained 231 bytes of script and 130 bytes of
-  HTML (the navigation link), and the shared stylesheet did not change.
-  `/wire` adds one script of 29.6 KB (11.3 KB gzip) and one stylesheet of
-  7.4 KB (2.2 KB gzip).
+- **Good:** other pages gain less than 1 KB. Measured on the build of
+  2026-12-03: each existing page gained 231 bytes of script, 130 bytes of HTML
+  (the navigation link) and 182 bytes of shared stylesheet (a rule that keeps
+  five navigation links inside a 320 px screen). `/wire` adds one script of
+  30.5 KB (11.6 KB gzip) and one stylesheet of 7.8 KB (2.2 KB gzip).
 - **Good:** a failed source shows one line with the reason and the next try.
   After 20 unreadable stream frames the page falls back to polling.
 - **Cost:** the page needs JavaScript, and says so without it. The built HTML
