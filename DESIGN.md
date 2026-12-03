@@ -323,8 +323,10 @@ pieces (inline code, keys) have 4px. Tags are pills.
   a new story and the story under the pointer. In the list, the weight of a
   title is the heat of the story among the stories of its source, and its
   colour moves from `--ink` to `--muted` as the story ages. A status note is
-  `--gold`. On a one-column page the notes wait behind one button that floats
-  at the bottom of the screen and takes no room.
+  `--gold`. On a one-column page with stories, the notes wait behind one button
+  that floats at the bottom of the screen, so a note never moves a row. The
+  button stays while the focus is on it. With no story on the page the notes
+  show in full under the controls.
 
 Focus is a 2px accent outline, offset by 2px, on every focusable element.
 

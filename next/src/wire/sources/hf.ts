@@ -33,8 +33,10 @@ function toPaper(entry: unknown): WireItem | null {
 }
 
 /**
- * The papers Hugging Face featured on the two UTC days inside the window. A
- * dated request returns that day's papers, most upvoted first.
+ * The papers Hugging Face featured on the current and the previous UTC day. A
+ * dated request returns that day's papers, most upvoted first. Hugging Face
+ * dates each paper at the start of its day, so no paper of an earlier day is
+ * inside the window.
  */
 export async function fetchPapers(
 	since: number,
