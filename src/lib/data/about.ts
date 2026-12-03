@@ -178,7 +178,7 @@ const content: Record<AboutLocale, AboutContent> = {
 			title: 'MLOps and AI engineering, without pretending the work is already done.',
 			body: 'The next edge is deeper computer science and AI systems work: graduate-level foundations, production ML infrastructure, and tools that make agents easier to verify.',
 			items: [
-				'Georgia Tech OMSCS target: Spring 2027',
+				'Georgia Tech OMSCS target: Fall 2027',
 				'GTx math and algorithms certificates',
 				'AWS Developer and Solutions Architect track',
 				'Operating systems, concurrency, and lower-level systems depth',
@@ -294,7 +294,7 @@ const content: Record<AboutLocale, AboutContent> = {
 			title: 'MLOps와 AI Engineering. 이미 끝낸 일처럼 말하지 않고, 지금 쌓는 방향으로 말합니다.',
 			body: '다음 경계는 더 깊은 CS와 AI 시스템입니다. 대학원 수준의 기초, 프로덕션 ML 인프라, 검증 가능한 에이전트 도구를 공부하고 있습니다.',
 			items: [
-				'Georgia Tech OMSCS 목표: Spring 2027',
+				'Georgia Tech OMSCS 목표: Fall 2027',
 				'GTx 수학과 알고리즘 certificate',
 				'AWS Developer / Solutions Architect 트랙',
 				'운영체제, 동시성, 더 낮은 레벨의 시스템 이해',
