@@ -99,6 +99,10 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 
 	useEffect(() => {
 		if (reduced || state.paused) setIntro(false);
+		if (reduced) {
+			setReplay(null);
+			setHalos([]);
+		}
 	}, [reduced, state.paused]);
 
 	useEffect(() => {
@@ -156,7 +160,9 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 		);
 	}, [ready, state.items, state.arrivedAt, view, matches]);
 
-	const playing = replay ?? (intro && !reduced && now !== null && marks.length > 0 ? INTRO : null);
+	const playing = reduced
+		? null
+		: (replay ?? (intro && now !== null && marks.length > 0 ? INTRO : null));
 
 	const thread = useMemo(() => {
 		if (topic === null || playing) return null;

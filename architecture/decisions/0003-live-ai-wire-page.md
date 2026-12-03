@@ -84,7 +84,8 @@ Sources D, form B.
    under `prefers-reduced-motion: no-preference`, never moves the page layout,
    and the live updates have a pause control. A paused page does not change
    and sends nothing: a pause cancels the requests on their way and ends the
-   replay on load. `DESIGN.md` records the exception.
+   replay on load. A replay or a ring that plays when the reader turns the
+   reduced-motion setting on ends at once. `DESIGN.md` records the exception.
 5. **The list is the content.** The spiral is one image for assistive
    technology, with a description. Every story is a link in the list. A story
    that arrives later waits behind a "new" button, so rows never move under the
