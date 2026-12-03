@@ -116,7 +116,7 @@ Sources D, form B.
   2026-12-03: each existing page gained 231 bytes of script, 130 bytes of HTML
   (the navigation link) and 405 bytes of shared stylesheet (two rules that
   keep five navigation links inside a 280 px screen). `/wire` adds one script
-  of 32.7 KB (12.4 KB gzip) and one stylesheet of 9.0 KB (2.5 KB gzip).
+  of 32.6 KB (12.4 KB gzip) and one stylesheet of 9.0 KB (2.5 KB gzip).
 - **Good:** a failed source gets one line with the reason and the next try.
   Beside the spiral the line shows at once. On a one-column page it waits
   behind a "notices" button that floats over the page and takes no room, so a

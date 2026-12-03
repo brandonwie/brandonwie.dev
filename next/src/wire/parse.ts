@@ -97,27 +97,18 @@ export function failureOf(error: unknown): Failure {
  * page. Rejects with a `WireError`, or with what `fetch` threw.
  */
 export async function getJson(url: string, signal: AbortSignal): Promise<unknown> {
-	const request = new AbortController();
-	let timedOut = false;
-	const timer = setTimeout(() => {
-		timedOut = true;
-		request.abort();
-	}, TIMEOUT_MS);
-	const forward = () => request.abort();
-	signal.addEventListener('abort', forward, { once: true });
 	try {
 		const response = await fetch(url, {
-			signal: request.signal,
+			signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
 			credentials: 'omit',
 			referrerPolicy: 'no-referrer',
 		});
 		if (!response.ok) throw new WireError({ kind: 'http', status: response.status });
 		return await response.json();
 	} catch (error) {
-		if (timedOut) throw new WireError({ kind: 'timeout' });
+		if (error instanceof DOMException && error.name === 'TimeoutError') {
+			throw new WireError({ kind: 'timeout' });
+		}
 		throw error;
-	} finally {
-		clearTimeout(timer);
-		signal.removeEventListener('abort', forward);
 	}
 }
