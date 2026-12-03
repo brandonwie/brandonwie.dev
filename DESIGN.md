@@ -322,7 +322,9 @@ pieces (inline code, keys) have 4px. Tags are pills.
   at an opacity that halves every 12 hours, down to a floor of 20%. `--accent` marks the current time,
   a new story and the story under the pointer. In the list, the weight of a
   title is the heat of the story among the stories of its source, and its
-  colour moves from `--ink` to `--muted` as the story ages.
+  colour moves from `--ink` to `--muted` as the story ages. A status note is
+  `--gold`. On a one-column page the notes wait behind one button that floats
+  at the bottom of the screen and takes no room.
 
 Focus is a 2px accent outline, offset by 2px, on every focusable element.
 

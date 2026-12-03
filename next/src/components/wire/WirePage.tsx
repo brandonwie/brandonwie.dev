@@ -3,8 +3,9 @@ import type { Locale } from '@/i18n/locale';
 import { Wire } from './Wire';
 
 /**
- * `/wire` (or `/ko/wire`): the build renders the heading and the explanation
- * only. The stories arrive in the browser, so the HTML holds no news.
+ * `/wire` (or `/ko/wire`): the build renders the heading, the explanation and
+ * the empty controls. The stories arrive in the browser, so the HTML holds no
+ * news.
  */
 export function WirePage({ locale }: { locale: Locale }) {
 	const copy = wireCopy(locale);

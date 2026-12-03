@@ -98,8 +98,9 @@ Sources D, form B.
    shows, so the page obeys the marks that a source sets. Bluesky: the page
    skips an account or a post that carries the `!no-unauthenticated` label,
    skips a labelled post, and removes a post when its delete event arrives.
-   Hugging Face: the page skips a model tagged `not-for-all-audiences`. Hacker
-   News: a story needs 10 points among the most voted and 3 among the newest.
+   Hugging Face: the page skips a model tagged `not-for-all-audiences`, and
+   drops a shown model when a later answer carries the tag. Hacker News: a
+   story needs 10 points among the most voted and 3 among the newest.
 
 ## Consequences
 
@@ -107,8 +108,11 @@ Sources D, form B.
   2026-12-03: each existing page gained 231 bytes of script, 130 bytes of HTML
   (the navigation link) and 405 bytes of shared stylesheet (two rules that
   keep five navigation links inside a 280 px screen). `/wire` adds one script
-  of 31.4 KB (11.9 KB gzip) and one stylesheet of 8.2 KB (2.3 KB gzip).
-- **Good:** a failed source shows one line with the reason and the next try.
+  of 31.7 KB (12.1 KB gzip) and one stylesheet of 8.8 KB (2.5 KB gzip).
+- **Good:** a failed source gets one line with the reason and the next try.
+  Beside the spiral the line shows at once. On a one-column page it waits
+  behind a "notices" button that floats over the page and takes no room, so a
+  note never moves a row; with no story on the page the lines show in full.
   After 20 unreadable stream frames the page falls back to polling.
 - **Cost:** the page needs JavaScript, and says so without it. The built HTML
   holds no news: a search engine sees the explanation and the empty controls.
