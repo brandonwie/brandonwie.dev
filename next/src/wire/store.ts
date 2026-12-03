@@ -4,6 +4,7 @@ import {
 	fetchAuthors,
 	fetchHeat,
 	fetchPosts,
+	postAuthor,
 	postId,
 	toPost,
 	type Authors,
@@ -59,7 +60,7 @@ const EVERY: Readonly<Record<SourceId, number>> = {
 };
 /** Without the stream, Bluesky is polled instead. */
 const BSKY_EVERY_UNSTREAMED = 5 * MINUTE;
-const HEAT_EVERY = 5 * MINUTE;
+const RECHECK_EVERY = 5 * MINUTE;
 const HEAT_MAX_AGE = 12 * 60 * MINUTE;
 const TICK = 20_000;
 /** Longer than one request can take, so a slow first answer is still part of the first fill. */
@@ -145,7 +146,7 @@ export function createWireStore(): WireStore {
 	let settleTimer: ReturnType<typeof setTimeout> | undefined;
 	let hiddenTimer: ReturnType<typeof setTimeout> | undefined;
 	let cacheTimer: ReturnType<typeof setTimeout> | undefined;
-	let heatAt = 0;
+	let recheckAt = 0;
 	let cacheUsable = true;
 
 	function emit(patch: Partial<WireState>): void {
@@ -286,14 +287,13 @@ export function createWireStore(): WireStore {
 	function ensureStream(): void {
 		if (stream || streamFailed || !abort || !authors || authors.size === 0 || state.paused) return;
 		if (document.visibilityState !== 'visible') return;
-		const shown = authors;
-		stream = openStream([...shown.keys()], {
+		stream = openStream([...authors.keys()], {
 			onCreate(did, rkey, record) {
 				const id = postId(did, rkey);
 				// A reconnect delivers its last events again: the copy already here has
 				// the counts, and a post that was taken out stays out.
-				if (byId.has(id) || retired.has(id)) return;
-				const item = toPost({ did, rkey, record }, shown, Date.now());
+				if (!authors || byId.has(id) || retired.has(id)) return;
+				const item = toPost({ did, rkey, record }, authors, Date.now());
 				if (item) merge([item]);
 			},
 			onDelete(did, rkey) {
@@ -307,6 +307,15 @@ export function createWireStore(): WireStore {
 		});
 	}
 
+	function hiddenPosts(shown: Authors): string[] {
+		return state.items
+			.filter((item) => {
+				const did = postAuthor(item.id);
+				return did !== null && !shown.has(did);
+			})
+			.map((item) => item.id);
+	}
+
 	async function load(
 		source: SourceId,
 		since: number,
@@ -316,8 +325,12 @@ export function createWireStore(): WireStore {
 		if (source === 'hn') return fetchHackerNews(since, signal);
 		if (source === 'papers') return fetchPapers(since, now, signal);
 		if (source === 'models') return fetchModels(since, signal);
-		authors ??= await fetchAuthors(BLUESKY_ACCOUNTS, signal);
-		return fetchPosts(authors, since, now, signal);
+		// An account can take the label against logged-out display at any time,
+		// so every poll and every recheck reads the profiles again.
+		const shown = await fetchAuthors(BLUESKY_ACCOUNTS, signal);
+		authors = shown;
+		const result = await fetchPosts(shown, since, now, signal);
+		return { ...result, gone: hiddenPosts(shown) };
 	}
 
 	async function run(source: SourceId): Promise<void> {
@@ -358,22 +371,26 @@ export function createWireStore(): WireStore {
 		}
 	}
 
-	async function refreshHeat(): Promise<void> {
+	async function recheckBluesky(): Promise<void> {
 		if (!abort) return;
 		const { signal } = abort;
 		const now = Date.now();
-		heatAt = now;
+		recheckAt = now;
 		const ids = state.items
 			.filter((item) => item.source === 'bsky')
 			// The grace starts when a post arrives: its own time can be older.
 			.filter((item) => now - (state.arrivedAt.get(item.id) ?? item.time) >= INDEX_GRACE)
 			.filter((item) => now - item.time < HEAT_MAX_AGE)
 			.map((item) => item.id);
-		if (ids.length === 0) return;
 		try {
-			const { heat, gone } = await fetchHeat(ids, signal);
+			const [shown, { heat, gone }] = await Promise.all([
+				fetchAuthors(BLUESKY_ACCOUNTS, signal),
+				fetchHeat(ids, signal),
+			]);
 			if (signal.aborted) return;
+			authors = shown;
 			retire(gone);
+			remove(hiddenPosts(shown));
 			const changed: WireItem[] = [];
 			for (const [id, value] of heat) {
 				const item = byId.get(id);
@@ -381,7 +398,7 @@ export function createWireStore(): WireStore {
 			}
 			if (changed.length > 0) merge(changed);
 		} catch {
-			// The posts on screen are still valid; the next refresh asks again.
+			// The posts on screen are still valid; the next recheck asks again.
 		}
 	}
 
@@ -398,7 +415,7 @@ export function createWireStore(): WireStore {
 		const now = Date.now();
 		prune(now);
 		for (const source of SOURCES) if (due(source, now)) void run(source);
-		if (now >= heatAt + HEAT_EVERY) void refreshHeat();
+		if (now >= recheckAt + RECHECK_EVERY) void recheckBluesky();
 	}
 
 	function onVisibility(): void {
@@ -422,7 +439,7 @@ export function createWireStore(): WireStore {
 			abort = new AbortController();
 			awaited = new Set(SOURCES);
 			filled.clear();
-			heatAt = Date.now();
+			recheckAt = Date.now();
 			if (state.settled) emit({ settled: false });
 			loadCache();
 			document.addEventListener('visibilitychange', onVisibility);

@@ -25,14 +25,20 @@ const BATCH = 25;
 export type Authors = ReadonlyMap<string, string>;
 
 const POST_URI = /^at:\/\/(did:[a-z0-9:.%-]+)\/app\.bsky\.feed\.post\/([a-zA-Z0-9._~-]+)$/;
+const POST_ID = /^bsky:(did:[^/]+)\/(.+)$/;
 
 export function postId(did: string, rkey: string): string {
 	return `bsky:${did}/${rkey}`;
 }
 
 export function postUri(id: string): string | null {
-	const match = /^bsky:(did:[^/]+)\/(.+)$/.exec(id);
+	const match = POST_ID.exec(id);
 	return match ? `at://${match[1]}/app.bsky.feed.post/${match[2]}` : null;
+}
+
+/** The DID of the account behind a post id, or null for the id of another source. */
+export function postAuthor(id: string): string | null {
+	return POST_ID.exec(id)?.[1] ?? null;
 }
 
 function hasLabel(labels: unknown, value: string): boolean {
@@ -194,8 +200,9 @@ export async function fetchPosts(
 
 /**
  * Current like and repost counts for known posts. A post that no longer
- * comes back was deleted, and one that now carries a label is hidden: both
- * ids are returned in `gone`.
+ * comes back was deleted. A post that now carries a label, or whose account
+ * now carries the label against logged-out display, is hidden. The ids of
+ * both are returned in `gone`.
  */
 export async function fetchHeat(
 	ids: readonly string[],
@@ -216,6 +223,7 @@ export async function fetchHeat(
 			if (!isRecord(view)) continue;
 			const id = asked.get(text(view.uri) ?? '');
 			if (!id || list(view.labels).length > 0) continue;
+			if (isRecord(view.author) && hasLabel(view.author.labels, HIDE_LABEL)) continue;
 			heat.set(id, (finite(view.likeCount) ?? 0) + (finite(view.repostCount) ?? 0));
 		}
 	}
