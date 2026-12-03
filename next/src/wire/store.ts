@@ -87,6 +87,11 @@ export const EMPTY_STATE: WireState = {
 	cachedAt: null,
 };
 
+/** The order of the list: newest first, and by id among stories of one time. */
+function inOrder(a: WireItem, b: WireItem): number {
+	return b.time - a.time || a.id.localeCompare(b.id);
+}
+
 function isSource(value: unknown): value is SourceId {
 	return SOURCES.some((source) => source === value);
 }
@@ -149,7 +154,7 @@ export function createWireStore(): WireStore {
 	}
 
 	function sorted(): WireItem[] {
-		return [...byId.values()].sort((a, b) => b.time - a.time || a.id.localeCompare(b.id));
+		return [...byId.values()].sort(inOrder);
 	}
 
 	function saveSoon(): void {
@@ -197,16 +202,16 @@ export function createWireStore(): WireStore {
 		const now = Date.now();
 		const held = new Set(state.held);
 		const arrivedAt = new Map(state.arrivedAt);
-		// A story older than every story on the page joins at the end, where no row
-		// moves. A story that the cap dropped comes back that way, and it is not new.
-		const last = state.items[state.items.length - 1];
-		const oldest = last ? last.time : Number.NEGATIVE_INFINITY;
+		// A story that sorts after every story on the page joins at the end, where
+		// no row moves. A story that the cap dropped comes back that way, and it is
+		// not new.
+		const last = state.items.at(-1);
 		// With no row on the page there is no row to keep still.
 		const showing = state.items.length > state.held.size;
 		let marked = false;
 		for (const item of incoming) {
 			if (item.time < now - WINDOW_MS || item.time > now + CLOCK_SLACK_MS) continue;
-			if (!byId.has(item.id) && item.time > oldest) {
+			if (!byId.has(item.id) && !(last && inOrder(last, item) < 0)) {
 				const later = filled.has(item.source);
 				if (later) {
 					arrivedAt.set(item.id, now);
