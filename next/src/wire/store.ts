@@ -12,6 +12,7 @@ import { fetchModels, fetchPapers } from './sources/hf';
 import { fetchHackerNews } from './sources/hn';
 import { openStream, type Stream } from './sources/jetstream';
 import {
+	CLOCK_SLACK_MS,
 	SOURCES,
 	WINDOW_MS,
 	type Failure,
@@ -27,6 +28,7 @@ export interface WireState {
 	readonly items: readonly WireItem[];
 	/** Stories that arrived after the first fill; the list keeps them back until asked. */
 	readonly held: ReadonlySet<string>;
+	/** When a story arrived, for a story that came after the first answer of its source. */
 	readonly arrivedAt: ReadonlyMap<string, number>;
 	readonly status: Readonly<Record<SourceId, SourceStatus>>;
 	readonly live: LiveState;
@@ -66,7 +68,6 @@ const SETTLE_WAIT = TIMEOUT_MS + 1_000;
 const INDEX_GRACE = 2 * MINUTE;
 const HIDDEN_GRACE = MINUTE;
 const FRESH_FOR = 10 * MINUTE;
-const CLOCK_SLACK = 10 * MINUTE;
 const MAX_ITEMS = 260;
 const CACHE_KEY = 'wire:v1';
 const CACHE_MAX_AGE = 30 * MINUTE;
@@ -126,8 +127,10 @@ export function createWireStore(): WireStore {
 	const lastRun: Record<SourceId, number> = { papers: 0, models: 0, hn: 0, bsky: 0 };
 	const fails: Record<SourceId, number> = { papers: 0, models: 0, hn: 0, bsky: 0 };
 	const running = new Set<SourceId>();
-	/** Sources whose first answer is in: only a later story of theirs counts as new. */
+	/** Sources whose first answer is in: a later story of theirs gets a ring. */
 	const filled = new Set<SourceId>();
+	/** Posts that were deleted or labelled, and when: the stream must not bring one back. */
+	const retired = new Map<string, number>();
 	let awaited = new Set<SourceId>(SOURCES);
 	let authors: Authors | null = null;
 	let stream: Stream | null = null;
@@ -180,7 +183,8 @@ export function createWireStore(): WireStore {
 		for (const value of saved.items) {
 			const item = fromCache(value);
 			if (!item || byId.has(item.id)) continue;
-			if (item.time >= now - WINDOW_MS && item.time <= now + CLOCK_SLACK) byId.set(item.id, item);
+			if (item.time >= now - WINDOW_MS && item.time <= now + CLOCK_SLACK_MS)
+				byId.set(item.id, item);
 		}
 		if (byId.size > 0) emit({ items: sorted(), cachedAt: savedAt });
 	}
@@ -193,13 +197,26 @@ export function createWireStore(): WireStore {
 		const now = Date.now();
 		const held = new Set(state.held);
 		const arrivedAt = new Map(state.arrivedAt);
+		// A story older than every story on the page joins at the end, where no row
+		// moves. A story that the cap dropped comes back that way, and it is not new.
+		const last = state.items[state.items.length - 1];
+		const oldest = last ? last.time : Number.NEGATIVE_INFINITY;
+		// With no row on the page there is no row to keep still.
+		const showing = state.items.length > state.held.size;
 		let marked = false;
 		for (const item of incoming) {
-			if (item.time < now - WINDOW_MS || item.time > now + CLOCK_SLACK) continue;
-			if (filled.has(item.source) && !byId.has(item.id)) {
-				held.add(item.id);
-				arrivedAt.set(item.id, now);
-				marked = true;
+			if (item.time < now - WINDOW_MS || item.time > now + CLOCK_SLACK_MS) continue;
+			if (!byId.has(item.id) && item.time > oldest) {
+				const later = filled.has(item.source);
+				if (later) {
+					arrivedAt.set(item.id, now);
+					marked = true;
+				}
+				// A source that answers late waits too, but its stories get no ring.
+				if (showing && (later || state.settled)) {
+					held.add(item.id);
+					marked = true;
+				}
 			}
 			byId.set(item.id, item);
 		}
@@ -227,8 +244,16 @@ export function createWireStore(): WireStore {
 		saveSoon();
 	}
 
+	/** A post that was deleted or labelled stays out, even when the stream sends it again. */
+	function retire(ids: readonly string[]): void {
+		const now = Date.now();
+		for (const id of ids) retired.set(id, now);
+		remove(ids);
+	}
+
 	function prune(now: number): void {
 		remove(state.items.filter((item) => item.time < now - WINDOW_MS).map((item) => item.id));
+		for (const [id, at] of retired) if (now - at > WINDOW_MS) retired.delete(id);
 		const stale = [...state.arrivedAt].filter(
 			([id, at]) => now - at > FRESH_FOR && !state.held.has(id),
 		);
@@ -259,13 +284,15 @@ export function createWireStore(): WireStore {
 		const shown = authors;
 		stream = openStream([...shown.keys()], {
 			onCreate(did, rkey, record) {
-				// A reconnect delivers its last event again; the copy already here has the counts.
-				if (byId.has(postId(did, rkey))) return;
+				const id = postId(did, rkey);
+				// A reconnect delivers its last events again: the copy already here has
+				// the counts, and a post that was taken out stays out.
+				if (byId.has(id) || retired.has(id)) return;
 				const item = toPost({ did, rkey, record }, shown, Date.now());
 				if (item) merge([item]);
 			},
 			onDelete(did, rkey) {
-				remove([postId(did, rkey)]);
+				retire([postId(did, rkey)]);
 			},
 			onState(live, failed) {
 				if (live === 'off') stream = null;
@@ -299,6 +326,8 @@ export function createWireStore(): WireStore {
 			const result = await load(source, now - WINDOW_MS, now, signal);
 			if (signal.aborted) return;
 			fails[source] = 0;
+			// A source that returns a post shows that the post is public: a label can go away.
+			for (const item of result.items) retired.delete(item.id);
 			merge(result.items);
 			filled.add(source);
 			setStatus(source, {
@@ -330,13 +359,15 @@ export function createWireStore(): WireStore {
 		heatAt = now;
 		const ids = state.items
 			.filter((item) => item.source === 'bsky')
-			.filter((item) => now - item.time >= INDEX_GRACE && now - item.time < HEAT_MAX_AGE)
+			// The grace starts when a post arrives: its own time can be older.
+			.filter((item) => now - (state.arrivedAt.get(item.id) ?? item.time) >= INDEX_GRACE)
+			.filter((item) => now - item.time < HEAT_MAX_AGE)
 			.map((item) => item.id);
 		if (ids.length === 0) return;
 		try {
 			const { heat, gone } = await fetchHeat(ids, signal);
 			if (signal.aborted) return;
-			remove(gone);
+			retire(gone);
 			const changed: WireItem[] = [];
 			for (const [id, value] of heat) {
 				const item = byId.get(id);

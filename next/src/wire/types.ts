@@ -50,3 +50,6 @@ export interface SourceResult {
 
 /** The window the page shows. */
 export const WINDOW_MS = 48 * 60 * 60 * 1000;
+
+/** A story can be this much newer than the clock of this device says: clocks differ. */
+export const CLOCK_SLACK_MS = 10 * 60 * 1000;

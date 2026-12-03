@@ -79,8 +79,9 @@ export interface PostRecord {
 
 /**
  * A post record as a wire item, or null when it is a reply, carries a label
- * of its author, is not about AI, or its author may not be shown. `createdAt` is set by the author's client,
- * so the earlier of it and the index time is used.
+ * of its author, is not about AI, or its author may not be shown. `createdAt`
+ * is set by the author's client, so the earlier of it and the index time is
+ * used.
  */
 export function toPost(post: PostRecord, authors: Authors, now: number): WireItem | null {
 	const name = authors.get(post.did);
