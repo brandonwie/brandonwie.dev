@@ -82,20 +82,23 @@ Sources D, form B.
    of the 48 hours (once on load, then on demand), a ring around a new story,
    and a line through the stories of one subject. This motion is declared only
    under `prefers-reduced-motion: no-preference`, never moves the page layout,
-   and the live updates have a pause control. `DESIGN.md` records the
-   exception.
+   and the live updates have a pause control. A paused page does not change
+   and sends nothing: a pause cancels the requests on their way and ends the
+   replay on load. `DESIGN.md` records the exception.
 5. **The list is the content.** The spiral is one image for assistive
    technology, with a description. Every story is a link in the list. A story
    that arrives later waits behind a "new" button, so rows never move under the
-   reader.
+   reader. A pause on a page that shows stories ends the first fill, so a
+   story that comes after the resume waits too.
 6. **Route-only code.** The route file imports the stylesheet, and only the
    route imports the components. The page adds no dependency.
 7. **Polite polling.** Hacker News every 4 minutes, the others every 30
    minutes, Bluesky every 5 minutes while the stream is down. Every 5 minutes
    the page also reads the Bluesky accounts and the counts of the shown posts
    again. Polling stops while the tab is hidden or paused, and an error
-   doubles the wait. A 30-minute session cache fills the page on a return
-   visit.
+   doubles the wait. A resume asks again after half a second, so a key that
+   is held down sends nothing. A 30-minute session cache fills the page on a
+   return visit.
 8. **The marks of each source count.** No person reads a story before it
    shows, so the page obeys the marks that a source sets. Bluesky: the page
    skips an account or a post that carries the `!no-unauthenticated` label,
@@ -113,7 +116,7 @@ Sources D, form B.
   2026-12-03: each existing page gained 231 bytes of script, 130 bytes of HTML
   (the navigation link) and 405 bytes of shared stylesheet (two rules that
   keep five navigation links inside a 280 px screen). `/wire` adds one script
-  of 32.1 KB (12.2 KB gzip) and one stylesheet of 9.0 KB (2.5 KB gzip).
+  of 32.7 KB (12.4 KB gzip) and one stylesheet of 9.0 KB (2.5 KB gzip).
 - **Good:** a failed source gets one line with the reason and the next try.
   Beside the spiral the line shows at once. On a one-column page it waits
   behind a "notices" button that floats over the page and takes no room, so a

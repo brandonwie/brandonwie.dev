@@ -140,7 +140,7 @@
 	"wire_new_tab": "새 탭에서 열림",
 	"wire_empty": "지난 48시간 동안 이 조건에 맞는 소식이 없습니다.",
 	"wire_down": "불러온 출처가 없습니다. 페이지가 자동으로 다시 시도합니다.",
-	"wire_down_paused": "불러온 출처가 없습니다. 실시간 업데이트를 다시 시작하면 페이지가 다시 시도합니다.",
+	"wire_down_paused": "불러온 소식이 없습니다. 실시간 업데이트를 다시 시작하면 페이지가 다시 시도합니다.",
 	"wire_error": "{source} 소식을 불러오지 못했습니다 ({reason}). {time}에 다시 시도합니다.",
 	"wire_partial": "{source}: 계정 {total}개 중 {failed}개를 불러오지 못했습니다.",
 	"wire_reason_network": "네트워크 오류",

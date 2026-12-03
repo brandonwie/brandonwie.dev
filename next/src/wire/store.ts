@@ -35,8 +35,15 @@ export interface WireState {
 	readonly live: LiveState;
 	/** Set when the stream stopped for good; Bluesky is polled from then on. */
 	readonly liveFailure: Failure | null;
+	/**
+	 * While set, the page sends no request and takes no answer. A pause cancels
+	 * the requests on their way.
+	 */
 	readonly paused: boolean;
-	/** True once every source has answered once, or the wait ran out. */
+	/**
+	 * True once every source has answered once, the wait ran out, or the reader
+	 * paused a page that shows stories.
+	 */
 	readonly settled: boolean;
 	/** When the shown stories come from the last visit and the first fill is not complete. */
 	readonly cachedAt: number | null;
@@ -73,6 +80,11 @@ const MAX_ITEMS = 260;
 const CACHE_KEY = 'wire:v1';
 const CACHE_MAX_AGE = 30 * MINUTE;
 const CACHE_DELAY = 3_000;
+/**
+ * A key that is held down toggles the pause many times a second, so a resume
+ * takes effect after this long.
+ */
+const RESUME_GRACE = 500;
 
 const IDLE: SourceStatus = { phase: 'idle', failure: null, partial: null, retryAt: null };
 
@@ -132,7 +144,7 @@ export function createWireStore(): WireStore {
 	const byId = new Map<string, WireItem>();
 	const lastRun: Record<SourceId, number> = { papers: 0, models: 0, hn: 0, bsky: 0 };
 	const fails: Record<SourceId, number> = { papers: 0, models: 0, hn: 0, bsky: 0 };
-	const running = new Set<SourceId>();
+	const running = new Set<SourceId | 'recheck'>();
 	/** Sources whose first answer is in: a later story of theirs gets a ring. */
 	const filled = new Set<SourceId>();
 	/** Posts that were deleted or labelled, and when: the stream must not bring one back. */
@@ -146,6 +158,7 @@ export function createWireStore(): WireStore {
 	let settleTimer: ReturnType<typeof setTimeout> | undefined;
 	let hiddenTimer: ReturnType<typeof setTimeout> | undefined;
 	let cacheTimer: ReturnType<typeof setTimeout> | undefined;
+	let resumeTimer: ReturnType<typeof setTimeout> | undefined;
 	let recheckAt = 0;
 	let cacheUsable = true;
 
@@ -334,7 +347,7 @@ export function createWireStore(): WireStore {
 	}
 
 	async function run(source: SourceId): Promise<void> {
-		if (!abort || running.has(source)) return;
+		if (!abort || state.paused || running.has(source)) return;
 		const { signal } = abort;
 		running.add(source);
 		if (state.status[source].phase === 'idle') setStatus(source, { ...IDLE, phase: 'loading' });
@@ -376,6 +389,7 @@ export function createWireStore(): WireStore {
 		const { signal } = abort;
 		const now = Date.now();
 		recheckAt = now;
+		running.add('recheck');
 		const ids = state.items
 			.filter((item) => item.source === 'bsky')
 			// The grace starts when a post arrives: its own time can be older.
@@ -399,6 +413,8 @@ export function createWireStore(): WireStore {
 			if (changed.length > 0) merge(changed);
 		} catch {
 			// The posts on screen are still valid; the next recheck asks again.
+		} finally {
+			if (!signal.aborted) running.delete('recheck');
 		}
 	}
 
@@ -454,6 +470,7 @@ export function createWireStore(): WireStore {
 			clearTimeout(settleTimer);
 			clearTimeout(hiddenTimer);
 			clearTimeout(cacheTimer);
+			clearTimeout(resumeTimer);
 			document.removeEventListener('visibilitychange', onVisibility);
 			running.clear();
 			closeStream();
@@ -464,10 +481,26 @@ export function createWireStore(): WireStore {
 		setPaused(paused) {
 			if (paused === state.paused) return;
 			emit({ paused });
-			if (paused) closeStream();
-			else {
-				ensureStream();
-				tick();
+			clearTimeout(resumeTimer);
+			if (paused) {
+				closeStream();
+				if (abort) {
+					abort.abort();
+					abort = new AbortController();
+				}
+				for (const job of running) {
+					if (job === 'recheck') recheckAt = 0;
+					else lastRun[job] = 0;
+				}
+				running.clear();
+				if (state.items.length > 0) settle();
+				else clearTimeout(settleTimer);
+			} else {
+				resumeTimer = setTimeout(() => {
+					if (abort && !state.settled) settleTimer = setTimeout(settle, SETTLE_WAIT);
+					ensureStream();
+					tick();
+				}, RESUME_GRACE);
 			}
 		},
 	};

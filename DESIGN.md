@@ -351,4 +351,5 @@ Focus is a 2px accent outline, offset by 2px, on every focusable element.
     one subject. It keeps every other rule in this file. Its motion never moves
     the page layout, is declared only under
     `prefers-reduced-motion: no-preference`, and its live updates have a pause
-    control ([ADR-0003](./architecture/decisions/0003-live-ai-wire-page.md)).
+    control that holds the page as it is
+    ([ADR-0003](./architecture/decisions/0003-live-ai-wire-page.md)).

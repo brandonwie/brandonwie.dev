@@ -98,8 +98,8 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 	const ready = reduced || state.settled || state.cachedAt !== null;
 
 	useEffect(() => {
-		if (reduced) setIntro(false);
-	}, [reduced]);
+		if (reduced || state.paused) setIntro(false);
+	}, [reduced, state.paused]);
 
 	useEffect(() => {
 		const arrived = [...state.arrivedAt.keys()].filter((id) => !haloed.current.has(id));
@@ -205,12 +205,13 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 	}, [now, listed, matches, view, copy, clockFormat, dayFormat]);
 
 	const active = activeId ? state.items.find((item) => item.id === activeId) : undefined;
-	const loading =
-		state.items.length === 0 &&
-		SOURCES.some((source) => ['idle', 'loading'].includes(state.status[source].phase));
-	// With every source down, the page is empty for that reason and not for the selection.
+	const phases = SOURCES.map((source) => state.status[source].phase);
+	const unanswered = phases.some((phase) => phase === 'idle' || phase === 'loading');
+	const loading = state.items.length === 0 && unanswered && !state.paused;
+	// With no answer to show, the page is empty for that reason and not for the selection.
 	const down =
-		state.items.length === 0 && SOURCES.every((source) => state.status[source].phase === 'error');
+		state.items.length === 0 &&
+		(phases.every((phase) => phase === 'error') || (state.paused && unanswered));
 
 	const reasonOf = (failure: Failure) =>
 		failure.kind === 'http'
