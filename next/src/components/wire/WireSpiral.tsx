@@ -59,6 +59,12 @@ const DEFAULT_SCALE = 2.7;
 const CLOCK_EVERY_MS = 100;
 /** A pointer this many pixels from the centre of a dot still reaches it. */
 const REACH_PX = 12;
+/**
+ * A live page shows a story this far ahead of `now`: the store accepts a story
+ * that is `CLOCK_SLACK_MS` ahead of the device clock, and `now` moves once a
+ * minute.
+ */
+const LIVE_LEAD_MS = CLOCK_SLACK_MS + 60_000;
 
 function ease(progress: number): number {
 	return progress < 0.5 ? 4 * progress ** 3 : 1 - (-2 * progress + 2) ** 3 / 2;
@@ -258,10 +264,10 @@ export function WireSpiral({
 			});
 		});
 		if (now === null || replaying.current) return;
-		// The device clock can be behind, and `now` moves once a minute, so a live
-		// page also shows a story that is a little ahead of it. A replay is exact.
+		// A live page also shows a story that is a little ahead of `now`. A replay
+		// is exact.
 		if (replay) paint(now - WINDOW_MS, 0);
-		else paint(now, CLOCK_SLACK_MS);
+		else paint(now, LIVE_LEAD_MS);
 	}, [marks, now, thread, threadKey, replay]);
 
 	useEffect(() => {
@@ -287,7 +293,7 @@ export function WireSpiral({
 			cancelAnimationFrame(request);
 			replaying.current = false;
 			setClock(null);
-			if (latest.current.now !== null) paint(latest.current.now, CLOCK_SLACK_MS);
+			if (latest.current.now !== null) paint(latest.current.now, LIVE_LEAD_MS);
 		};
 	}, [replay]);
 
