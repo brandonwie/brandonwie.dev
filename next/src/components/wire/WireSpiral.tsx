@@ -236,7 +236,9 @@ export function WireSpiral({
 	function hover(id: string | null): void {
 		const cursor = id ? 'pointer' : '';
 		if (svg.current && svg.current.style.cursor !== cursor) svg.current.style.cursor = cursor;
-		if (id !== activeId) onActive(id);
+		// A pointer that leaves always clears: the render that shows the last
+		// change can come after the next event.
+		if (id === null || id !== activeId) onActive(id);
 	}
 
 	useLayoutEffect(() => {
