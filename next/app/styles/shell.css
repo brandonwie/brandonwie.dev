@@ -287,6 +287,22 @@
 		}
 	}
 
+	/* Five section links at 320px beside a classic scrollbar (a 1280px window at
+	   400% zoom) fit only with less padding. */
+	@media (width < 22.5rem) {
+		.site-nav {
+			padding-inline: calc(var(--gutter) - 0.4rem);
+		}
+
+		.site-nav a {
+			padding-inline: 0.4rem;
+		}
+
+		.site-nav a[aria-current='page']::after {
+			inset-inline: 0.4rem;
+		}
+	}
+
 	/* The header row has no room for the key hints under this width: with them a
 	   half-width window pushed the theme switch off the screen. The keys still
 	   work, and `?` lists them. */
