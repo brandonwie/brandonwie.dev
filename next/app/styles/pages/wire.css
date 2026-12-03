@@ -341,7 +341,8 @@
 	   room: a note that comes or goes cannot move a row or change the length of
 	   the page. With no row on the page there is none to push, and the notes
 	   show in full. A shown copy stays in the page while it is empty, so a
-	   later note is announced. */
+	   later note is announced. The button stays while the focus is on it, so
+	   the reader keeps the focus when the last note or the last row goes. */
 	.wire__notes--side {
 		display: none;
 		margin-block-start: 0.75rem;
@@ -365,7 +366,7 @@
 		margin-block-start: 2.75rem;
 	}
 
-	.wire__live[data-empty] .wire__notes--foot {
+	.wire__live[data-empty] .wire__notes--foot:not(:focus-within) {
 		display: none;
 	}
 
@@ -395,6 +396,10 @@
 		border: 1px solid var(--line-strong);
 		border-radius: var(--radius);
 		background-color: var(--surface);
+	}
+
+	.wire__notes-list:empty {
+		display: none;
 	}
 
 	.wire__new {

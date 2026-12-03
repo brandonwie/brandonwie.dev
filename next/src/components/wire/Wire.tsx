@@ -1,6 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+	useSyncExternalStore,
+	type ReactNode,
+} from 'react';
 
 import type { WireCopy } from '@/i18n/copy';
 import type { Locale } from '@/i18n/locale';
@@ -26,6 +34,28 @@ function fill(template: string, values: Record<string, string | number>): string
 
 function getServerState() {
 	return EMPTY_STATE;
+}
+
+function NotesButton({
+	count,
+	label,
+	children,
+}: {
+	count: number;
+	label: string;
+	children: ReactNode;
+}) {
+	const [focused, setFocused] = useState(false);
+	if (count === 0 && !focused) return null;
+	return (
+		<details
+			onFocus={() => setFocused(true)}
+			onBlur={(event) => setFocused(event.currentTarget.contains(event.relatedTarget))}
+		>
+			<summary className="button">{label}</summary>
+			<div className="wire__notes-list">{children}</div>
+		</details>
+	);
 }
 
 /**
@@ -259,12 +289,9 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 			{/* On a one-column page with rows, the notes wait behind a button that
 			    floats: a note never moves a row. It is first here for the Tab order. */}
 			<div className="wire__notes wire__notes--foot" role="status">
-				{notes.length > 0 ? (
-					<details>
-						<summary className="button">{counted(copy.notices, notes.length)}</summary>
-						<div className="wire__notes-list">{noteLines}</div>
-					</details>
-				) : null}
+				<NotesButton count={notes.length} label={counted(copy.notices, notes.length)}>
+					{noteLines}
+				</NotesButton>
 			</div>
 			<div className="wire__body">
 				<div className="wire__instrument">
