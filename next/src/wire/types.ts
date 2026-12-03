@@ -46,6 +46,8 @@ export type LiveState = 'off' | 'connecting' | 'open' | 'retrying';
 export interface SourceResult {
 	readonly items: readonly WireItem[];
 	readonly partial?: PartialLoad;
+	/** Ids of stories that the source now marks as not for every reader: the page drops them. */
+	readonly gone?: readonly string[];
 }
 
 /** The window the page shows. */

@@ -334,6 +334,7 @@ export function createWireStore(): WireStore {
 			// A source that returns a post shows that the post is public: a label can go away.
 			for (const item of result.items) retired.delete(item.id);
 			merge(result.items);
+			if (result.gone) remove(result.gone);
 			filled.add(source);
 			setStatus(source, {
 				phase: 'ok',

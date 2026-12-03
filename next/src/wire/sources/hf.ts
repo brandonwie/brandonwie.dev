@@ -56,11 +56,17 @@ export async function fetchPapers(
 	return { items };
 }
 
+/** The name of a model entry, `owner/model`, or null when the entry has no usable one. */
+function modelName(entry: unknown): string | null {
+	const id = isRecord(entry) ? text(entry.id) : null;
+	return id && /^[\w.-]+\/[\w.-]+$/.test(id) ? id : null;
+}
+
 function toModel(entry: unknown): WireItem | null {
-	if (!isRecord(entry) || list(entry.tags).includes(ADULT_TAG)) return null;
-	const id = text(entry.id);
+	const id = modelName(entry);
+	if (!id || !isRecord(entry)) return null;
 	const time = Date.parse(text(entry.createdAt) ?? '');
-	if (!id || !/^[\w.-]+\/[\w.-]+$/.test(id) || Number.isNaN(time)) return null;
+	if (Number.isNaN(time)) return null;
 	return {
 		id: `models:${id}`,
 		source: 'models',
@@ -73,14 +79,24 @@ function toModel(entry: unknown): WireItem | null {
 	};
 }
 
-/** Trending models that were created inside the window, without the ones marked not for all audiences. */
+/**
+ * Trending models that were created inside the window. A model that is marked
+ * not for all audiences is left out and named in `gone`: a model can get the
+ * mark after the page has shown it.
+ */
 export async function fetchModels(since: number, signal: AbortSignal): Promise<SourceResult> {
 	const body = await getJson(`${API}/models?sort=trendingScore&limit=60`, signal);
 	if (!Array.isArray(body)) throw new WireError({ kind: 'format' });
 	const items: WireItem[] = [];
+	const gone: string[] = [];
 	for (const entry of body) {
+		if (isRecord(entry) && list(entry.tags).includes(ADULT_TAG)) {
+			const id = modelName(entry);
+			if (id) gone.push(`models:${id}`);
+			continue;
+		}
 		const item = toModel(entry);
 		if (item && item.time >= since) items.push(item);
 	}
-	return { items };
+	return { items, gone };
 }
