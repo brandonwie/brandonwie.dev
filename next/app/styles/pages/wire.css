@@ -557,9 +557,11 @@
 		}
 	}
 
-	/* While the notes button floats, a link that takes the focus stops above it. */
+	/* While the notes button floats, a link that takes the focus stops above
+	   it. The button is in that room itself. So the room goes while the focus
+	   is on the button, and the page does not scroll for it. */
 	@media (width < 60rem) {
-		html:has(.wire__notes--foot summary) {
+		html:has(.wire__notes--foot summary):not(:has(.wire__notes--foot :focus)) {
 			scroll-padding-block-end: 3.5rem;
 		}
 	}
