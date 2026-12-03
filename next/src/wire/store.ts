@@ -205,9 +205,9 @@ export function createWireStore(): WireStore {
 		// A story that sorts after every story on the page joins at the end, where
 		// no row moves. A story that the cap dropped comes back that way, and it is
 		// not new.
-		const last = state.items.at(-1);
+		const last = state.items.findLast((item) => !state.held.has(item.id));
 		// With no row on the page there is no row to keep still.
-		const showing = state.items.length > state.held.size;
+		const showing = last !== undefined;
 		let marked = false;
 		for (const item of incoming) {
 			if (item.time < now - WINDOW_MS || item.time > now + CLOCK_SLACK_MS) continue;
