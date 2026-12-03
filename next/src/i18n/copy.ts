@@ -195,7 +195,16 @@ export function wireCopy(locale: Locale) {
 			newTab: m.wire_new_tab({}, { locale }),
 			empty: m.wire_empty({}, { locale }),
 			error: m.wire_error({ source: '{source}', reason: '{reason}', time: '{time}' }, { locale }),
-			partial: m.wire_partial({ source: '{source}', count: '{count}' }, { locale }),
+			partial: m.wire_partial(
+				{ source: '{source}', failed: '{failed}', total: '{total}' },
+				{ locale },
+			),
+			reason: {
+				network: m.wire_reason_network({}, { locale }),
+				timeout: m.wire_reason_timeout({}, { locale }),
+				format: m.wire_reason_format({}, { locale }),
+				http: m.wire_reason_http({ status: '{status}' }, { locale }),
+			},
 			cached: m.wire_cached({}, { locale }),
 			streamOff: m.wire_stream_off({ reason: '{reason}' }, { locale }),
 			credits: m.wire_credits({}, { locale }),

@@ -23,10 +23,21 @@ export interface WireItem {
 
 export type SourcePhase = 'idle' | 'loading' | 'ok' | 'error';
 
+/** Why a source did not load. The page words each kind in its own language. */
+export type Failure =
+	| { readonly kind: 'network' | 'timeout' | 'format' }
+	| { readonly kind: 'http'; readonly status: number };
+
+/** Accounts that did not load in a run that otherwise worked. */
+export interface PartialLoad {
+	readonly failed: number;
+	readonly total: number;
+}
+
 export interface SourceStatus {
 	readonly phase: SourcePhase;
-	/** A failure reason, or a partial-result warning on an `ok` phase. */
-	readonly note: string | null;
+	readonly failure: Failure | null;
+	readonly partial: PartialLoad | null;
 	readonly retryAt: number | null;
 }
 
@@ -34,7 +45,7 @@ export type LiveState = 'off' | 'connecting' | 'open' | 'retrying';
 
 export interface SourceResult {
 	readonly items: readonly WireItem[];
-	readonly note?: string;
+	readonly partial?: PartialLoad;
 }
 
 /** The window the page shows. */

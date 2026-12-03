@@ -1,4 +1,15 @@
-import { finite, getJson, hostOf, httpUrl, isRecord, linkKey, list, oneLine, text } from '../parse';
+import {
+	finite,
+	getJson,
+	hostOf,
+	httpUrl,
+	isRecord,
+	linkKey,
+	list,
+	oneLine,
+	text,
+	WireError,
+} from '../parse';
 import { matchTopics } from '../topics';
 import type { SourceResult, WireItem } from '../types';
 
@@ -49,7 +60,7 @@ function toItem(hit: unknown): WireItem | null {
 }
 
 function hits(body: unknown): readonly unknown[] {
-	if (!isRecord(body) || !Array.isArray(body.hits)) throw new Error('unexpected response');
+	if (!isRecord(body) || !Array.isArray(body.hits)) throw new WireError({ kind: 'format' });
 	return list(body.hits);
 }
 

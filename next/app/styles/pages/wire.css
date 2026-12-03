@@ -62,7 +62,7 @@
 
 	.wire-hours text {
 		font-family: var(--font-mono);
-		font-size: calc(11px * var(--k));
+		font-size: calc(13px * var(--k));
 		text-anchor: middle;
 		dominant-baseline: central;
 		fill: var(--muted);
@@ -101,6 +101,7 @@
 
 	.wire-mark[data-dim] {
 		opacity: 0.16;
+		pointer-events: none;
 	}
 
 	.wire-mark__hit {
@@ -158,9 +159,9 @@
 
 	.wire-lens__top {
 		font-family: var(--font-mono);
-		font-size: clamp(0.6875rem, 2.6cqi, 0.8125rem);
+		font-size: 0.8125rem;
 		line-height: 1.3;
-		letter-spacing: 0.06em;
+		letter-spacing: 0.04em;
 		text-transform: uppercase;
 		color: var(--muted);
 	}
@@ -177,7 +178,7 @@
 
 	.wire-lens__sub {
 		min-block-size: 1.3em;
-		font-size: clamp(0.75rem, 2.8cqi, 0.875rem);
+		font-size: clamp(0.8125rem, 2.8cqi, 0.875rem);
 		line-height: 1.3;
 		color: var(--muted);
 	}
@@ -242,9 +243,15 @@
 		margin-block-start: 1rem;
 	}
 
-	/* The status region stays in the page while it is empty, so a later note is
-	   announced; it only gives up its gap. */
-	.wire__feed > .wire__notes:empty {
+	/* A new story never moves a row: its button floats over the list and takes
+	   no line of its own. */
+	.wire__feed > .wire__arrivals {
+		position: sticky;
+		inset-block-start: calc(var(--header-h) + 0.75rem);
+		z-index: 1;
+		display: flex;
+		justify-content: flex-end;
+		block-size: 0;
 		margin-block-start: 0;
 	}
 
@@ -319,12 +326,20 @@
 	.wire__notes {
 		display: grid;
 		gap: 0.25rem;
+		margin-block-start: 0.75rem;
 		font-size: 0.875rem;
 		line-height: 1.55;
 		color: var(--gold);
 	}
 
+	/* The status region stays in the page while it is empty, so a later note is
+	   announced; it only gives up its gap. */
+	.wire__notes:empty {
+		margin-block-start: 0;
+	}
+
 	.wire__new {
+		margin-block-start: 1.375rem;
 		border-color: var(--accent);
 		color: var(--accent);
 	}
@@ -432,6 +447,11 @@
 		gap: 0 0.875rem;
 	}
 
+	.wire__meta > * {
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+	}
+
 	.wire__source {
 		font-weight: 500;
 		color: var(--ink);
@@ -496,6 +516,13 @@
 
 		.wire__topics .tag {
 			min-block-size: 2rem;
+		}
+	}
+
+	/* Without scripts the page has nothing to show but its notice. */
+	@media (scripting: none) {
+		.wire__body {
+			display: none;
 		}
 	}
 

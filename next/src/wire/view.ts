@@ -73,18 +73,22 @@ export interface TopicCount {
 	readonly count: number;
 }
 
-/** The subjects most stories share now; a subject needs two stories to count. */
-export function topTopics(items: readonly WireItem[]): TopicCount[] {
+/**
+ * The subjects most stories share now; a subject needs two stories to count.
+ * `keep` stays in the result whatever its count, so the reader can always
+ * turn a picked subject off again.
+ */
+export function topTopics(items: readonly WireItem[], keep: string | null = null): TopicCount[] {
 	const counts = new Map<string, number>();
 	for (const item of items) {
 		for (const topic of item.topics) counts.set(topic, (counts.get(topic) ?? 0) + 1);
 	}
-	return TOPICS.map((topic) => ({
+	const ranked = TOPICS.map((topic) => ({
 		id: topic.id,
 		label: topic.label,
 		count: counts.get(topic.id) ?? 0,
-	}))
-		.filter((topic) => topic.count >= 2)
-		.sort((a, b) => b.count - a.count)
-		.slice(0, TOPIC_PILLS);
+	})).sort((a, b) => b.count - a.count);
+	const top = ranked.filter((topic) => topic.count >= 2).slice(0, TOPIC_PILLS);
+	const kept = ranked.find((topic) => topic.id === keep);
+	return kept && !top.includes(kept) ? [...top, kept] : top;
 }

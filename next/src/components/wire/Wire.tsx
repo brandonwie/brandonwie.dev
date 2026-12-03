@@ -6,7 +6,7 @@ import type { WireCopy } from '@/i18n/copy';
 import type { Locale } from '@/i18n/locale';
 import { useReducedMotion } from '@/motion/useReducedMotion';
 import { EMPTY_STATE, createWireStore } from '@/wire/store';
-import { SOURCES, WINDOW_MS, type SourceId, type WireItem } from '@/wire/types';
+import { SOURCES, WINDOW_MS, type Failure, type SourceId, type WireItem } from '@/wire/types';
 import { echoes, rankBySource, spiralTimes, topTopics } from '@/wire/view';
 import { WireList, counted, rowDomId, type WireGroup, type WireRow } from './WireList';
 import { WireSpiral, type SpiralMark, type SpiralReplay } from './WireSpiral';
@@ -53,7 +53,9 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 		return () => store.stop();
 	}, [store]);
 
+	// A paused page holds its clock too, so nothing on it moves.
 	useEffect(() => {
+		if (state.paused) return;
 		let timer: ReturnType<typeof setTimeout>;
 		const beat = () => {
 			setNow(Date.now());
@@ -61,7 +63,7 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 		};
 		beat();
 		return () => clearTimeout(timer);
-	}, []);
+	}, [state.paused]);
 
 	const ready = reduced || state.settled || state.cachedAt !== null;
 
@@ -96,10 +98,10 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 			rank: rankBySource(state.items),
 			echo: echoes(state.items),
 			at: spiralTimes(state.items),
-			topics: topTopics(state.items),
 		}),
 		[state.items],
 	);
+	const topics = useMemo(() => topTopics(state.items, topic), [state.items, topic]);
 
 	const matches = useCallback(
 		(item: WireItem) =>
@@ -109,17 +111,21 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 
 	const marks = useMemo<SpiralMark[]>(() => {
 		if (!ready) return [];
-		return state.items
-			.map((item) => ({
-				id: item.id,
-				source: item.source,
-				at: view.at.get(item.id) ?? item.time,
-				rank: view.rank.get(item.id) ?? 0.5,
-				echo: view.echo.has(item.id),
-				fresh: state.arrivedAt.has(item.id),
-				dim: !matches(item),
-			}))
-			.sort((a, b) => b.rank - a.rank);
+		return (
+			state.items
+				.map((item) => ({
+					id: item.id,
+					source: item.source,
+					at: view.at.get(item.id) ?? item.time,
+					rank: view.rank.get(item.id) ?? 0.5,
+					echo: view.echo.has(item.id),
+					fresh: state.arrivedAt.has(item.id),
+					dim: !matches(item),
+				}))
+				// A later mark is drawn on top and takes the pointer: filtered-out marks
+				// go under the rest, and a small mark stays above a large one.
+				.sort((a, b) => Number(b.dim) - Number(a.dim) || b.rank - a.rank)
+		);
 	}, [ready, state.items, state.arrivedAt, view, matches]);
 
 	const playing = replay ?? (intro && !reduced && now !== null && marks.length > 0 ? INTRO : null);
@@ -169,25 +175,32 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 	}, [now, listed, matches, view, copy, clockFormat, dayFormat]);
 
 	const active = activeId ? state.items.find((item) => item.id === activeId) : undefined;
-	const loading = !state.settled && state.items.length === 0;
+	const loading =
+		state.items.length === 0 &&
+		SOURCES.some((source) => ['idle', 'loading'].includes(state.status[source].phase));
+
+	const reasonOf = (failure: Failure) =>
+		failure.kind === 'http'
+			? fill(copy.reason.http, { status: failure.status })
+			: copy.reason[failure.kind];
 
 	const notes: string[] = [];
 	if (state.cachedAt !== null) notes.push(copy.cached);
 	for (const source of SOURCES) {
 		const status = state.status[source];
-		if (status.phase === 'error') {
+		if (status.failure) {
 			notes.push(
 				fill(copy.error, {
 					source: copy.source[source],
-					reason: status.note ?? '',
+					reason: reasonOf(status.failure),
 					time: status.retryAt === null ? '' : clockFormat.format(status.retryAt),
 				}),
 			);
-		} else if (status.note) {
-			notes.push(fill(copy.partial, { source: copy.source[source], count: status.note }));
+		} else if (status.partial) {
+			notes.push(fill(copy.partial, { source: copy.source[source], ...status.partial }));
 		}
 	}
-	if (state.liveNote) notes.push(fill(copy.streamOff, { reason: state.liveNote }));
+	if (state.liveFailure) notes.push(fill(copy.streamOff, { reason: reasonOf(state.liveFailure) }));
 
 	function pick(id: string): void {
 		const item = state.items.find((candidate) => candidate.id === id);
@@ -198,6 +211,12 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 			setTopic(null);
 		}
 		setPicked(id);
+	}
+
+	function showNew(): void {
+		const fresh = state.items.filter((item) => state.held.has(item.id));
+		const first = fresh.find(matches) ?? fresh[0];
+		if (first) pick(first.id);
 	}
 
 	function endReplay(): void {
@@ -281,6 +300,14 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 						{copy.state[liveState]}
 					</p>
 				</div>
+				<div className="wire__notes" role="status">
+					{notes.map((note) => (
+						<p key={note}>{note}</p>
+					))}
+				</div>
+				<p className="sr-only" role="status">
+					{state.held.size > 0 ? fill(copy.newAnnounce, { count: state.held.size }) : ''}
+				</p>
 				<p className="wire__caption" data-active={active ? '' : undefined} aria-hidden="true">
 					{active ? active.title : copy.legend}
 				</p>
@@ -304,10 +331,10 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 					))}
 				</div>
 
-				{view.topics.length > 0 ? (
+				{topics.length > 0 ? (
 					<div className="wire__topics" role="group" aria-label={copy.topics}>
 						<span className="eyebrow">{copy.topics}</span>
-						{view.topics.map((entry) => (
+						{topics.map((entry) => (
 							<button
 								type="button"
 								className="tag"
@@ -321,29 +348,22 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 					</div>
 				) : null}
 
-				<div className="wire__notes" role="status">
-					{notes.map((note) => (
-						<p key={note}>{note}</p>
-					))}
+				<div className="wire__arrivals">
 					{state.held.size > 0 ? (
-						<p className="sr-only">{fill(copy.newAnnounce, { count: state.held.size })}</p>
+						<button
+							type="button"
+							className="button wire__new"
+							data-hotkey="n"
+							data-hotkey-label={copy.showNew}
+							onClick={showNew}
+						>
+							<span className="hotkey" aria-hidden="true">
+								[N]
+							</span>
+							{fill(copy.newCount, { count: state.held.size })}
+						</button>
 					) : null}
 				</div>
-
-				{state.held.size > 0 ? (
-					<button
-						type="button"
-						className="button wire__new"
-						data-hotkey="n"
-						data-hotkey-label={copy.showNew}
-						onClick={store.showHeld}
-					>
-						<span className="hotkey" aria-hidden="true">
-							[N]
-						</span>
-						{fill(copy.newCount, { count: state.held.size })}
-					</button>
-				) : null}
 
 				{loading ? (
 					<p className="wire__empty">{copy.loading}</p>

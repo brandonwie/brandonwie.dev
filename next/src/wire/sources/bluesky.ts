@@ -1,5 +1,15 @@
 import type { BlueskyAccount } from '../accounts';
-import { finite, getJson, httpUrl, isRecord, linkKey, list, oneLine, text } from '../parse';
+import {
+	finite,
+	getJson,
+	httpUrl,
+	isRecord,
+	linkKey,
+	list,
+	oneLine,
+	text,
+	WireError,
+} from '../parse';
 import { isAboutAi, matchTopics } from '../topics';
 import type { SourceResult, WireItem } from '../types';
 
@@ -46,7 +56,7 @@ export async function fetchAuthors(
 		const params = new URLSearchParams();
 		for (const account of batch) params.append('actors', account.did);
 		const body = await getJson(`${APPVIEW}/app.bsky.actor.getProfiles?${params}`, signal);
-		if (!isRecord(body) || !Array.isArray(body.profiles)) throw new Error('unexpected response');
+		if (!isRecord(body) || !Array.isArray(body.profiles)) throw new WireError({ kind: 'format' });
 		for (const profile of body.profiles) {
 			if (!isRecord(profile)) continue;
 			const did = text(profile.did);
@@ -68,13 +78,14 @@ export interface PostRecord {
 }
 
 /**
- * A post record as a wire item, or null when it is a reply, is not about AI,
- * or its author may not be shown. `createdAt` is set by the author's client,
+ * A post record as a wire item, or null when it is a reply, carries a label
+ * of its author, is not about AI, or its author may not be shown. `createdAt` is set by the author's client,
  * so the earlier of it and the index time is used.
  */
 export function toPost(post: PostRecord, authors: Authors, now: number): WireItem | null {
 	const name = authors.get(post.did);
 	if (!name || !isRecord(post.record) || post.record.reply !== undefined) return null;
+	if (isRecord(post.record.labels) && list(post.record.labels.values).length > 0) return null;
 	const external =
 		isRecord(post.record.embed) && isRecord(post.record.embed.external)
 			? post.record.embed.external
@@ -135,7 +146,7 @@ async function authorFeed(
 		filter: 'posts_no_replies',
 	});
 	const body = await getJson(`${APPVIEW}/app.bsky.feed.getAuthorFeed?${params}`, signal);
-	if (!isRecord(body) || !Array.isArray(body.feed)) throw new Error('unexpected response');
+	if (!isRecord(body) || !Array.isArray(body.feed)) throw new WireError({ kind: 'format' });
 	const items: WireItem[] = [];
 	for (const entry of body.feed) {
 		// A `reason` marks a repost of someone else's post.
@@ -148,7 +159,7 @@ async function authorFeed(
 
 /**
  * Recent posts of every shown account. One account that fails does not fail
- * the source; the count of failures comes back as a note.
+ * the source; the count of failures comes back in `partial`.
  */
 export async function fetchPosts(
 	authors: Authors,
@@ -159,7 +170,7 @@ export async function fetchPosts(
 	const dids = [...authors.keys()];
 	const items: WireItem[] = [];
 	let failed = 0;
-	let lastReason = '';
+	let lastError: unknown;
 	let next = 0;
 	async function worker(): Promise<void> {
 		while (next < dids.length) {
@@ -169,18 +180,21 @@ export async function fetchPosts(
 			} catch (error) {
 				if (signal.aborted) throw error;
 				failed += 1;
-				lastReason = error instanceof Error ? error.message : String(error);
+				lastError = error;
 			}
 		}
 	}
 	await Promise.all(Array.from({ length: PARALLEL }, worker));
-	if (dids.length > 0 && failed === dids.length) throw new Error(lastReason);
-	return failed > 0 ? { items, note: `${failed}/${dids.length}` } : { items };
+	if (dids.length > 0 && failed === dids.length) {
+		throw lastError instanceof Error ? lastError : new WireError({ kind: 'network' });
+	}
+	return failed > 0 ? { items, partial: { failed, total: dids.length } } : { items };
 }
 
 /**
  * Current like and repost counts for known posts. A post that no longer
- * comes back was deleted; its id is returned in `gone`.
+ * comes back was deleted, and one that now carries a label is hidden: both
+ * ids are returned in `gone`.
  */
 export async function fetchHeat(
 	ids: readonly string[],
@@ -196,11 +210,12 @@ export async function fetchHeat(
 		const params = new URLSearchParams();
 		for (const uri of batch) params.append('uris', uri);
 		const body = await getJson(`${APPVIEW}/app.bsky.feed.getPosts?${params}`, signal);
-		if (!isRecord(body) || !Array.isArray(body.posts)) throw new Error('unexpected response');
+		if (!isRecord(body) || !Array.isArray(body.posts)) throw new WireError({ kind: 'format' });
 		for (const view of body.posts) {
 			if (!isRecord(view)) continue;
 			const id = asked.get(text(view.uri) ?? '');
-			if (id) heat.set(id, (finite(view.likeCount) ?? 0) + (finite(view.repostCount) ?? 0));
+			if (!id || list(view.labels).length > 0) continue;
+			heat.set(id, (finite(view.likeCount) ?? 0) + (finite(view.repostCount) ?? 0));
 		}
 	}
 	return { heat, gone: [...asked.values()].filter((id) => !heat.has(id)) };

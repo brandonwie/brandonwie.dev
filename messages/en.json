@@ -140,7 +140,11 @@
 	"wire_new_tab": "opens in a new tab",
 	"wire_empty": "No stories match this selection in the last 48 hours.",
 	"wire_error": "{source} did not load ({reason}). Next try at {time}.",
-	"wire_partial": "{source}: {count} accounts did not load.",
+	"wire_partial": "{source}: {failed} of {total} accounts did not load.",
+	"wire_reason_network": "network error",
+	"wire_reason_timeout": "timed out",
+	"wire_reason_format": "unexpected response",
+	"wire_reason_http": "HTTP {status}",
 	"wire_cached": "These are the stories from your last visit. The sources are loading.",
 	"wire_stream_off": "The Bluesky live stream stopped ({reason}). New posts still arrive every five minutes.",
 	"wire_credits": "Sources: Hacker News through the Algolia search API, Hugging Face daily papers and trending models, and a fixed set of Bluesky accounts."

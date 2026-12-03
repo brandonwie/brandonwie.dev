@@ -12,7 +12,8 @@ const BAD_FRAME_LIMIT = 20;
 export interface StreamHandlers {
 	onCreate(did: string, rkey: string, record: unknown): void;
 	onDelete(did: string, rkey: string): void;
-	onState(state: LiveState, note: string | null): void;
+	/** `failed`: the stream stopped for good because its frames are unreadable. */
+	onState(state: LiveState, failed: boolean): void;
 }
 
 export interface Stream {
@@ -39,12 +40,12 @@ export function openStream(dids: readonly string[], handlers: StreamHandlers): S
 		return `wss://${HOSTS[attempt % HOSTS.length]}${METHOD}?${params}`;
 	}
 
-	function stop(note: string): void {
+	function stop(): void {
 		closed = true;
 		clearTimeout(timer);
 		socket?.close();
 		socket = null;
-		handlers.onState('off', note);
+		handlers.onState('off', true);
 	}
 
 	function read(data: unknown): void {
@@ -59,7 +60,7 @@ export function openStream(dids: readonly string[], handlers: StreamHandlers): S
 		const rkey = event ? text(event.rkey) : null;
 		if (!event || !did || !rkey) {
 			badFrames += 1;
-			if (badFrames >= BAD_FRAME_LIMIT) stop('unexpected stream format');
+			if (badFrames >= BAD_FRAME_LIMIT) stop();
 			return;
 		}
 		badFrames = 0;
@@ -71,19 +72,19 @@ export function openStream(dids: readonly string[], handlers: StreamHandlers): S
 
 	function connect(): void {
 		if (closed) return;
-		handlers.onState(attempt === 0 ? 'connecting' : 'retrying', null);
+		handlers.onState(attempt === 0 ? 'connecting' : 'retrying', false);
 		const current = new WebSocket(address(), 'xrpc.v1.json');
 		socket = current;
 		current.onopen = () => {
 			attempt = 0;
-			handlers.onState('open', null);
+			handlers.onState('open', false);
 		};
 		current.onmessage = (message) => read(message.data);
 		current.onclose = () => {
 			if (closed || socket !== current) return;
 			socket = null;
 			attempt += 1;
-			handlers.onState('retrying', null);
+			handlers.onState('retrying', false);
 			timer = setTimeout(connect, Math.min(MAX_DELAY_MS, 2000 * 2 ** Math.min(attempt - 1, 5)));
 		};
 	}

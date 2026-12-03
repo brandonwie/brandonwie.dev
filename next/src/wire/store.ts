@@ -1,5 +1,5 @@
 import { BLUESKY_ACCOUNTS } from './accounts';
-import { finite, httpUrl, isRecord, text } from './parse';
+import { TIMEOUT_MS, failureOf, finite, httpUrl, isRecord, text } from './parse';
 import {
 	fetchAuthors,
 	fetchHeat,
@@ -14,6 +14,7 @@ import { openStream, type Stream } from './sources/jetstream';
 import {
 	SOURCES,
 	WINDOW_MS,
+	type Failure,
 	type LiveState,
 	type SourceId,
 	type SourceResult,
@@ -29,11 +30,12 @@ export interface WireState {
 	readonly arrivedAt: ReadonlyMap<string, number>;
 	readonly status: Readonly<Record<SourceId, SourceStatus>>;
 	readonly live: LiveState;
-	readonly liveNote: string | null;
+	/** Set when the stream stopped for good; Bluesky is polled from then on. */
+	readonly liveFailure: Failure | null;
 	readonly paused: boolean;
 	/** True once every source has answered once, or the wait ran out. */
 	readonly settled: boolean;
-	/** When the shown stories come from the last visit and no source has answered yet. */
+	/** When the shown stories come from the last visit and the first fill is not complete. */
 	readonly cachedAt: number | null;
 }
 
@@ -58,7 +60,10 @@ const BSKY_EVERY_UNSTREAMED = 5 * MINUTE;
 const HEAT_EVERY = 5 * MINUTE;
 const HEAT_MAX_AGE = 12 * 60 * MINUTE;
 const TICK = 20_000;
-const SETTLE_WAIT = 8_000;
+/** Longer than one request can take, so a slow first answer is still part of the first fill. */
+const SETTLE_WAIT = TIMEOUT_MS + 1_000;
+/** The AppView indexes a post some time after the stream delivers it. */
+const INDEX_GRACE = 2 * MINUTE;
 const HIDDEN_GRACE = MINUTE;
 const FRESH_FOR = 10 * MINUTE;
 const CLOCK_SLACK = 10 * MINUTE;
@@ -67,7 +72,7 @@ const CACHE_KEY = 'wire:v1';
 const CACHE_MAX_AGE = 30 * MINUTE;
 const CACHE_DELAY = 3_000;
 
-const IDLE: SourceStatus = { phase: 'idle', note: null, retryAt: null };
+const IDLE: SourceStatus = { phase: 'idle', failure: null, partial: null, retryAt: null };
 
 export const EMPTY_STATE: WireState = {
 	items: [],
@@ -75,16 +80,11 @@ export const EMPTY_STATE: WireState = {
 	arrivedAt: new Map(),
 	status: { papers: IDLE, models: IDLE, hn: IDLE, bsky: IDLE },
 	live: 'off',
-	liveNote: null,
+	liveFailure: null,
 	paused: false,
 	settled: false,
 	cachedAt: null,
 };
-
-function reason(error: unknown): string {
-	if (error instanceof TypeError) return 'network error';
-	return error instanceof Error ? error.message : String(error);
-}
 
 function isSource(value: unknown): value is SourceId {
 	return SOURCES.some((source) => source === value);
@@ -126,9 +126,12 @@ export function createWireStore(): WireStore {
 	const lastRun: Record<SourceId, number> = { papers: 0, models: 0, hn: 0, bsky: 0 };
 	const fails: Record<SourceId, number> = { papers: 0, models: 0, hn: 0, bsky: 0 };
 	const running = new Set<SourceId>();
+	/** Sources whose first answer is in: only a later story of theirs counts as new. */
+	const filled = new Set<SourceId>();
 	let awaited = new Set<SourceId>(SOURCES);
 	let authors: Authors | null = null;
 	let stream: Stream | null = null;
+	let streamFailed = false;
 	let abort: AbortController | null = null;
 	let ticker: ReturnType<typeof setInterval> | undefined;
 	let settleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -176,7 +179,8 @@ export function createWireStore(): WireStore {
 		if (savedAt === null || now - savedAt > CACHE_MAX_AGE) return;
 		for (const value of saved.items) {
 			const item = fromCache(value);
-			if (item && item.time >= now - WINDOW_MS && !byId.has(item.id)) byId.set(item.id, item);
+			if (!item || byId.has(item.id)) continue;
+			if (item.time >= now - WINDOW_MS && item.time <= now + CLOCK_SLACK) byId.set(item.id, item);
 		}
 		if (byId.size > 0) emit({ items: sorted(), cachedAt: savedAt });
 	}
@@ -187,19 +191,26 @@ export function createWireStore(): WireStore {
 
 	function merge(incoming: readonly WireItem[]): void {
 		const now = Date.now();
-		let held = state.held;
-		let arrivedAt = state.arrivedAt;
+		const held = new Set(state.held);
+		const arrivedAt = new Map(state.arrivedAt);
+		let marked = false;
 		for (const item of incoming) {
 			if (item.time < now - WINDOW_MS || item.time > now + CLOCK_SLACK) continue;
-			if (state.settled && !byId.has(item.id)) {
-				held = new Set(held).add(item.id);
-				arrivedAt = new Map(arrivedAt).set(item.id, now);
+			if (filled.has(item.source) && !byId.has(item.id)) {
+				held.add(item.id);
+				arrivedAt.set(item.id, now);
+				marked = true;
 			}
 			byId.set(item.id, item);
 		}
 		const all = sorted();
-		for (const dropped of all.slice(MAX_ITEMS)) byId.delete(dropped.id);
-		emit({ items: all.slice(0, MAX_ITEMS), held, arrivedAt });
+		for (const dropped of all.slice(MAX_ITEMS)) {
+			byId.delete(dropped.id);
+			if (held.delete(dropped.id)) marked = true;
+			arrivedAt.delete(dropped.id);
+		}
+		const items = all.slice(0, MAX_ITEMS);
+		emit(marked ? { items, held, arrivedAt } : { items });
 		saveSoon();
 	}
 
@@ -229,30 +240,37 @@ export function createWireStore(): WireStore {
 
 	function settle(): void {
 		clearTimeout(settleTimer);
-		if (!state.settled) emit({ settled: true, cachedAt: null });
+		if (!state.settled || state.cachedAt !== null) emit({ settled: true, cachedAt: null });
 	}
 
 	function closeStream(): void {
-		stream?.close();
-		stream = null;
-		if (state.live !== 'off') emit({ live: 'off', liveNote: null });
+		if (stream) {
+			stream.close();
+			stream = null;
+			// The next poll brings the posts made while no stream is open.
+			lastRun.bsky = 0;
+		}
+		if (state.live !== 'off') emit({ live: 'off', liveFailure: null });
 	}
 
 	function ensureStream(): void {
-		if (stream || !abort || !authors || authors.size === 0 || state.paused) return;
+		if (stream || streamFailed || !abort || !authors || authors.size === 0 || state.paused) return;
 		if (document.visibilityState !== 'visible') return;
 		const shown = authors;
 		stream = openStream([...shown.keys()], {
 			onCreate(did, rkey, record) {
+				// A reconnect delivers its last event again; the copy already here has the counts.
+				if (byId.has(postId(did, rkey))) return;
 				const item = toPost({ did, rkey, record }, shown, Date.now());
 				if (item) merge([item]);
 			},
 			onDelete(did, rkey) {
 				remove([postId(did, rkey)]);
 			},
-			onState(live, note) {
+			onState(live, failed) {
 				if (live === 'off') stream = null;
-				emit({ live, liveNote: note });
+				if (failed) streamFailed = true;
+				emit({ live, liveFailure: failed ? { kind: 'format' } : null });
 			},
 		});
 	}
@@ -282,18 +300,26 @@ export function createWireStore(): WireStore {
 			if (signal.aborted) return;
 			fails[source] = 0;
 			merge(result.items);
-			setStatus(source, { phase: 'ok', note: result.note ?? null, retryAt: null });
-			if (state.cachedAt !== null) emit({ cachedAt: null });
+			filled.add(source);
+			setStatus(source, {
+				phase: 'ok',
+				failure: null,
+				partial: result.partial ?? null,
+				retryAt: null,
+			});
 			if (source === 'bsky') ensureStream();
 		} catch (error) {
 			if (signal.aborted) return;
 			fails[source] += 1;
 			const retryAt = Date.now() + Math.min(EVERY[source], MINUTE * 2 ** (fails[source] - 1));
-			setStatus(source, { phase: 'error', note: reason(error), retryAt });
+			setStatus(source, { phase: 'error', failure: failureOf(error), partial: null, retryAt });
 		} finally {
-			running.delete(source);
-			awaited.delete(source);
-			if (awaited.size === 0 && !signal.aborted) settle();
+			// A run that `stop` cancelled must not touch the sets of the next `start`.
+			if (!signal.aborted) {
+				running.delete(source);
+				awaited.delete(source);
+				if (awaited.size === 0) settle();
+			}
 		}
 	}
 
@@ -303,7 +329,8 @@ export function createWireStore(): WireStore {
 		const now = Date.now();
 		heatAt = now;
 		const ids = state.items
-			.filter((item) => item.source === 'bsky' && now - item.time < HEAT_MAX_AGE)
+			.filter((item) => item.source === 'bsky')
+			.filter((item) => now - item.time >= INDEX_GRACE && now - item.time < HEAT_MAX_AGE)
 			.map((item) => item.id);
 		if (ids.length === 0) return;
 		try {
@@ -316,9 +343,8 @@ export function createWireStore(): WireStore {
 				if (item && item.heat !== value) changed.push({ ...item, heat: value });
 			}
 			if (changed.length > 0) merge(changed);
-		} catch (error) {
-			if (signal.aborted) return;
-			setStatus('bsky', { phase: 'error', note: reason(error), retryAt: now + HEAT_EVERY });
+		} catch {
+			// The posts on screen are still valid; the next refresh asks again.
 		}
 	}
 
@@ -358,6 +384,7 @@ export function createWireStore(): WireStore {
 			if (abort) return;
 			abort = new AbortController();
 			awaited = new Set(SOURCES);
+			filled.clear();
 			heatAt = Date.now();
 			if (state.settled) emit({ settled: false });
 			loadCache();

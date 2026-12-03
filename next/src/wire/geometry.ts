@@ -21,6 +21,7 @@ export const LANE: Readonly<Record<SourceId, number>> = {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HALF_LIFE_MS = 12 * 60 * 60 * 1000;
+const INK_FLOOR = 0.2;
 const TURN = Math.PI * 2;
 
 /** Angle in radians of a moment's local clock time. */
@@ -34,9 +35,9 @@ export function radiusAt(age: number): number {
 	return R_OUTER - (R_OUTER - R_INNER) * (age / WINDOW_MS);
 }
 
-/** Opacity of a mark: full when new, half of the rest lost every 12 hours. */
+/** Opacity of a mark: half every 12 hours, down to a floor that keeps the second day in view. */
 export function inkAt(age: number): number {
-	return 0.28 + 0.72 * 2 ** (-age / HALF_LIFE_MS);
+	return Math.max(INK_FLOOR, 2 ** (-age / HALF_LIFE_MS));
 }
 
 /** Radius of a mark in CSS pixels for a heat rank of 0 to 1. */

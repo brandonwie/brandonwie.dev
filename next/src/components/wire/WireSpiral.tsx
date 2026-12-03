@@ -1,6 +1,14 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+	memo,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+	type ReactNode,
+	type RefObject,
+} from 'react';
 
 import {
 	FIELD,
@@ -46,6 +54,8 @@ interface Placed {
 
 const DEFAULT_SCALE = 2.7;
 const CLOCK_EVERY_MS = 100;
+/** `now` moves once a minute, so a story can be this much newer than it. */
+const CLOCK_LAG_MS = 60_000;
 
 function ease(progress: number): number {
 	return progress < 0.5 ? 4 * progress ** 3 : 1 - (-2 * progress + 2) ** 3 / 2;
@@ -57,10 +67,62 @@ function markAt(target: EventTarget | null): string | null {
 }
 
 /**
+ * One group per story. It is memoised, so the clock of a replay, which is
+ * state of the spiral, does not render the marks again.
+ */
+const Marks = memo(function Marks({
+	layer,
+	marks,
+	activeId,
+	halos,
+	scale,
+	onHaloEnd,
+}: {
+	layer: RefObject<SVGGElement | null>;
+	marks: readonly SpiralMark[];
+	activeId: string | null;
+	halos: readonly string[];
+	scale: number;
+	onHaloEnd: (id: string) => void;
+}) {
+	return (
+		<g ref={layer}>
+			{marks.map((mark) => {
+				const radius = markSize(mark.rank) * scale;
+				return (
+					<g
+						key={mark.id}
+						className="wire-mark"
+						data-id={mark.id}
+						data-fresh={mark.fresh ? '' : undefined}
+						data-dim={mark.dim ? '' : undefined}
+						data-active={mark.id === activeId ? '' : undefined}
+					>
+						<circle className="wire-mark__hit" r={Math.max(radius, 12 * scale)} />
+						<circle className="wire-mark__ink" r={radius} />
+						{mark.echo ? <circle className="wire-mark__echo" r={radius + 4 * scale} /> : null}
+						{halos.includes(mark.id) ? (
+							<circle
+								className="wire-mark__halo"
+								r={radius + 3 * scale}
+								onAnimationEnd={() => onHaloEnd(mark.id)}
+							/>
+						) : null}
+						{mark.id === activeId ? (
+							<circle className="wire-mark__focus" r={radius + 7 * scale} />
+						) : null}
+					</g>
+				);
+			})}
+		</g>
+	);
+});
+
+/**
  * The spiral of the last 48 hours. React renders one group per story; the
  * geometry (position and fade) is written straight to those groups by
  * `paint`, on mount, each minute, and on every frame of a replay, so a
- * replay never re-renders the tree.
+ * replay never renders the marks again.
  *
  * @param now - null until the page has mounted; nothing is placed before then
  * @param thread - ids of the stories of the picked subject, oldest first
@@ -112,10 +174,11 @@ export function WireSpiral({
 
 	function paint(time: number): void {
 		for (const mark of placed.current.values()) {
-			const age = time - mark.at;
-			mark.shown = age >= 0 && age <= WINDOW_MS;
+			const behind = time - mark.at;
+			mark.shown = behind >= -CLOCK_LAG_MS && behind <= WINDOW_MS;
 			mark.el.style.display = mark.shown ? '' : 'none';
 			if (!mark.shown) continue;
+			const age = Math.max(0, behind);
 			const radius = radiusAt(age) + mark.lane;
 			mark.x = radius * mark.cos;
 			mark.y = radius * mark.sin;
@@ -237,35 +300,14 @@ export function WireSpiral({
 				{threadKey === null ? null : (
 					<path ref={line} key={threadKey} className="wire-thread" pathLength={1} />
 				)}
-				<g ref={layer}>
-					{marks.map((mark) => {
-						const radius = markSize(mark.rank) * scale;
-						return (
-							<g
-								key={mark.id}
-								className="wire-mark"
-								data-id={mark.id}
-								data-fresh={mark.fresh ? '' : undefined}
-								data-dim={mark.dim ? '' : undefined}
-								data-active={mark.id === activeId ? '' : undefined}
-							>
-								<circle className="wire-mark__hit" r={Math.max(radius, 12 * scale)} />
-								<circle className="wire-mark__ink" r={radius} />
-								{mark.echo ? <circle className="wire-mark__echo" r={radius + 4 * scale} /> : null}
-								{halos.includes(mark.id) ? (
-									<circle
-										className="wire-mark__halo"
-										r={radius + 3 * scale}
-										onAnimationEnd={() => onHaloEnd(mark.id)}
-									/>
-								) : null}
-								{mark.id === activeId ? (
-									<circle className="wire-mark__focus" r={radius + 7 * scale} />
-								) : null}
-							</g>
-						);
-					})}
-				</g>
+				<Marks
+					layer={layer}
+					marks={marks}
+					activeId={activeId}
+					halos={halos}
+					scale={scale}
+					onHaloEnd={onHaloEnd}
+				/>
 			</svg>
 			<div className="wire-lens">{lens(clock)}</div>
 		</div>

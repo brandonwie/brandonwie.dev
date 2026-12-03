@@ -26,9 +26,12 @@ export function counted(forms: { one: string; other: string }, count: number): s
 	return (count === 1 ? forms.one : forms.other).replace('{count}', String(count));
 }
 
-/** The DOM id of a story's link, so a mark on the spiral can focus its row. */
+/**
+ * The DOM id of a story's link, so a mark on the spiral can focus its row.
+ * Each other character becomes its code, so two stories never share an id.
+ */
 export function rowDomId(id: string): string {
-	return `wire-${id.replace(/[^a-zA-Z0-9]+/g, '-')}`;
+	return `wire-${id.replace(/[^a-zA-Z0-9]/g, (char) => `_${char.charCodeAt(0).toString(16)}`)}`;
 }
 
 const Row = memo(function Row({
@@ -45,8 +48,6 @@ const Row = memo(function Row({
 	const { item } = row;
 	const heat = counted(copy.heat[item.source], item.heat);
 
-	// Adjacent text expressions are joined into one string because React's
-	// server renderer separates sibling text nodes with `<!-- -->` comments.
 	return (
 		<li
 			className="wire__item"

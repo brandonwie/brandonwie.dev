@@ -1,3 +1,5 @@
+import type { Failure } from './types';
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -72,11 +74,27 @@ export function hostOf(url: string): string | undefined {
 	}
 }
 
-const TIMEOUT_MS = 12_000;
+export const TIMEOUT_MS = 12_000;
+
+/** A failed request or an unusable response, as a kind the page can word. */
+export class WireError extends Error {
+	readonly failure: Failure;
+
+	constructor(failure: Failure) {
+		super(failure.kind);
+		this.failure = failure;
+	}
+}
+
+/** The failure behind a thrown value. Nothing from a remote response reaches the page as text. */
+export function failureOf(error: unknown): Failure {
+	if (error instanceof WireError) return error.failure;
+	return { kind: error instanceof SyntaxError ? 'format' : 'network' };
+}
 
 /**
  * GET a JSON document from a public API. No cookies and no referrer leave the
- * page. Rejects with a short reason a reader can be shown.
+ * page. Rejects with a `WireError`, or with what `fetch` threw.
  */
 export async function getJson(url: string, signal: AbortSignal): Promise<unknown> {
 	const request = new AbortController();
@@ -93,10 +111,10 @@ export async function getJson(url: string, signal: AbortSignal): Promise<unknown
 			credentials: 'omit',
 			referrerPolicy: 'no-referrer',
 		});
-		if (!response.ok) throw new Error(`HTTP ${response.status}`);
+		if (!response.ok) throw new WireError({ kind: 'http', status: response.status });
 		return await response.json();
 	} catch (error) {
-		if (timedOut) throw new Error('timed out', { cause: error });
+		if (timedOut) throw new WireError({ kind: 'timeout' });
 		throw error;
 	} finally {
 		clearTimeout(timer);

@@ -1,4 +1,4 @@
-import { finite, getJson, isRecord, oneLine, text } from '../parse';
+import { finite, getJson, isRecord, oneLine, text, WireError } from '../parse';
 import { matchTopics } from '../topics';
 import type { SourceResult, WireItem } from '../types';
 
@@ -45,7 +45,7 @@ export async function fetchPapers(
 	);
 	const items: WireItem[] = [];
 	for (const body of bodies) {
-		if (!Array.isArray(body)) throw new Error('unexpected response');
+		if (!Array.isArray(body)) throw new WireError({ kind: 'format' });
 		for (const entry of body) {
 			const item = toPaper(entry);
 			if (item && item.time >= since) items.push(item);
@@ -74,7 +74,7 @@ function toModel(entry: unknown): WireItem | null {
 /** Trending models that were created inside the window. */
 export async function fetchModels(since: number, signal: AbortSignal): Promise<SourceResult> {
 	const body = await getJson(`${API}/models?sort=trendingScore&limit=60`, signal);
-	if (!Array.isArray(body)) throw new Error('unexpected response');
+	if (!Array.isArray(body)) throw new WireError({ kind: 'format' });
 	const items: WireItem[] = [];
 	for (const entry of body) {
 		const item = toModel(entry);
