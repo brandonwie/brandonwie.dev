@@ -99,7 +99,7 @@
 	"wire_title": "Half-life",
 	"wire_meta_title": "AI wire",
 	"wire_description": "The last 48 hours of AI news on one spiral, read live from Hacker News, Hugging Face and Bluesky.",
-	"wire_lede": "The last 48 hours of AI news on one spiral. The angle is the time of day, so the line where the two ends meet is now. A story sinks toward the centre as it ages and fades by half every twelve hours. Your browser reads Hacker News, Hugging Face and Bluesky directly; nothing passes through this site.",
+	"wire_lede": "The last 48 hours of AI news on one spiral. The angle is the time of day, so the line where the two ends meet is now. A story sinks toward the centre as it ages and fades by half every twelve hours, down to one fifth. Your browser reads Hacker News, Hugging Face and Bluesky directly; nothing passes through this site.",
 	"wire_noscript": "This page reads its sources in your browser, so it needs JavaScript.",
 	"wire_loading": "Reading four sources…",
 	"wire_spiral_label": "Spiral of the last 48 hours of AI news",

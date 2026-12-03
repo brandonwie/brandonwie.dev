@@ -22,7 +22,7 @@ import {
 	markSize,
 	radiusAt,
 } from '@/wire/geometry';
-import { WINDOW_MS, type SourceId } from '@/wire/types';
+import { CLOCK_SLACK_MS, WINDOW_MS, type SourceId } from '@/wire/types';
 
 export interface SpiralMark {
 	readonly id: string;
@@ -45,6 +45,9 @@ interface Placed {
 	readonly el: SVGGElement;
 	readonly at: number;
 	readonly lane: number;
+	/** Radius of the dot in CSS pixels. */
+	readonly size: number;
+	readonly dim: boolean;
 	readonly cos: number;
 	readonly sin: number;
 	x: number;
@@ -54,16 +57,11 @@ interface Placed {
 
 const DEFAULT_SCALE = 2.7;
 const CLOCK_EVERY_MS = 100;
-/** `now` moves once a minute, so a story can be this much newer than it. */
-const CLOCK_LAG_MS = 60_000;
+/** A pointer this many pixels from the centre of a dot still reaches it. */
+const REACH_PX = 12;
 
 function ease(progress: number): number {
 	return progress < 0.5 ? 4 * progress ** 3 : 1 - (-2 * progress + 2) ** 3 / 2;
-}
-
-function markAt(target: EventTarget | null): string | null {
-	if (!(target instanceof Element)) return null;
-	return target.closest('[data-id]')?.getAttribute('data-id') ?? null;
 }
 
 /**
@@ -98,7 +96,6 @@ const Marks = memo(function Marks({
 						data-dim={mark.dim ? '' : undefined}
 						data-active={mark.id === activeId ? '' : undefined}
 					>
-						<circle className="wire-mark__hit" r={Math.max(radius, 12 * scale)} />
 						<circle className="wire-mark__ink" r={radius} />
 						{mark.echo ? <circle className="wire-mark__echo" r={radius + 4 * scale} /> : null}
 						{halos.includes(mark.id) ? (
@@ -123,6 +120,9 @@ const Marks = memo(function Marks({
  * geometry (position and fade) is written straight to those groups by
  * `paint`, on mount, each minute, and on every frame of a replay, so a
  * replay never renders the marks again.
+ *
+ * The pointer is matched to a story by distance, not by the element under it:
+ * the dots are small and lie close together.
  *
  * @param now - null until the page has mounted; nothing is placed before then
  * @param thread - ids of the stories of the picked subject, oldest first
@@ -172,10 +172,11 @@ export function WireSpiral({
 	const [scale, setScale] = useState(DEFAULT_SCALE);
 	const [clock, setClock] = useState<number | null>(null);
 
-	function paint(time: number): void {
+	/** @param lead - how much newer than `time` a story can be and still show */
+	function paint(time: number, lead: number): void {
 		for (const mark of placed.current.values()) {
 			const behind = time - mark.at;
-			mark.shown = behind >= -CLOCK_LAG_MS && behind <= WINDOW_MS;
+			mark.shown = behind >= -lead && behind <= WINDOW_MS;
 			mark.el.style.display = mark.shown ? '' : 'none';
 			if (!mark.shown) continue;
 			const age = Math.max(0, behind);
@@ -196,6 +197,42 @@ export function WireSpiral({
 		line.current?.setAttribute('d', points.length > 1 ? `M${points.join('L')}` : '');
 	}
 
+	/**
+	 * The story at a point of the screen: the smallest dot that holds the
+	 * point, or else the nearest dot in reach.
+	 */
+	function markAt(clientX: number, clientY: number): string | null {
+		const matrix = layer.current?.getScreenCTM();
+		if (!matrix) return null;
+		const point = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse());
+		let found: string | null = null;
+		let inside = false;
+		let best = Number.POSITIVE_INFINITY;
+		for (const [id, mark] of placed.current) {
+			if (!mark.shown || mark.dim) continue;
+			const ink = mark.size * scale;
+			const distance = Math.hypot(mark.x - point.x, mark.y - point.y);
+			if (distance <= ink) {
+				// Of two dots of one size, the later one is drawn on top.
+				if (!inside || ink <= best) {
+					found = id;
+					inside = true;
+					best = ink;
+				}
+			} else if (!inside && distance <= REACH_PX * scale && distance - ink < best) {
+				found = id;
+				best = distance - ink;
+			}
+		}
+		return found;
+	}
+
+	function hover(id: string | null): void {
+		const cursor = id ? 'pointer' : '';
+		if (svg.current && svg.current.style.cursor !== cursor) svg.current.style.cursor = cursor;
+		if (id !== activeId) onActive(id);
+	}
+
 	useLayoutEffect(() => {
 		latest.current = { now, thread, onReplayEnd };
 	});
@@ -211,6 +248,8 @@ export function WireSpiral({
 				el,
 				at: mark.at,
 				lane: LANE[mark.source],
+				size: markSize(mark.rank),
+				dim: mark.dim,
 				cos: Math.cos(angle),
 				sin: Math.sin(angle),
 				x: 0,
@@ -219,7 +258,10 @@ export function WireSpiral({
 			});
 		});
 		if (now === null || replaying.current) return;
-		paint(replay ? now - WINDOW_MS : now);
+		// The device clock can be behind, and `now` moves once a minute, so a live
+		// page also shows a story that is a little ahead of it. A replay is exact.
+		if (replay) paint(now - WINDOW_MS, 0);
+		else paint(now, CLOCK_SLACK_MS);
 	}, [marks, now, thread, threadKey, replay]);
 
 	useEffect(() => {
@@ -232,7 +274,7 @@ export function WireSpiral({
 		const step = (at: number) => {
 			const progress = Math.min(1, (at - began) / replay.durationMs);
 			const time = end - WINDOW_MS * (1 - (replay.eased ? ease(progress) : progress));
-			paint(time);
+			paint(time, 0);
 			if (at - lastClock >= CLOCK_EVERY_MS) {
 				lastClock = at;
 				setClock(time);
@@ -245,7 +287,7 @@ export function WireSpiral({
 			cancelAnimationFrame(request);
 			replaying.current = false;
 			setClock(null);
-			if (latest.current.now !== null) paint(latest.current.now);
+			if (latest.current.now !== null) paint(latest.current.now, CLOCK_SLACK_MS);
 		};
 	}, [replay]);
 
@@ -271,10 +313,10 @@ export function WireSpiral({
 				viewBox={`${-FIELD} ${-FIELD} ${2 * FIELD} ${2 * FIELD}`}
 				role="img"
 				aria-label={label}
-				onPointerOver={(event) => onActive(markAt(event.target))}
-				onPointerLeave={() => onActive(null)}
+				onPointerMove={(event) => hover(markAt(event.clientX, event.clientY))}
+				onPointerLeave={() => hover(null)}
 				onClick={(event) => {
-					const id = markAt(event.target);
+					const id = markAt(event.clientX, event.clientY);
 					if (id) onPick(id);
 				}}
 			>

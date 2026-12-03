@@ -99,7 +99,7 @@
 	"wire_title": "반감기",
 	"wire_meta_title": "AI 소식",
 	"wire_description": "지난 48시간의 AI 소식을 나선 하나에 담았습니다. Hacker News, Hugging Face, Bluesky에서 실시간으로 읽어 옵니다.",
-	"wire_lede": "지난 48시간의 AI 소식을 나선 하나에 담았습니다. 각도는 하루 중 시각이라서, 나선의 두 끝이 만나는 선이 지금입니다. 소식은 시간이 지나면 중심으로 가라앉고, 12시간마다 절반씩 흐려집니다. 브라우저가 Hacker News, Hugging Face, Bluesky를 직접 읽으며, 이 사이트를 거치는 데이터는 없습니다.",
+	"wire_lede": "지난 48시간의 AI 소식을 나선 하나에 담았습니다. 각도는 하루 중 시각이라서, 나선의 두 끝이 만나는 선이 지금입니다. 소식은 시간이 지나면 중심으로 가라앉고, 12시간마다 절반씩 흐려지다가 5분의 1에서 멈춥니다. 브라우저가 Hacker News, Hugging Face, Bluesky를 직접 읽으며, 이 사이트를 거치는 데이터는 없습니다.",
 	"wire_noscript": "이 페이지는 브라우저에서 소식을 읽어 오므로 JavaScript가 필요합니다.",
 	"wire_loading": "네 곳에서 소식을 읽는 중입니다…",
 	"wire_spiral_label": "지난 48시간의 AI 소식을 그린 나선",

@@ -101,8 +101,6 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 		}),
 		[state.items],
 	);
-	const topics = useMemo(() => topTopics(state.items, topic), [state.items, topic]);
-
 	const matches = useCallback(
 		(item: WireItem) =>
 			(lane === null || item.source === lane) && (topic === null || item.topics.includes(topic)),
@@ -122,8 +120,8 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 					fresh: state.arrivedAt.has(item.id),
 					dim: !matches(item),
 				}))
-				// A later mark is drawn on top and takes the pointer: filtered-out marks
-				// go under the rest, and a small mark stays above a large one.
+				// A later mark is drawn on top: filtered-out marks go under the rest,
+				// and a small mark stays above a large one.
 				.sort((a, b) => Number(b.dim) - Number(a.dim) || b.rank - a.rank)
 		);
 	}, [ready, state.items, state.arrivedAt, view, matches]);
@@ -143,6 +141,8 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 		() => state.items.filter((item) => !state.held.has(item.id)),
 		[state.items, state.held],
 	);
+	// The subject row counts the stories in the list, so a waiting story does not change it.
+	const topics = useMemo(() => topTopics(listed, topic), [listed, topic]);
 
 	const groups = useMemo<WireGroup[]>(() => {
 		if (now === null) return [];
@@ -201,6 +201,7 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 		}
 	}
 	if (state.liveFailure) notes.push(fill(copy.streamOff, { reason: reasonOf(state.liveFailure) }));
+	const noteLines = notes.map((note) => <p key={note}>{note}</p>);
 
 	function pick(id: string): void {
 		const item = state.items.find((candidate) => candidate.id === id);
@@ -251,129 +252,134 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 	const liveState = state.paused ? 'paused' : state.live;
 
 	return (
-		<div className="wire__body">
-			<div className="wire__instrument">
-				<WireSpiral
-					marks={marks}
-					now={now}
-					activeId={activeId}
-					thread={thread}
-					threadKey={topic}
-					halos={halos}
-					live={state.live === 'open' && !state.paused}
-					replay={playing}
-					label={copy.spiralLabel}
-					description={fill(copy.spiralDescription, { count: state.items.length })}
-					onActive={setActiveId}
-					onPick={pick}
-					onHaloEnd={(id) => setHalos((current) => current.filter((halo) => halo !== id))}
-					onReplayEnd={endReplay}
-					lens={lens}
-				/>
-				<div className="wire__controls">
-					<button
-						type="button"
-						className="button"
-						data-hotkey="h"
-						onClick={() => store.setPaused(!state.paused)}
-					>
-						<span className="hotkey" aria-hidden="true">
-							[H]
-						</span>
-						{state.paused ? copy.resume : copy.pause}
-					</button>
-					{reduced ? null : (
+		<div className="wire__live">
+			<div className="wire__body">
+				<div className="wire__instrument">
+					<WireSpiral
+						marks={marks}
+						now={now}
+						activeId={activeId}
+						thread={thread}
+						threadKey={topic}
+						halos={halos}
+						live={state.live === 'open' && !state.paused}
+						replay={playing}
+						label={copy.spiralLabel}
+						description={fill(copy.spiralDescription, { count: state.items.length })}
+						onActive={setActiveId}
+						onPick={pick}
+						onHaloEnd={(id) => setHalos((current) => current.filter((halo) => halo !== id))}
+						onReplayEnd={endReplay}
+						lens={lens}
+					/>
+					<div className="wire__controls">
 						<button
 							type="button"
 							className="button"
-							data-hotkey="r"
-							disabled={marks.length === 0}
-							onClick={() => (playing ? endReplay() : setReplay(MANUAL))}
+							data-hotkey="h"
+							onClick={() => store.setPaused(!state.paused)}
 						>
 							<span className="hotkey" aria-hidden="true">
-								[R]
+								[H]
 							</span>
-							{playing ? copy.stop : copy.replay}
+							{state.paused ? copy.resume : copy.pause}
 						</button>
-					)}
-					<p className="wire__state" data-state={liveState}>
-						{copy.state[liveState]}
-					</p>
-				</div>
-				<div className="wire__notes" role="status">
-					{notes.map((note) => (
-						<p key={note}>{note}</p>
-					))}
-				</div>
-				<p className="sr-only" role="status">
-					{state.held.size > 0 ? fill(copy.newAnnounce, { count: state.held.size }) : ''}
-				</p>
-				<p className="wire__caption" data-active={active ? '' : undefined} aria-hidden="true">
-					{active ? active.title : copy.legend}
-				</p>
-			</div>
-
-			<div className="wire__feed">
-				<div className="wire__tabs" role="group" aria-label={copy.sourcesLabel}>
-					<button type="button" aria-pressed={lane === null} onClick={() => setLane(null)}>
-						{copy.all} <span>{listed.length}</span>
-					</button>
-					{TAB_ORDER.map((source) => (
-						<button
-							type="button"
-							key={source}
-							aria-pressed={lane === source}
-							onClick={() => setLane(lane === source ? null : source)}
-						>
-							{copy.source[source]}{' '}
-							<span>{listed.filter((item) => item.source === source).length}</span>
-						</button>
-					))}
-				</div>
-
-				{topics.length > 0 ? (
-					<div className="wire__topics" role="group" aria-label={copy.topics}>
-						<span className="eyebrow">{copy.topics}</span>
-						{topics.map((entry) => (
+						{reduced ? null : (
 							<button
 								type="button"
-								className="tag"
-								key={entry.id}
-								aria-pressed={topic === entry.id}
-								onClick={() => setTopic(topic === entry.id ? null : entry.id)}
+								className="button"
+								data-hotkey="r"
+								disabled={marks.length === 0}
+								onClick={() => (playing ? endReplay() : setReplay(MANUAL))}
 							>
-								{entry.label} <span>{entry.count}</span>
+								<span className="hotkey" aria-hidden="true">
+									[R]
+								</span>
+								{playing ? copy.stop : copy.replay}
+							</button>
+						)}
+						<p className="wire__state" data-state={liveState}>
+							{copy.state[liveState]}
+						</p>
+					</div>
+					<div className="wire__notes wire__notes--side" role="status">
+						{noteLines}
+					</div>
+					<p className="sr-only" role="status">
+						{state.held.size > 0 ? fill(copy.newAnnounce, { count: state.held.size }) : ''}
+					</p>
+					<p className="wire__caption" data-active={active ? '' : undefined} aria-hidden="true">
+						{active ? active.title : copy.legend}
+					</p>
+				</div>
+
+				<div className="wire__feed">
+					<div className="wire__tabs" role="group" aria-label={copy.sourcesLabel}>
+						<button type="button" aria-pressed={lane === null} onClick={() => setLane(null)}>
+							{copy.all} <span>{listed.length}</span>
+						</button>
+						{TAB_ORDER.map((source) => (
+							<button
+								type="button"
+								key={source}
+								aria-pressed={lane === source}
+								onClick={() => setLane(lane === source ? null : source)}
+							>
+								{copy.source[source]}{' '}
+								<span>{listed.filter((item) => item.source === source).length}</span>
 							</button>
 						))}
 					</div>
-				) : null}
 
-				<div className="wire__arrivals">
-					{state.held.size > 0 ? (
-						<button
-							type="button"
-							className="button wire__new"
-							data-hotkey="n"
-							data-hotkey-label={copy.showNew}
-							onClick={showNew}
-						>
-							<span className="hotkey" aria-hidden="true">
-								[N]
-							</span>
-							{fill(copy.newCount, { count: state.held.size })}
-						</button>
+					{topics.length > 0 ? (
+						<div className="wire__topics" role="group" aria-label={copy.topics}>
+							<span className="eyebrow">{copy.topics}</span>
+							{topics.map((entry) => (
+								<button
+									type="button"
+									className="tag"
+									key={entry.id}
+									aria-pressed={topic === entry.id}
+									onClick={() => setTopic(topic === entry.id ? null : entry.id)}
+								>
+									{entry.label} <span>{entry.count}</span>
+								</button>
+							))}
+						</div>
 					) : null}
+
+					<div className="wire__arrivals">
+						{state.held.size > 0 ? (
+							<button
+								type="button"
+								className="button wire__new"
+								data-hotkey="n"
+								data-hotkey-label={copy.showNew}
+								onClick={showNew}
+							>
+								<span className="hotkey" aria-hidden="true">
+									[N]
+								</span>
+								{fill(copy.newCount, { count: state.held.size })}
+							</button>
+						) : null}
+					</div>
+
+					{loading ? (
+						<p className="wire__empty">{copy.loading}</p>
+					) : groups.length === 0 ? (
+						<p className="wire__empty">{copy.empty}</p>
+					) : (
+						<WireList groups={groups} activeId={activeId} copy={copy} onActive={setActiveId} />
+					)}
+
+					<p className="wire__credits">{copy.credits}</p>
 				</div>
+			</div>
 
-				{loading ? (
-					<p className="wire__empty">{copy.loading}</p>
-				) : groups.length === 0 ? (
-					<p className="wire__empty">{copy.empty}</p>
-				) : (
-					<WireList groups={groups} activeId={activeId} copy={copy} onActive={setActiveId} />
-				)}
-
-				<p className="wire__credits">{copy.credits}</p>
+			{/* The same notes for the one-column page, where they must not push the list. */}
+			<div className="wire__notes wire__notes--foot" role="status">
+				{noteLines}
 			</div>
 		</div>
 	);

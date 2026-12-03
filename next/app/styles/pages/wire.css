@@ -30,9 +30,16 @@
 		text-wrap: pretty;
 	}
 
+	/* A block, not a grid: the notes after the body stick to the bottom of the
+	   screen inside it. */
+	.wire__live {
+		--wire-gap: clamp(1.5rem, 4vw, 2.5rem);
+		min-inline-size: 0;
+	}
+
 	.wire__body {
 		display: grid;
-		gap: clamp(1.5rem, 4vw, 2.5rem);
+		gap: var(--wire-gap);
 	}
 
 	.wire__body > * {
@@ -62,7 +69,7 @@
 
 	.wire-hours text {
 		font-family: var(--font-mono);
-		font-size: calc(13px * var(--k));
+		font-size: calc(0.8125rem * var(--k));
 		text-anchor: middle;
 		dominant-baseline: central;
 		fill: var(--muted);
@@ -91,21 +98,12 @@
 		pointer-events: none;
 	}
 
-	.wire-mark {
-		cursor: pointer;
-	}
-
 	.wire-mark:not([transform]) {
 		display: none;
 	}
 
 	.wire-mark[data-dim] {
 		opacity: 0.16;
-		pointer-events: none;
-	}
-
-	.wire-mark__hit {
-		fill: transparent;
 	}
 
 	.wire-mark__ink {
@@ -255,6 +253,11 @@
 		margin-block-start: 0;
 	}
 
+	/* With no row under it, the button would cover the line that says so. */
+	.wire__arrivals:not(:empty) + .wire__empty {
+		margin-block-start: 4.75rem;
+	}
+
 	.wire__tabs {
 		display: flex;
 		flex-wrap: wrap;
@@ -324,18 +327,37 @@
 	}
 
 	.wire__notes {
-		display: grid;
 		gap: 0.25rem;
-		margin-block-start: 0.75rem;
 		font-size: 0.875rem;
 		line-height: 1.55;
 		color: var(--gold);
 	}
 
-	/* The status region stays in the page while it is empty, so a later note is
-	   announced; it only gives up its gap. */
-	.wire__notes:empty {
+	/* The notes are in the page twice, and one copy shows. Beside the spiral a
+	   note would push every row of a one-column page, so there the copy after
+	   the list shows: it stays at the bottom of the screen and takes room only
+	   at the end of the page. A shown copy stays in the page while it is empty,
+	   so a later note is announced; it only gives up its room. */
+	.wire__notes--side {
+		display: none;
+	}
+
+	.wire__notes--foot {
+		position: sticky;
+		inset-block-end: 0.75rem;
+		z-index: 1;
+		display: grid;
+		margin-block-start: var(--wire-gap);
+		padding: 0.625rem 0.875rem;
+		border: 1px solid var(--line-strong);
+		border-radius: var(--radius);
+		background-color: var(--surface);
+	}
+
+	.wire__notes--foot:empty {
 		margin-block-start: 0;
+		padding: 0;
+		border: 0;
 	}
 
 	.wire__new {
@@ -483,6 +505,19 @@
 			column-gap: clamp(2rem, 4vw, 3.5rem);
 			align-items: start;
 		}
+
+		.wire__notes--side {
+			display: grid;
+			margin-block-start: 0.75rem;
+		}
+
+		.wire__notes--side:empty {
+			margin-block-start: 0;
+		}
+
+		.wire__notes--foot {
+			display: none;
+		}
 	}
 
 	/* The spiral stays in view beside the list only where all of it fits. */
@@ -521,7 +556,7 @@
 
 	/* Without scripts the page has nothing to show but its notice. */
 	@media (scripting: none) {
-		.wire__body {
+		.wire__live {
 			display: none;
 		}
 	}
