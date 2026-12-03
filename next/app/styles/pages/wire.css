@@ -383,6 +383,15 @@
 		display: none;
 	}
 
+	/* The panel opens above the button. */
+	.wire__notes--foot summary::before {
+		content: '▴';
+	}
+
+	.wire__notes--foot details[open] summary::before {
+		content: '▾';
+	}
+
 	.wire__notes-list {
 		position: absolute;
 		inset-block-end: 2.75rem;
