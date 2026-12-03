@@ -318,6 +318,11 @@ pieces (inline code, keys) have 4px. Tags are pills.
   code. Syntax colours come from the GitHub light and dark themes.
 - **study-btn, study-card, study-recall:** the controls of the study
   visualizers.
+- **wire spiral, wire list:** the AI wire page. A mark on the spiral is `--ink`
+  at an opacity that halves every 12 hours. `--accent` marks the current time,
+  a new story and the story under the pointer. In the list, the weight of a
+  title is the heat of the story among the stories of its source, and its
+  colour moves from `--ink` to `--muted` as the story ages.
 
 Focus is a 2px accent outline, offset by 2px, on every focusable element.
 
@@ -334,6 +339,12 @@ Focus is a 2px accent outline, offset by 2px, on every focusable element.
 - Don't add decoration that imitates another medium (terminal prompts, meters,
   scanlines). The earlier design did; V2 removed it.
 - Don't animate layout. Motion is limited to colour and opacity changes, and
-  stops under `prefers-reduced-motion`. The talk deck (`/talks/my-career`) is
-  the one exception: it is a dark, animated presentation with its own
-  stylesheets, loaded only on its route.
+  stops under `prefers-reduced-motion`. Two routes are exceptions. Each has its
+  own stylesheet, loaded only on that route.
+  - The talk deck (`/talks/my-career`) is a dark, animated presentation.
+  - The AI wire page (`/wire`) moves the marks of its spiral: a replay of the
+    last 48 hours, a ring around a new story, and a line through the stories of
+    one subject. It keeps every other rule in this file. Its motion never moves
+    the page layout, is declared only under
+    `prefers-reduced-motion: no-preference`, and its live updates have a pause
+    control ([ADR-0003](./architecture/decisions/0003-live-ai-wire-page.md)).

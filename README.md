@@ -8,6 +8,9 @@ Next.js (App Router, static export) and served by Cloudflare Pages.
 - The home page is the whole post index: one search box (titles at once, full
   text through Pagefind), category tabs, tag filters, and the filter state in
   the address
+- An AI wire page (`/wire`): the last 48 hours of AI news as a spiral and a
+  list. The reader's browser reads Hacker News, Hugging Face and Bluesky
+  directly, with no server and no key
 - Light and dark themes from one token set; follows the system and has a switch
 - Single-key shortcuts (`/` search, `j` `k` rows, `t` theme, `?` the full list)
 - Post page with contents, reading progress, copy buttons, previous and next
@@ -95,6 +98,7 @@ See [docs/TRANSLATION.md](docs/TRANSLATION.md) for translation guidelines.
 | `/ko/posts/{slug}`    | Korean post (falls back to English if not translated) |
 | `/ko/posts/{slug}.md` | The Korean post as Markdown                           |
 | `/about`              | About, with the projects and contact sections         |
+| `/wire`, `/ko/wire`   | Live AI news: a 48-hour spiral and a list             |
 | `/study`, `/system`   | Study notes and the B3 system map                     |
 | `/rss.xml`            | English RSS feed                                      |
 | `/ko/rss.xml`         | Korean RSS feed                                       |
