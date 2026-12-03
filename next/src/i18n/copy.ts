@@ -10,8 +10,9 @@ import type { Locale } from './locale';
  * `getLocale()` cannot know which locale a page is being rendered for — and the
  * compile runs with `--strategy baseLocale`, so it would answer `en` for every
  * page, silently rendering English inside the Korean route group. The route
- * groups already know their locale, so it is passed explicitly at every call
- * site and this module is the only place messages are read.
+ * groups already know their locale, so every call site passes it explicitly.
+ * That holds for the other modules that read messages too: `graph-copy.ts`,
+ * `@/seo/metadata` and `@/content/system-3b`.
  *
  * EDITING A MESSAGE DURING `pnpm dev` REQUIRES A RESTART. The compile step runs
  * once per invocation and there is no watcher, so the dev server sees the
