@@ -1,4 +1,4 @@
-import { finite, getJson, isRecord, oneLine, text, WireError } from '../parse';
+import { finite, getJson, isRecord, list, oneLine, text, WireError } from '../parse';
 import { matchTopics } from '../topics';
 import type { SourceResult, WireItem } from '../types';
 
@@ -6,6 +6,8 @@ const API = 'https://huggingface.co/api';
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** A paper entry is about 6 KB, so each day's list is kept short. */
 const PAPERS_PER_DAY = 14;
+/** Hugging Face puts this tag on a repository that is not for all audiences. */
+const ADULT_TAG = 'not-for-all-audiences';
 
 function utcDay(time: number): string {
 	return new Date(time).toISOString().slice(0, 10);
@@ -55,7 +57,7 @@ export async function fetchPapers(
 }
 
 function toModel(entry: unknown): WireItem | null {
-	if (!isRecord(entry)) return null;
+	if (!isRecord(entry) || list(entry.tags).includes(ADULT_TAG)) return null;
 	const id = text(entry.id);
 	const time = Date.parse(text(entry.createdAt) ?? '');
 	if (!id || !/^[\w.-]+\/[\w.-]+$/.test(id) || Number.isNaN(time)) return null;
@@ -71,7 +73,7 @@ function toModel(entry: unknown): WireItem | null {
 	};
 }
 
-/** Trending models that were created inside the window. */
+/** Trending models that were created inside the window, without the ones marked not for all audiences. */
 export async function fetchModels(since: number, signal: AbortSignal): Promise<SourceResult> {
 	const body = await getJson(`${API}/models?sort=trendingScore&limit=60`, signal);
 	if (!Array.isArray(body)) throw new WireError({ kind: 'format' });
