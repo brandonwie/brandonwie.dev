@@ -142,6 +142,7 @@
 	"wire_down": "불러온 출처가 없습니다. 페이지가 자동으로 다시 시도합니다.",
 	"wire_down_paused": "불러온 소식이 없습니다. 실시간 업데이트를 다시 시작하면 페이지가 다시 시도합니다.",
 	"wire_error": "{source} 소식을 불러오지 못했습니다 ({reason}). {time}에 다시 시도합니다.",
+	"wire_error_paused": "{source} 소식을 불러오지 못했습니다 ({reason}). 실시간 업데이트를 다시 시작하면 다시 시도합니다.",
 	"wire_partial": "{source}: 계정 {total}개 중 {failed}개를 불러오지 못했습니다.",
 	"wire_reason_network": "네트워크 오류",
 	"wire_reason_timeout": "시간 초과",
@@ -149,6 +150,7 @@
 	"wire_reason_http": "HTTP {status}",
 	"wire_cached": "지난 방문 때의 소식입니다. 출처를 불러오는 중입니다.",
 	"wire_stream_off": "Bluesky 실시간 스트림이 멈췄습니다 ({reason}). 새 글은 5분마다 계속 확인합니다.",
+	"wire_stream_off_paused": "Bluesky 실시간 스트림이 멈췄습니다 ({reason}). 실시간 업데이트를 다시 시작하면 새 글을 다시 확인합니다.",
 	"wire_notices": "알림 {count}건",
 	"wire_notices_one": "알림 {count}건",
 	"wire_credits": "출처: Algolia 검색 API로 읽는 Hacker News, Hugging Face의 일간 논문과 인기 모델, 그리고 정해 둔 Bluesky 계정들입니다."

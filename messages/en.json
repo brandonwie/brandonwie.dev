@@ -142,6 +142,7 @@
 	"wire_down": "No source has loaded. The page tries again by itself.",
 	"wire_down_paused": "No story has loaded. The page tries again when you resume live updates.",
 	"wire_error": "{source} did not load ({reason}). Next try at {time}.",
+	"wire_error_paused": "{source} did not load ({reason}). The page tries again when you resume live updates.",
 	"wire_partial": "{source}: {failed} of {total} accounts did not load.",
 	"wire_reason_network": "network error",
 	"wire_reason_timeout": "timed out",
@@ -149,6 +150,7 @@
 	"wire_reason_http": "HTTP {status}",
 	"wire_cached": "These are the stories from your last visit. The sources are loading.",
 	"wire_stream_off": "The Bluesky live stream stopped ({reason}). New posts still arrive every five minutes.",
+	"wire_stream_off_paused": "The Bluesky live stream stopped ({reason}). The page looks for new posts again when you resume live updates.",
 	"wire_notices": "{count} notices",
 	"wire_notices_one": "{count} notice",
 	"wire_credits": "Sources: Hacker News through the Algolia search API, Hugging Face daily papers and trending models, and a fixed set of Bluesky accounts."

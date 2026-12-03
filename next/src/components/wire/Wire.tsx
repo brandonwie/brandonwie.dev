@@ -224,7 +224,7 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 		const status = state.status[source];
 		if (status.failure) {
 			notes.push(
-				fill(copy.error, {
+				fill(state.paused ? copy.errorPaused : copy.error, {
 					source: copy.source[source],
 					reason: reasonOf(status.failure),
 					time: status.retryAt === null ? '' : clockFormat.format(status.retryAt),
@@ -234,7 +234,13 @@ export function Wire({ locale, copy }: { locale: Locale; copy: WireCopy }) {
 			notes.push(fill(copy.partial, { source: copy.source[source], ...status.partial }));
 		}
 	}
-	if (state.liveFailure) notes.push(fill(copy.streamOff, { reason: reasonOf(state.liveFailure) }));
+	if (state.liveFailure) {
+		notes.push(
+			fill(state.paused ? copy.streamOffPaused : copy.streamOff, {
+				reason: reasonOf(state.liveFailure),
+			}),
+		);
+	}
 	const noteLines = notes.map((note) => <p key={note}>{note}</p>);
 
 	function pick(id: string): void {
