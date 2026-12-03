@@ -94,26 +94,32 @@ Sources D, form B.
    minutes, Bluesky every 5 minutes while the stream is down. Polling stops
    while the tab is hidden or paused, and an error doubles the wait. A
    30-minute session cache fills the page on a return visit.
-8. **Bluesky display rules.** The page skips an account or a post that carries
-   the `!no-unauthenticated` label, skips a labelled post, and removes a post
-   when its delete event arrives.
+8. **The marks of each source count.** No person reads a story before it
+   shows, so the page obeys the marks that a source sets. Bluesky: the page
+   skips an account or a post that carries the `!no-unauthenticated` label,
+   skips a labelled post, and removes a post when its delete event arrives.
+   Hugging Face: the page skips a model tagged `not-for-all-audiences`. Hacker
+   News: a story needs 10 points among the most voted and 3 among the newest.
 
 ## Consequences
 
 - **Good:** other pages gain less than 1 KB. Measured on the build of
   2026-12-03: each existing page gained 231 bytes of script, 130 bytes of HTML
-  (the navigation link) and 182 bytes of shared stylesheet (a rule that keeps
-  five navigation links inside a 320 px screen). `/wire` adds one script of
-  30.5 KB (11.6 KB gzip) and one stylesheet of 7.8 KB (2.2 KB gzip).
+  (the navigation link) and 405 bytes of shared stylesheet (two rules that
+  keep five navigation links inside a 280 px screen). `/wire` adds one script
+  of 31.4 KB (11.9 KB gzip) and one stylesheet of 8.2 KB (2.3 KB gzip).
 - **Good:** a failed source shows one line with the reason and the next try.
   After 20 unreadable stream frames the page falls back to polling.
 - **Cost:** the page needs JavaScript, and says so without it. The built HTML
-  holds no news, so a search engine sees only the explanation.
+  holds no news: a search engine sees the explanation and the empty controls.
 - **Cost:** the reader's browser contacts `hn.algolia.com`, `huggingface.co`,
   `public.api.bsky.app` and a `jetstream` host of `bsky.network`. The first
   paragraph of the page says so.
 - **Cost:** curation is code. The account list and the subject terms
   (`next/src/wire/topics.ts`) change through a commit.
+- **Cost:** the account list, the AI terms and the marks of item 8 are the
+  only filters. A Hacker News title or a model name can be one that Brandon
+  would not choose.
 - **Not done:** X. The smallest design that works is a Cloudflare Pages
   Function that holds a secret. That is a backend with a monthly cost, so it
   needs a new decision.

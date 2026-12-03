@@ -5,7 +5,9 @@ export interface BlueskyAccount {
 
 /**
  * The Bluesky accounts the wire follows. Each posted about AI within 30 days of
- * 2026-12-03. The DID is the identity; the handle is a fallback name.
+ * 2026-12-03. The DID is the identity; the handle is a fallback name. For a new
+ * account, the public AppView gives the DID:
+ * `/xrpc/com.atproto.identity.resolveHandle?handle=<handle>`.
  */
 export const BLUESKY_ACCOUNTS: readonly BlueskyAccount[] = [
 	{ did: 'did:plc:i4kytxgsu3yfsrt2ml3o7tgq', handle: 'ai2.bsky.social' },
