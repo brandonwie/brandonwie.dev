@@ -94,21 +94,21 @@ Sources D, form B.
    route imports the components. The page adds no dependency.
 7. **Polite polling.** Hacker News every 4 minutes, the others every 30
    minutes, Bluesky every 5 minutes while the stream is down. Every 5 minutes
-   the page also reads the Bluesky accounts and the counts of the shown posts
-   again. Polling stops while the tab is hidden or paused, and an error
-   doubles the wait. A resume asks again after half a second, so a key that
-   is held down sends nothing. A 30-minute session cache fills the page on a
-   return visit.
+   the page also reads the Bluesky accounts and every shown post again.
+   Polling stops while the tab is hidden or paused, and an error doubles the
+   wait. A resume asks again after half a second, so a key that is held down
+   sends nothing. A 30-minute session cache fills the page on a return visit.
 8. **The marks of each source count.** No person reads a story before it
    shows, so the page obeys the marks that a source sets. Bluesky: the page
    skips an account or a post that carries the `!no-unauthenticated` label,
    skips a labelled post, and removes a post when its delete event arrives.
-   An account that takes the label during a visit leaves the page with all
-   its posts at the next 5-minute read, and the stream then brings no new
-   post of it. Hugging Face: the page skips a model tagged
-   `not-for-all-audiences`, and drops a shown model when a later answer
-   carries the tag. Hacker News: a story needs 10 points among the most voted
-   and 3 among the newest.
+   The 5-minute read covers a shown post of any age: a post that took a
+   label or was deleted leaves the page then. An account that takes the
+   label during a visit leaves the page with all its posts at that read, and
+   the stream then brings no new post of it. Hugging Face: the page skips a
+   model tagged `not-for-all-audiences`, and drops a shown model when a
+   later answer carries the tag. Hacker News: a story needs 10 points among
+   the most voted and 3 among the newest.
 
 ## Consequences
 

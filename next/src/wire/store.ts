@@ -68,7 +68,6 @@ const EVERY: Readonly<Record<SourceId, number>> = {
 /** Without the stream, Bluesky is polled instead. */
 const BSKY_EVERY_UNSTREAMED = 5 * MINUTE;
 const RECHECK_EVERY = 5 * MINUTE;
-const HEAT_MAX_AGE = 12 * 60 * MINUTE;
 const TICK = 20_000;
 /** Longer than one request can take, so a slow first answer is still part of the first fill. */
 const SETTLE_WAIT = TIMEOUT_MS + 1_000;
@@ -394,7 +393,6 @@ export function createWireStore(): WireStore {
 			.filter((item) => item.source === 'bsky')
 			// The grace starts when a post arrives: its own time can be older.
 			.filter((item) => now - (state.arrivedAt.get(item.id) ?? item.time) >= INDEX_GRACE)
-			.filter((item) => now - item.time < HEAT_MAX_AGE)
 			.map((item) => item.id);
 		try {
 			const [shown, { heat, gone }] = await Promise.all([
