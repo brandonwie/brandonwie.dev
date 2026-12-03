@@ -127,3 +127,12 @@ export function generateSystemMetadata(locale: Locale): Metadata {
 		locale,
 	});
 }
+
+export function generateWireMetadata(locale: Locale): Metadata {
+	return generateStudySeoMetadata({
+		pageTitle: `${m.wire_meta_title({}, { locale })} | Brandon Wie`,
+		description: m.wire_description({}, { locale }),
+		basePath: '/wire',
+		locale,
+	});
+}
