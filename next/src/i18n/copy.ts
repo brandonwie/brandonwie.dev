@@ -35,6 +35,7 @@ export function shellCopy(locale: Locale) {
 		search: m.search_title({}, { locale }),
 		nav: {
 			posts: m.nav_posts({}, { locale }),
+			wire: m.nav_wire({}, { locale }),
 			study: m.nav_study({}, { locale }),
 			system: m.nav_system({}, { locale }),
 			about: m.nav_about({}, { locale }),
@@ -125,3 +126,98 @@ export function systemCopy(locale: Locale) {
 }
 
 export type SystemCopy = ReturnType<typeof systemCopy>;
+
+/**
+ * Copy for the AI wire page. `live` goes to the client component as plain
+ * strings; a `{…}` slot is filled in the browser, where the value changes.
+ * A counted phrase carries its singular form too, as `one`.
+ */
+export function wireCopy(locale: Locale) {
+	return {
+		eyebrow: m.wire_eyebrow({}, { locale }),
+		title: m.wire_title({}, { locale }),
+		lede: m.wire_lede({}, { locale }),
+		noscript: m.wire_noscript({}, { locale }),
+		live: {
+			loading: m.wire_loading({}, { locale }),
+			spiralLabel: m.wire_spiral_label({}, { locale }),
+			spiralDescription: m.wire_spiral_desc({ count: '{count}' }, { locale }),
+			legend: m.wire_legend({}, { locale }),
+			now: m.wire_now({}, { locale }),
+			stories: {
+				one: m.wire_stories_one({ count: '{count}' }, { locale }),
+				other: m.wire_stories({ count: '{count}' }, { locale }),
+			},
+			state: {
+				open: m.wire_live({}, { locale }),
+				connecting: m.wire_connecting({}, { locale }),
+				retrying: m.wire_connecting({}, { locale }),
+				off: m.wire_polling({}, { locale }),
+				paused: m.wire_paused({}, { locale }),
+			},
+			pause: m.wire_pause({}, { locale }),
+			resume: m.wire_resume({}, { locale }),
+			replay: m.wire_replay({}, { locale }),
+			stop: m.wire_stop({}, { locale }),
+			sourcesLabel: m.wire_sources_label({}, { locale }),
+			all: m.wire_all({}, { locale }),
+			source: {
+				papers: m.wire_source_papers({}, { locale }),
+				models: m.wire_source_models({}, { locale }),
+				hn: m.wire_source_hn({}, { locale }),
+				bsky: m.wire_source_bsky({}, { locale }),
+			},
+			heat: {
+				papers: {
+					one: m.wire_upvotes_one({ count: '{count}' }, { locale }),
+					other: m.wire_upvotes({ count: '{count}' }, { locale }),
+				},
+				models: {
+					one: m.wire_likes_one({ count: '{count}' }, { locale }),
+					other: m.wire_likes({ count: '{count}' }, { locale }),
+				},
+				hn: {
+					one: m.wire_points_one({ count: '{count}' }, { locale }),
+					other: m.wire_points({ count: '{count}' }, { locale }),
+				},
+				bsky: {
+					one: m.wire_reactions_one({ count: '{count}' }, { locale }),
+					other: m.wire_reactions({ count: '{count}' }, { locale }),
+				},
+			},
+			topics: m.wire_topics({}, { locale }),
+			newCount: m.wire_new({ count: '{count}' }, { locale }),
+			showNew: m.wire_show_new({}, { locale }),
+			newAnnounce: m.wire_new_announce({ count: '{count}' }, { locale }),
+			today: m.wire_today({}, { locale }),
+			yesterday: m.wire_yesterday({}, { locale }),
+			echo: m.wire_echo({ source: '{source}' }, { locale }),
+			newTab: m.wire_new_tab({}, { locale }),
+			empty: m.wire_empty({}, { locale }),
+			down: m.wire_down({}, { locale }),
+			downPaused: m.wire_down_paused({}, { locale }),
+			error: m.wire_error({ source: '{source}', reason: '{reason}', time: '{time}' }, { locale }),
+			errorPaused: m.wire_error_paused({ source: '{source}', reason: '{reason}' }, { locale }),
+			partial: m.wire_partial(
+				{ source: '{source}', failed: '{failed}', total: '{total}' },
+				{ locale },
+			),
+			reason: {
+				network: m.wire_reason_network({}, { locale }),
+				timeout: m.wire_reason_timeout({}, { locale }),
+				format: m.wire_reason_format({}, { locale }),
+				http: m.wire_reason_http({ status: '{status}' }, { locale }),
+			},
+			cached: m.wire_cached({}, { locale }),
+			streamOff: m.wire_stream_off({ reason: '{reason}' }, { locale }),
+			streamOffPaused: m.wire_stream_off_paused({ reason: '{reason}' }, { locale }),
+			notices: {
+				one: m.wire_notices_one({ count: '{count}' }, { locale }),
+				other: m.wire_notices({ count: '{count}' }, { locale }),
+			},
+			credits: m.wire_credits({}, { locale }),
+		},
+	};
+}
+
+export type WireCopy = ReturnType<typeof wireCopy>['live'];

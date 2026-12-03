@@ -287,6 +287,40 @@
 		}
 	}
 
+	/* Under 360px the five section links fit only with less padding: this covers
+	   320px beside a classic scrollbar (a 1280px window at 400% zoom). */
+	@media (width < 22.5rem) {
+		.site-nav {
+			padding-inline: calc(var(--gutter) - 0.4rem);
+		}
+
+		.site-nav a {
+			padding-inline: 0.4rem;
+		}
+
+		.site-nav a[aria-current='page']::after {
+			inset-inline: 0.4rem;
+		}
+	}
+
+	/* Under 320px (a folded phone is 280px wide) the links need still less. A
+	   one-letter label keeps a 24px target. */
+	@media (width < 20rem) {
+		.site-nav {
+			padding-inline: calc(var(--gutter) - 0.25rem);
+		}
+
+		.site-nav a {
+			justify-content: center;
+			min-width: 1.5rem;
+			padding-inline: 0.25rem;
+		}
+
+		.site-nav a[aria-current='page']::after {
+			inset-inline: 0.25rem;
+		}
+	}
+
 	/* The header row has no room for the key hints under this width: with them a
 	   half-width window pushed the theme switch off the screen. The keys still
 	   work, and `?` lists them. */

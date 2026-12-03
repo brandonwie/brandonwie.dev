@@ -5,7 +5,7 @@ import type { Locale } from '../i18n/locale';
  * matcher. Pure path logic; labels come from `shellCopy(locale).nav`.
  */
 
-export type NavKey = 'posts' | 'study' | 'system' | 'about';
+export type NavKey = 'posts' | 'wire' | 'study' | 'system' | 'about';
 
 export interface NavItem {
 	key: NavKey;
@@ -18,6 +18,7 @@ export interface NavItem {
 /** Canonical nav, in header order. Posts are the home page. */
 export const NAV_ITEMS: readonly NavItem[] = [
 	{ key: 'posts', path: '/', hotkey: 'p' },
+	{ key: 'wire', path: '/wire', hotkey: 'w' },
 	{ key: 'study', path: '/study', hotkey: 's' },
 	{ key: 'system', path: '/system/b3', hotkey: 'b' },
 	{ key: 'about', path: '/about', hotkey: 'a' },
@@ -73,6 +74,7 @@ export function postHref(slug: string, locale: Locale): string {
 export function activeKey(pathname: string): NavKey | null {
 	const p = stripLocale(pathname);
 	if (p === '/' || /^\/posts(?:\/|$)/.test(p)) return 'posts';
+	if (/^\/wire(?:\/|$)/.test(p)) return 'wire';
 	if (/^\/study(?:\/|$)/.test(p)) return 'study';
 	if (/^\/system(?:\/|$)/.test(p)) return 'system';
 	if (/^\/about(?:\/|$)/.test(p)) return 'about';

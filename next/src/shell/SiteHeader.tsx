@@ -10,7 +10,7 @@ import type { Locale } from '@/i18n/locale';
 import { ThemeToggle } from './ThemeToggle';
 
 /**
- * The site header: brand, four section links, search, language and theme.
+ * The site header: brand, the section links, search, language and theme.
  * Every control carries `data-hotkey`; `Shortcuts` turns that key into a click.
  *
  * @param errorRoute - error pages prerender as `/_not-found` and hydrate with
