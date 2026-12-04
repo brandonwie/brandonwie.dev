@@ -1,13 +1,14 @@
 #!/bin/sh
 
 # Pre-push hook: runs the same checks as CI (.github/workflows/ci.yml),
-# plus a local-only deno.lock drift guard (step 1, not in CI).
+# plus two local-only steps that CI does not run: a deno.lock drift guard
+# (step 1) and the layout smoke checks in headless Chrome (step 8).
 # Blocks push if any check fails.
 
 echo "Running pre-push checks..."
 echo ""
 
-echo "1/7 Deno lockfile sync check..."
+echo "1/8 Deno lockfile sync check..."
 # deno.lock mirrors package.json's npm deps (nodeModulesDir "auto"). It silently
 # drifts whenever deps change via pnpm but no deno command regenerates it. Catch
 # that here. --node-modules-dir=none verifies the lock only and never touches
@@ -23,11 +24,11 @@ else
 fi
 
 echo ""
-echo "2/7 Linting..."
+echo "2/8 Linting..."
 corepack pnpm run lint || exit 1
 
 echo ""
-echo "3/7 Format check (tracked files)..."
+echo "3/8 Format check (tracked files)..."
 # CI checks a fresh clone, i.e. tracked files only. Checking tracked files here
 # matches that set, so another tool's untracked files (tokscale-export-*.json)
 # in a shared checkout cannot block a push. .prettierignore still applies.
@@ -38,24 +39,28 @@ git ls-files -s -z |
 	xargs -0 ./node_modules/.bin/prettier --check --ignore-unknown || exit 1
 
 echo ""
-echo "4/7 Building (includes Pagefind)..."
+echo "4/8 Building (includes Pagefind)..."
 corepack pnpm run build || exit 1
 
 echo ""
-echo "5/7 Type check..."
+echo "5/8 Type check..."
 corepack pnpm run check || exit 1
 
 echo ""
-echo "6/7 Frontmatter date validation..."
+echo "6/8 Frontmatter date validation..."
 corepack pnpm run validate:dates || exit 1
 
 echo ""
-echo "7/7 Deno tests (one-way sync writer)..."
+echo "7/8 Deno tests (one-way sync writer)..."
 if command -v deno >/dev/null 2>&1; then
 	deno task test || exit 1
 else
 	echo "  (deno not on PATH — skipping Deno tests)"
 fi
+
+echo ""
+echo "8/8 Layout smoke checks (headless Chrome, needs the step 4 build)..."
+node scripts/check-layout.mjs next/build --skip-without-browser || exit 1
 
 echo ""
 echo "All pre-push checks passed!"
