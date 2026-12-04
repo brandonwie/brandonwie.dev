@@ -17,7 +17,7 @@
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { constants, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -448,6 +448,21 @@ async function main() {
 		{ stdio: ['ignore', 'ignore', 'pipe'] },
 	);
 	let devtools;
+	const cleanUp = async () => {
+		devtools?.close();
+		await Promise.all([stop(browser), stop(server)]);
+		rmSync(profile, { recursive: true, force: true });
+	};
+	// Node's default action for SIGINT, SIGTERM and SIGHUP ends the process at
+	// once and skips the finally block below, so an interrupted run left the
+	// server and Chrome running (issue #110). Clean up first, then exit with the
+	// usual 128 + signal number. Each handler runs once: a second signal of the
+	// same kind, like SIGKILL, ends the process without the clean-up.
+	const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+	const onSignal = (signal) => {
+		cleanUp().finally(() => process.exit(128 + constants.signals[signal]));
+	};
+	for (const signal of signals) process.once(signal, onSignal);
 	try {
 		const [origin, socketUrl] = await Promise.all([
 			readLine(server, 'stdout', /on (http:\/\/127\.0\.0\.1:\d+)/, 'serve-build.mjs'),
@@ -487,9 +502,8 @@ async function main() {
 		console.error(`layout: ${error.message}`);
 		return 2;
 	} finally {
-		devtools?.close();
-		await Promise.all([stop(browser), stop(server)]);
-		rmSync(profile, { recursive: true, force: true });
+		for (const signal of signals) process.off(signal, onSignal);
+		await cleanUp();
 	}
 }
 
