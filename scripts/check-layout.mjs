@@ -138,6 +138,24 @@ function studyChartsFit() {
 	return { checked: charts.length, failures };
 }
 
+function chartLabelsReadable() {
+	const failures = [];
+	let checked = 0;
+	for (const chart of document.querySelectorAll('.study-card svg[role="img"]')) {
+		const scale = chart.getBoundingClientRect().width / chart.viewBox.baseVal.width;
+		for (const text of chart.querySelectorAll('text')) {
+			if (!text.textContent.trim()) continue;
+			checked += 1;
+			const size = parseFloat(getComputedStyle(text).fontSize) * scale;
+			if (size < 12)
+				failures.push(
+					`"${chart.getAttribute('aria-label')}": label "${text.textContent.trim()}" renders at ${size.toFixed(1)}px`,
+				);
+		}
+	}
+	return { checked, failures };
+}
+
 function adrBaselines() {
 	const failures = [];
 	const rows = [...document.querySelectorAll('.s3b__adrlist > li')];
@@ -205,6 +223,11 @@ const PAGES = [
 		viewport: DESKTOP,
 		checks: [['the ADR rows share one baseline', adrBaselines]],
 	},
+	...['/study/dsa-ii', '/study/dsa-iii', '/study/dsa-iv'].map((path) => ({
+		path,
+		viewport: PHONE,
+		checks: [['the chart labels render at 12px or more', chartLabelsReadable]],
+	})),
 	...['/', '/ko', '/about', '/study/dsa-i', '/system/b3'].map((path) => ({
 		path,
 		viewport: PHONE,
