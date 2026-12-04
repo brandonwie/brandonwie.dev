@@ -2,28 +2,28 @@
 	"_comment": "Korean overlay for system-snapshot.json. Regen-safe: the snapshot is generator-written (scripts/snapshot-3b-system.ts), so KO lives here, outside it. Sectioned by rendered surface; keys match the snapshot (layers=id, subsystems=key, evolution=id, nodes=id). Missing keys fall back to the EN snapshot field. Node names intentionally stay English (technical identifiers); the 'evolution' + 'nodes' sections are optional and omitted for now.",
 	"layers": {
 		"source-of-truth": {
-			"name": "단일 진실 공급원 (.agents/)",
-			"description": "모든 공유 에이전트 설정과 콘텐츠 저장소(규칙, 스킬, 명령 권한 정책, 버퍼, 마찰 로그)의 유일한 정본 저장소입니다. 모든 것은 여기서 단 한 번만 작성됩니다."
+			"name": "단일 진실 공급원",
+			"description": "공유 규칙, 스킬 패밀리, 그리고 그 작성 규약을 담습니다."
 		},
 		"generators-sync": {
-			"name": "생성기 + 크로스 에이전트 동기화",
-			"description": "frontmatter로 게이팅된 SoT 입력을 읽어 에이전트별 프로필, 권한 파일, ignore 목록으로 투영하는 Node 생성기입니다. pre-commit/CI 드리프트 게이트가 대상들의 일관성을 유지합니다."
+			"name": "생성기와 검사",
+			"description": "공유 입력을 각 벤더가 읽는 형식으로 만들고, 결과가 원본과 어긋나지 않았는지 검사합니다."
 		},
 		"mounts-runtimes": {
-			"name": "심링크 마운트 + 에이전트 런타임",
-			"description": "각 CLI의 하드코딩된 마운트 위치에서 SoT를 해석하는 호환용 역방향 심링크/하드링크와, 세 가지 에이전트 런타임(Claude Code, Codex CLI, AGY) 및 이들이 로드하는 생성된 문서로 구성됩니다."
+			"name": "벤더 프로필과 스킬 마운트",
+			"description": "프로필, 플러그인, 링크, 어댑터가 문서화된 여섯 벤더에 B3를 노출합니다."
 		},
 		"content-lifecycle": {
-			"name": "콘텐츠 + 지식 생애주기",
-			"description": "제텔카스텐 지식 베이스와, 일시적인 세션 작업을 지속 가능하고 발행 가능한 항목으로 끌어올리는 6단계 점진적 정제 파이프라인입니다."
+			"name": "지식과 프로젝트 작업",
+			"description": "콘텐츠 트리는 옮겨 쓸 수 있는 지식, 프로젝트 작업, 세션 기록을 서로 다른 소유자와 보존 규칙으로 기록합니다."
 		},
 		"governance-audit": {
-			"name": "거버넌스, HITL + 자기 개선",
-			"description": "3단계 HITL/감사 사다리, 불변 의사결정(ADR) 레지스트리, 그리고 일회성 실수를 관리되고 측정되는 수정으로 바꾸는 마찰 생애주기입니다."
+			"name": "결정과 릴리스 통제",
+			"description": "ADR은 트레이드오프를 기록합니다. 세션 소유권, 명령 정책, 로컬 검사가 변경이 반영되는 방식을 통제합니다."
 		},
 		"tooling-mcp-layer": {
-			"name": "도구 + MCP",
-			"description": "외부 코드 인텔리전스 및 문서 변환 스택(graphify, code-review-graph, Serena, context-mode, markitdown)과 모델 티어 라우팅, asdf/brew 런타임 계약으로 구성됩니다."
+			"name": "검색과 호스트 도구",
+			"description": "질문에 답하는 인덱스를 사용합니다. 호스트 설정이 이를 뒷받침하는 도구와 구성을 설치합니다."
 		}
 	},
 	"subsystems": {
