@@ -296,7 +296,8 @@ column.
 
 Flat. Surfaces are separated by 1px lines and by the surface colours. Nothing
 has a glow, and the shortcut dialog is the one element with a shadow, because
-it sits over the page. The sticky header blurs what scrolls under it.
+it sits over the page. The sticky header has a solid background and a 1px line
+under it; it does not blur what scrolls under it.
 
 ## Shapes
 
