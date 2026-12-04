@@ -7,10 +7,11 @@
 		"sync": "deno run --allow-read --allow-write=src/content/posts --allow-env scripts/sync-from-3b.ts",
 		"study:check": "deno run --allow-read --allow-env scripts/validate-study-sources.ts",
 		"snapshot:3b": "deno run --allow-read --allow-write --allow-run --allow-env scripts/snapshot-3b-system.ts",
-		"snapshot:3b:check": "deno run --allow-read scripts/snapshot-3b-system.ts --check"
+		"snapshot:3b:check": "deno run --allow-read scripts/snapshot-3b-system.ts --check",
+		"test": "deno test --allow-read --allow-write --allow-env --allow-run scripts/sync-from-3b.test.ts"
 	},
 	"compilerOptions": {
-		"lib": ["ESNext", "DOM", "DOM.Iterable"],
+		"lib": ["ESNext", "DOM", "DOM.Iterable", "deno.ns"],
 		"strict": true
 	},
 	"nodeModulesDir": "auto",
