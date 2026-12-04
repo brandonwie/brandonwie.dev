@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import { AppLink } from '@/components/AppLink';
 import { shellCopy } from '@/i18n/copy';
+import PrintOpensRecall from './PrintOpensRecall';
 import StudyPageShell from './StudyPageShell';
 import StudyRoadmap from './StudyRoadmap';
 import type { DsaConceptCard, DsaModule, StudyLocale } from '../../data/study';
@@ -132,6 +133,7 @@ export default function DsaStudyPageLayout({
 						</div>
 					))}
 				</div>
+				<PrintOpensRecall />
 			</section>
 		</StudyPageShell>
 	);

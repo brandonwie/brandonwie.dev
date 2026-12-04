@@ -34,8 +34,8 @@ const series: BigOSeries[] = [
 const sampleNs = [4, 8, 16, 32, 64, 128];
 
 const chartWidth = 520;
-const chartHeight = 250;
-const pad = { top: 18, right: 24, bottom: 44, left: 42 };
+const chartHeight = 206;
+const pad = { top: 10, right: 24, bottom: 8, left: 12 };
 const plotWidth = chartWidth - pad.left - pad.right;
 const plotHeight = chartHeight - pad.top - pad.bottom;
 
@@ -147,7 +147,10 @@ export default function BigOExplorer({ copy }: { copy: BigOVisualizerCopy }) {
 				onChange={(event) => setInputSize(Number(event.currentTarget.value))}
 			/>
 
-			<div className="mt-5 overflow-x-auto">
+			<p className="mt-5 font-mono text-xs text-faint" aria-hidden="true">
+				{copy.operationsAxisLabel}
+			</p>
+			<div className="mt-1 overflow-x-auto">
 				<svg
 					viewBox={`0 0 ${chartWidth} ${chartHeight}`}
 					className="h-auto w-full"
@@ -178,14 +181,6 @@ export default function BigOExplorer({ copy }: { copy: BigOVisualizerCopy }) {
 								stroke="var(--color-line)"
 								stroke-opacity="0.35"
 							/>
-							<text
-								x={x(n)}
-								y={chartHeight - 20}
-								textAnchor="middle"
-								className="fill-faint font-mono text-[10px]"
-							>
-								{n}
-							</text>
 						</g>
 					))}
 					<line
@@ -211,24 +206,22 @@ export default function BigOExplorer({ copy }: { copy: BigOVisualizerCopy }) {
 							<circle cx={cursorX} cy={y(row.value(displayInputSize))} r="4" fill={row.tone} />
 						</g>
 					))}
-					<text
-						x={pad.left - 10}
-						y={pad.top + 8}
-						textAnchor="end"
-						className="fill-faint font-mono text-[10px]"
-					>
-						{copy.operationsAxisLabel}
-					</text>
-					<text
-						x={pad.left + plotWidth}
-						y={chartHeight - 4}
-						textAnchor="end"
-						className="fill-faint font-mono text-[10px]"
-					>
-						{copy.inputAxisLabel}
-					</text>
 				</svg>
 			</div>
+			<div className="relative mt-1 h-4 font-mono text-xs text-faint" aria-hidden="true">
+				{sampleNs.map((n, index) => (
+					<span
+						key={n}
+						className={`absolute top-0 -translate-x-1/2${index > 0 && x(n) - x(sampleNs[index - 1]) < 20 ? ' max-sm:hidden' : ''}`}
+						style={{ left: `${(x(n) / chartWidth) * 100}%` }}
+					>
+						{n}
+					</span>
+				))}
+			</div>
+			<p className="mt-1 text-right font-mono text-xs text-faint" aria-hidden="true">
+				{copy.inputAxisLabel}
+			</p>
 
 			<div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2">
 				{currentRows.map((row) => (

@@ -20,13 +20,13 @@ interface TreeEdge {
 
 // Fixed 7-node perfect BST. Geometry is owned by the component.
 const nodes: TreeNode[] = [
-	{ id: 'n4', x: 170, y: 26 },
-	{ id: 'n2', x: 92, y: 88 },
-	{ id: 'n6', x: 248, y: 88 },
-	{ id: 'n1', x: 48, y: 150 },
-	{ id: 'n3', x: 132, y: 150 },
-	{ id: 'n5', x: 208, y: 150 },
-	{ id: 'n7', x: 292, y: 150 },
+	{ id: 'n4', x: 170, y: 38 },
+	{ id: 'n2', x: 92, y: 100 },
+	{ id: 'n6', x: 248, y: 100 },
+	{ id: 'n1', x: 48, y: 162 },
+	{ id: 'n3', x: 132, y: 162 },
+	{ id: 'n5', x: 208, y: 162 },
+	{ id: 'n7', x: 292, y: 162 },
 ];
 
 const edges: TreeEdge[] = [
@@ -185,7 +185,7 @@ export default function BstRemovalVisualizer({ copy }: { copy: BstRemovalCopy })
 										x={node.x}
 										y={node.y - 22}
 										textAnchor="middle"
-										className={`font-mono text-[8px] uppercase tracking-wider ${tagClass(role)}`}
+										className={`font-mono text-[13px] uppercase tracking-wider ${tagClass(role)}`}
 									>
 										{copy.roleLabels[role]}
 									</text>
@@ -194,7 +194,7 @@ export default function BstRemovalVisualizer({ copy }: { copy: BstRemovalCopy })
 										x={node.x}
 										y={node.y - 22}
 										textAnchor="middle"
-										className="font-mono text-[8px] uppercase tracking-wider fill-faint"
+										className="font-mono text-[13px] uppercase tracking-wider fill-faint"
 									>
 										{copy.roleLabels.removed}
 									</text>
