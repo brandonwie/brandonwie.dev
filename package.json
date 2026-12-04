@@ -14,6 +14,7 @@
 		"search:preview": "corepack pnpm run build && corepack pnpm run preview",
 		"check": "node scripts/check-contrast.mjs && pnpm check:next",
 		"check:next": "pnpm --filter brandonwie-dev-next check",
+		"check:layout": "node scripts/check-layout.mjs next/build",
 		"sync": "deno run --allow-read --allow-write=src/content/posts --allow-env scripts/sync-from-3b.ts",
 		"sync:check": "deno run --allow-read --allow-env scripts/sync-from-3b.ts --check",
 		"sync:diff": "deno run --allow-read --allow-write --allow-env --allow-run scripts/sync-from-3b.ts --diff",

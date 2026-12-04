@@ -22,7 +22,7 @@ references:
       https://fastapi.tiangolo.com/tutorial/handling-errors/#install-custom-exception-handlers
     title: Install custom exception handlers — FastAPI
     type: official
-  - url: 'https://www.starlette.io/exceptions/'
+  - url: 'https://starlette.dev/exceptions/'
     title: Exceptions — Starlette
     type: official
   - url: 'https://docs.python.org/3/using/cmdline.html#cmdoption-O'
@@ -464,7 +464,7 @@ dictionary from type to status code, guarded at startup by an `if` rather than a
 - [Install custom exception handlers — FastAPI](https://fastapi.tiangolo.com/tutorial/handling-errors/#install-custom-exception-handlers):
   registering a handler with `@app.exception_handler(...)`, the mechanism the
   whole post rests on
-- [Exceptions — Starlette](https://www.starlette.io/exceptions/): the middleware
+- [Exceptions — Starlette](https://starlette.dev/exceptions/): the middleware
   stack that turns unhandled exceptions into 500s, and where registered handlers
   are dispatched from
 - [The `-O` option — Python command line reference](https://docs.python.org/3/using/cmdline.html#cmdoption-O):

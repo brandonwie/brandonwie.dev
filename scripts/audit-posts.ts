@@ -128,17 +128,37 @@ function curlStatus(url: string): number | string {
 	}
 }
 
+const RATE_LIMIT_RETRIES = 3;
+const MAX_RETRY_AFTER_MS = 60_000;
+
+/** The wait a 429 asks for: Retry-After in seconds or as a date, else 5 s, 10 s, 20 s. */
+function retryDelay(res: Response, retry: number): number {
+	const header = res.headers.get('retry-after');
+	const seconds = Number(header);
+	const asked =
+		header === null
+			? NaN
+			: Number.isFinite(seconds)
+				? seconds * 1000
+				: Date.parse(header) - Date.now();
+	return Number.isFinite(asked) && asked >= 0
+		? Math.min(asked, MAX_RETRY_AFTER_MS)
+		: 5_000 * 2 ** retry;
+}
+
 async function head(url: string): Promise<number | string> {
-	for (let attempt = 0; attempt < 2; attempt++) {
+	let rateLimited = 0;
+	for (let attempt = 0; attempt < 2;) {
 		try {
 			const res = await fetch(url, {
 				redirect: 'follow',
 				headers: { 'User-Agent': USER_AGENT },
 				signal: AbortSignal.timeout(TIMEOUT_MS),
 			});
-			// Rate limiting is inconclusive, not a verdict — back off and retry once.
-			if (res.status === 429 && attempt === 0) {
-				await sleep(5_000);
+			// Rate limiting is inconclusive, not a verdict: wait as the server asks.
+			if (res.status === 429 && rateLimited < RATE_LIMIT_RETRIES) {
+				await sleep(retryDelay(res, rateLimited));
+				rateLimited++;
 				continue;
 			}
 			return res.status;
@@ -147,6 +167,7 @@ async function head(url: string): Promise<number | string> {
 			const viaCurl = curlStatus(url);
 			if (typeof viaCurl === 'number') return viaCurl;
 			if (attempt === 0) {
+				attempt++;
 				await sleep(2_000);
 				continue;
 			}
@@ -156,15 +177,42 @@ async function head(url: string): Promise<number | string> {
 	return 'ERR:retries-exhausted';
 }
 
+const hostOf = (url: string): string => {
+	try {
+		return new URL(url).host;
+	} catch {
+		return url;
+	}
+};
+
+/**
+ * Checks every URL with CONCURRENCY workers, one request at a time per host:
+ * twelve parallel requests to github.com draw 429s, and a 429 is no verdict.
+ */
 async function checkUrls(urls: string[]): Promise<Map<string, number | string>> {
 	const out = new Map<string, number | string>();
 	const queue = [...urls];
+	const busy = new Set<string>();
+	let waiting: (() => void)[] = [];
 	await Promise.all(
 		Array.from({ length: Math.min(CONCURRENCY, Math.max(queue.length, 1)) }, async () => {
-			for (;;) {
-				const url = queue.shift();
-				if (!url) return;
-				out.set(url, await head(url));
+			while (queue.length > 0) {
+				const index = queue.findIndex((url) => !busy.has(hostOf(url)));
+				if (index === -1) {
+					await new Promise<void>((resolve) => waiting.push(resolve));
+					continue;
+				}
+				const [url] = queue.splice(index, 1);
+				const host = hostOf(url);
+				busy.add(host);
+				try {
+					out.set(url, await head(url));
+				} finally {
+					busy.delete(host);
+					const wake = waiting;
+					waiting = [];
+					for (const resolve of wake) resolve();
+				}
 			}
 		}),
 	);

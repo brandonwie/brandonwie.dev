@@ -21,7 +21,7 @@ lang: en
 expanded: true
 source_content_hash: 9dad5704009e81b4bbcde612e67977a8c659a62f755400a10551582c434a6be2
 references:
-  - url: 'https://github.com/encode/starlette/blob/master/starlette/applications.py'
+  - url: 'https://github.com/Kludex/starlette/blob/main/starlette/applications.py'
     title: 'Starlette add_middleware source — authoritative reference'
     type: authoritative
   - url: 'https://nextjs.org/docs/app/getting-started/server-and-client-components'
