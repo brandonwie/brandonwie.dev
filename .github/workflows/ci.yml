@@ -1,3 +1,7 @@
+# must-run: a second gate behind the local pre-push hook. It covers commits
+# that skip that hook (GitHub web edits, fixes pushed from the cloud) and checks
+# the squash result on main, because a PR head need not be up to date with main.
+# The repository is public, so its Actions minutes cost nothing.
 name: CI
 
 on:
@@ -5,9 +9,15 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -30,3 +40,4 @@ jobs:
       - run: pnpm run check
       - run: pnpm run validate:dates
       - run: deno task snapshot:3b:check
+      - run: deno task test
