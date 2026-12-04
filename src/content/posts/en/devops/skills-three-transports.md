@@ -21,7 +21,7 @@ references:
   - url: 'https://developers.openai.com/codex/guides/agents-md'
     title: OpenAI Codex AGENTS.md guide
     type: official
-source_content_hash: 2c1079d7f6bb20830577c0121d68fa851e6262d8adf60e1c40f3257641174107
+source_content_hash: ca99a9ab3b41d1b542921a14463272e56375edb456cd643afb0deb99026f256b
 ---
 
 ## Uniformity is the wrong target

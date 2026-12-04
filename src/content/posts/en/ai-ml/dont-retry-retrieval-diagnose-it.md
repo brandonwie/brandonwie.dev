@@ -23,7 +23,7 @@ references:
       Probing-RAG: Self-Probing to Guide Language Models in Selective Document
       Retrieval
     type: authoritative
-source_content_hash: cc2eb0eb1465d3b7276947a0753d6ae5b632d4ed9cb8c383a4298b2129c0c762
+source_content_hash: b238829957539d4b0cc81e6f776d3bb9b5ba28a7301eb14619e47cc21ea6b6d3
 expanded: true
 ---
 

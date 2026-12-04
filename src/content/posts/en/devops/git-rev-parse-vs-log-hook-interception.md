@@ -20,7 +20,7 @@ references:
   - url: 'https://git-scm.com/docs/git-log'
     title: git-log manual
     type: official
-source_content_hash: 2f0bd7cfb2181e5a4906488394ae95f86a89e63378e6467515b15b977436ffe0
+source_content_hash: ecdcf9ef593a0275aaab56cf88797ac9aa8925afc60fc21e76c727189fa929cd
 ---
 
 After `gh pr merge` merged PR #138 and the local repo synced to `origin/main`, two ways of asking "what commit am I on?" disagreed:

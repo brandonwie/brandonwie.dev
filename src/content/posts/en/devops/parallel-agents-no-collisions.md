@@ -18,7 +18,7 @@ references:
   - url: 'https://git-scm.com/docs/git-worktree'
     title: git-worktree documentation
     type: official
-source_content_hash: 3bb7666d8c45c88b5b425aa58963af26d3dc9e53802082deda238c60624456f0
+source_content_hash: 57cd08522c51e2067aae1b20e9e92121fd20039504cc96129a12737ae32f7b95
 ---
 
 A problem with parallel agents often first shows up in Git. Two sessions edit the same

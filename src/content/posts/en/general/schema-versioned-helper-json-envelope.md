@@ -23,7 +23,7 @@ references:
   - url: 'https://semver.org/'
     title: Semantic Versioning 2.0.0
     type: official
-source_content_hash: 411a81d89aec84e6b812e5985fb9bd8f496c7122f74da2739f41a669471b7c07
+source_content_hash: a2b29b246d29bddc8626c367290ca4e8b466fd0736bff310e1564ccafc8fcec2
 ---
 
 The first version of `triage-gather.js` emitted a bare JSON object. After I added an output field, downstream consumers kept reading the old fields. They omitted the new field and rendered an incomplete view, and nobody noticed

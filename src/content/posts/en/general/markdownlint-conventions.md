@@ -32,7 +32,7 @@ references:
   - url: 'https://github.com/github/markdownlint-github'
     title: 'GitHub''s markdownlint preset (accessibility-focused)'
     type: official
-source_content_hash: 925a7e0fe6ee7a07b09a07131ce83ac5ec5cad82af9970fcdb68981a5e5bb276
+source_content_hash: fd73c74dfde144673b9963823621a470802b84ef0508902a1132583b63a25089
 ---
 
 I ran markdownlint on a knowledge base with about 200 markdown files and got back 7,500 errors. Seven thousand five hundred. The repository had accumulated formatting debt over months: missing blank lines around lists, code blocks without language specifiers, duplicate headings, inconsistent table spacing. Every contributor applied their own conventions, and the result was a codebase where diffs were noisy, GitHub rendering was unpredictable, and no one could tell "correct" formatting from "works on my machine" formatting.

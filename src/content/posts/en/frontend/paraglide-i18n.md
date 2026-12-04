@@ -19,7 +19,7 @@ references:
   - url: 'https://svelte.dev/docs/kit/routing'
     title: SvelteKit Routing
     type: official
-source_content_hash: 82c82ff13d6e82470f39057352a6e264ba2f399aaa564764cddb333424e7fc36
+source_content_hash: 01dba4a852492af931042de060638d6c9b055b199a25f6e6fbf0142bc5d4fbab
 ---
 
 I wanted to add Korean translations to my SvelteKit blog. The site is statically generated and deployed to Cloudflare Pages, so the i18n solution needed to resolve translations at build time so the browser would not need a parser. I spent a day evaluating options and fighting with SSG compatibility before landing on Paraglide-JS. Here is everything I learned, including the gotchas the docs do not cover.

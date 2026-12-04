@@ -28,7 +28,7 @@ references:
   - url: 'https://pubs.opengroup.org/onlinepubs/9699919799/'
     title: POSIX.1-2024
     type: official
-source_content_hash: 2c729b3f3bd8a7cf058f24a6568853ee49e1ebd262f51e69a125fad0c14f555b
+source_content_hash: 7560bf1427d117c77600154badb2bc93b606d1ab10694c3bfa1998c3474361f2
 ---
 
 I shipped a helper script to a skill, ran it locally, watched the output, called

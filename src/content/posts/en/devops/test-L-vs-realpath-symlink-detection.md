@@ -21,7 +21,7 @@ references:
   - url: 'https://pubs.opengroup.org/onlinepubs/9699919799/utilities/test.html'
     title: POSIX test(1) — file expressions
     type: official
-source_content_hash: 252cc149284dcee61da5f68aecaf3c69f5d2df061481900c1a486c9d54ef47a2
+source_content_hash: f4294793cce23bd10dd825b66216ed2fbb2a6b8d50b4a099f8f90a4f692757bb
 ---
 
 A symlink audit script in my 3B repo almost ran `rm <link> && ln -s` against a

@@ -4,7 +4,7 @@ description: >-
   AI 코드 리뷰어(Claude, Copilot, Codex)가 오탐을 만드는 15가지 패턴과, triage를 빠르게 유지하는 분류 프레임워크
   + 보강 주석 템플릿.
 date: 2026-01-23T00:00:00.000Z
-updated: '2026-09-20'
+updated: '2026-12-04'
 tags:
   - devops
   - ai
@@ -14,8 +14,8 @@ draft: false
 lang: ko
 source_lang: en
 source_slug: ai-pr-review-validation-patterns
-source_updated: '2026-09-20'
-translation_date: '2026-09-20'
+source_updated: '2026-12-04'
+translation_date: '2026-12-04'
 references:
   - url: 'https://docs.github.com/en/rest/pulls/reviews'
     title: REST API endpoints for pull request reviews — GitHub Docs
@@ -288,7 +288,7 @@ sed -n '<claimed-line>p' <claimed-file>
 
 grep이 비어 있거나 line이 다른 내용을 보여주면, finding은 hallucinated이거나 phantom version과 비교 중이에요. grep이 확인할 때까지 모든 미검증 주장을 INVALID로 다루세요. finding당 ~5초 추가되고, 그렇지 않으면 30+ 분 낭비할 cross-skill confusion을 잡아요.
 
-**Reviewer 비대칭(같은 PR의 데이터 포인트):** 같은 PR의 3b-forge plugin review는 grounded였어요. 5개 finding 중 4개가 valid였죠. 세션에 skill 이름 충돌이 있을 때는, 실제 repo file 구조 위에서 도는 plugin reviewer가 세션 scope reviewer(Codex)보다 정밀도 높은 output을 내요.
+**Reviewer 비대칭(같은 PR의 데이터 포인트):** 같은 PR에서, 지금은 폐기된 repo의 plugin review는 grounded였어요. 5개 finding 중 4개가 valid였죠. 세션에 skill 이름 충돌이 있을 때는, 실제 repo file 구조 위에서 도는 plugin reviewer가 세션 scope reviewer(Codex)보다 정밀도 높은 output을 내요.
 
 ### 14. 병렬 세션이 작업 중인 checkout에서의 Stale Local Read
 
@@ -436,7 +436,7 @@ Cross-Branch 혼동(#9)이 처음 나타난 PR이에요. Claude가 PR target(`de
 
 **결과:** 양쪽 round에서 3개 수정, 6개 INVALID 기각. 새 패턴도 문서화했어요. Cross-Branch 혼동은 PR target이 `develop`인데도 AI reviewer가 `main` branch context를 기본으로 삼는 경우예요.
 
-### 사례 6: 3b-forge PR #3 Round 1 (4 reviewers — Claude + Copilot + Codex + CodeRabbit)
+### 사례 6: 폐기된 repo의 PR #3 Round 1 (4 reviewers — Claude + Copilot + Codex + CodeRabbit)
 
 **통계:** 16개 항목: 9 VALID BUG/IMPROVEMENT, 6 GTH→FIX, 1 CONTROVERSIAL→VALID(user redirect 후). 0 INVALID. 0 DEFER. 18개 thread 해결: 11개 명시적 reply + 7개 CodeRabbit auto-resolve. 16개 atomic fix commit. `f56e066`으로 merge.
 

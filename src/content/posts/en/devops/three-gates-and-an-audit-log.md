@@ -17,7 +17,7 @@ references:
   - url: 'https://git-scm.com/docs/githooks'
     title: Git hooks documentation
     type: official
-source_content_hash: 8fce938a89229dbbee40744564375be47bb02189d46c9dec76d6b0dbe8f46917
+source_content_hash: 865bb51da0150724c535ebd0737905f42544bc31b19e4681007bbba753976e3f
 ---
 
 That rule is better than nothing, but it does not scale. "Risky" is vague. The

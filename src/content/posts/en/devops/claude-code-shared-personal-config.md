@@ -12,7 +12,7 @@ category: devops
 draft: false
 lang: en
 expanded: true
-source_content_hash: 5c476606946b61df4bd27db37e0a171f354fc81556b389e959145e77a5340988
+source_content_hash: 10c1989d1d4762ede278f56d8a3364197d2f6cad3c46f66eafc113d7b1e02738
 references:
   - url: "https://code.claude.com/docs/en/memory"
     title: "Claude Code docs — How Claude remembers your project (CLAUDE.md load order)"

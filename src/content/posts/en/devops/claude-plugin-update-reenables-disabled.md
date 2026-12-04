@@ -15,7 +15,7 @@ references:
   - url: 'https://docs.anthropic.com/en/docs/claude-code/plugins'
     title: Claude Code plugins
     type: official
-source_content_hash: b50f459c3c0ce287568e0cfb090d5d8b44736fc32c82a35b01f77ede27807a26
+source_content_hash: 1d4a6ff4a542a1aca8da0ab0504205eb07a62fae08d603ae2eae97f352887de7
 ---
 
 I keep a couple of Claude Code plugins and MCP servers deliberately turned off. I

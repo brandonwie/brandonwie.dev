@@ -22,7 +22,7 @@ references:
   - url: 'https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions'
     title: Documenting Architecture Decisions — Michael Nygard
     type: authoritative
-source_content_hash: 8c4ff53bed570f7fcd59b64d5123c3d36fcc4344013c4acbbe220b8db6f68df8
+source_content_hash: 77e08ade1480f7509faa3edb4dca4943ed09aef27e98d7b8ca3cda58c7e99268
 ---
 
 I used to finish a two-hour coding session with Claude, close the terminal, and realize a week later that I had solved a tricky problem during that session but could not remember how. The decision rationale was gone. The debugging insight was gone. The useful API reference I stumbled on -- gone. All of it evaporated the moment the session ended.

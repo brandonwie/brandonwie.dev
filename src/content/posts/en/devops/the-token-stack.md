@@ -21,7 +21,7 @@ references:
   - url: 'https://github.com/mksglu/context-mode'
     title: context-mode repository
     type: official
-source_content_hash: ea1d073e3fc02d83c6b569679c5161534b53d25f59668850b1f6a76bf68a6595
+source_content_hash: 8c06bf22cb93d03455118cc546c61468449fd4cda635101ba33890a164f6c831
 ---
 
 That answer is usually too vague to help. Agents waste context in different

@@ -15,7 +15,7 @@ references:
   - url: 'https://code.claude.com/docs/en/memory'
     title: Claude Code memory — how CLAUDE.md loads into every session's context
     type: official
-source_content_hash: 5d9ffcbb6845a37bd7476a3e537b3f485a16b5964280c755af7b0b156407c249
+source_content_hash: a234dca6e1db2095b90c6caa69d68c9b382745c5fb1de9c967fff68aa0408758
 ---
 
 Claude Code reads `CLAUDE.md`, Codex reads `AGENTS.md`, and Gemini reads

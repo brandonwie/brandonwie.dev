@@ -35,7 +35,7 @@ references:
     title: >-
       MemoHarness: Agent Harnesses That Learn from Experience (Huang et al., 2026)
     type: authoritative
-source_content_hash: e3cf9a5f0c10915b1abe78c440f4c08eecbe3144ccdc79ff8215bf446224612a
+source_content_hash: 15f07aff8dfe602f7f09a14e4ac89fd9b8ac31cfd26abda9fdff5fbaa9482b05
 ---
 
 Anthropic silently dropped Claude Code's prompt-cache TTL from 1 hour to 5 minutes around early March 2026 ([issue #46829](https://github.com/anthropics/claude-code/issues/46829)). Without explicit awareness, idle gaps ≥5 min between messages evaporate the cache and force a full cold cache-write on the next message — pricing it at 1.25× base input on the **entire conversation prefix** (system prompt + tools + CLAUDE.md + every prior turn). On a 200K-token Opus session that's ~$1.25 per resume; across a working day this can raise per-session cost 30% to 60%.
