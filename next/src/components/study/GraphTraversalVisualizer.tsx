@@ -32,8 +32,8 @@ interface TraversalFrame {
 // both traversals run over the same picture, and no edge passes over a node.
 const vertices: Vertex[] = [
 	{ id: 'A', x: 160, y: 26 },
-	{ id: 'B', x: 78, y: 84 },
-	{ id: 'C', x: 242, y: 84 },
+	{ id: 'B', x: 96, y: 84 },
+	{ id: 'C', x: 224, y: 84 },
 	{ id: 'D', x: 160, y: 130 },
 	{ id: 'E', x: 160, y: 176 },
 ];
@@ -173,11 +173,11 @@ export default function GraphTraversalVisualizer({ copy }: { copy: GraphTraversa
 	}
 
 	function badgeX(vertex: Vertex): number {
-		return vertex.x > 200 ? vertex.x - 24 : vertex.x + 24;
+		return vertex.x < 120 ? vertex.x - 24 : vertex.x + 24;
 	}
 
 	function badgeAnchor(vertex: Vertex): 'start' | 'end' {
-		return vertex.x > 200 ? 'end' : 'start';
+		return vertex.x < 120 ? 'end' : 'start';
 	}
 
 	function changeMode(event: ChangeEvent<HTMLSelectElement>) {
@@ -268,7 +268,7 @@ export default function GraphTraversalVisualizer({ copy }: { copy: GraphTraversa
 									x={badgeX(vertex)}
 									y={vertex.y + 4}
 									textAnchor={badgeAnchor(vertex)}
-									className={`font-mono text-[8px] uppercase tracking-wider ${badgeClass(role)}`}
+									className={`font-mono text-[12px] uppercase tracking-wider ${badgeClass(role)}`}
 								>
 									{copy.roleLabels[role]}
 								</text>

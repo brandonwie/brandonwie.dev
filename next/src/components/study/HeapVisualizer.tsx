@@ -42,7 +42,7 @@ const ADD_QUEUE = [5, 3, 8, 1, 4, 9, 2, 7];
 const VIEW_W = 460;
 const NODE_R = 16;
 const ROW_GAP = 46;
-const TOP_Y = 28;
+const TOP_Y = 36;
 
 function nodeXY(index: number): { x: number; y: number } {
 	const depth = Math.floor(Math.log2(index));
@@ -317,7 +317,7 @@ export default function HeapVisualizer({ copy }: { copy: HeapVisualizerCopy }) {
 										x={placed.x}
 										y={placed.y + 4}
 										textAnchor="middle"
-										className="font-mono text-[11px]"
+										className="font-mono text-[14px]"
 										fill={textColor(placed.node.status)}
 									>
 										{placed.node.value}
@@ -326,7 +326,7 @@ export default function HeapVisualizer({ copy }: { copy: HeapVisualizerCopy }) {
 										x={placed.x}
 										y={placed.y - NODE_R - 4}
 										textAnchor="middle"
-										className="font-mono text-[9px]"
+										className="font-mono text-[14px]"
 										fill="var(--color-faint)"
 									>
 										{placed.index}

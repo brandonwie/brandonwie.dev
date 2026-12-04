@@ -162,9 +162,9 @@ const frames: BmFrame[] = [
 
 const CELL = 18;
 const PITCH = 20;
-const ORIGIN_X = 34;
-const TEXT_Y = 16;
-const PATTERN_Y = 54;
+const ORIGIN_X = 66;
+const TEXT_Y = 20;
+const PATTERN_Y = 58;
 
 function cellX(index: number): number {
 	return ORIGIN_X + index * PITCH;
@@ -249,8 +249,8 @@ export default function PatternMatchVisualizer({ copy }: { copy: PatternMatchCop
 
 			<div className="mt-5 overflow-x-auto">
 				<svg
-					viewBox="0 0 344 92"
-					className="min-w-[20rem] max-w-full"
+					viewBox="0 0 376 96"
+					className="min-w-[22rem] max-w-full"
 					role="img"
 					aria-label={copy.title}
 				>
@@ -259,7 +259,7 @@ export default function PatternMatchVisualizer({ copy }: { copy: PatternMatchCop
 						y={TEXT_Y + CELL / 2}
 						textAnchor="end"
 						dominantBaseline="central"
-						className="fill-faint font-mono text-[8px] uppercase tracking-wider"
+						className="fill-faint font-mono text-[13px] uppercase tracking-wider"
 					>
 						{copy.textLabel}
 					</text>
@@ -268,7 +268,7 @@ export default function PatternMatchVisualizer({ copy }: { copy: PatternMatchCop
 						y={PATTERN_Y + CELL / 2}
 						textAnchor="end"
 						dominantBaseline="central"
-						className="fill-faint font-mono text-[8px] uppercase tracking-wider"
+						className="fill-faint font-mono text-[13px] uppercase tracking-wider"
 					>
 						{copy.patternLabel}
 					</text>
@@ -279,9 +279,9 @@ export default function PatternMatchVisualizer({ copy }: { copy: PatternMatchCop
 							<g key={index}>
 								<text
 									x={cellX(index) + CELL / 2}
-									y="11"
+									y="15"
 									textAnchor="middle"
-									className="fill-faint font-mono text-[8px]"
+									className="fill-faint font-mono text-[13px]"
 								>
 									{index}
 								</text>
@@ -311,9 +311,9 @@ export default function PatternMatchVisualizer({ copy }: { copy: PatternMatchCop
 					{roleBadge && (
 						<text
 							x={cellX(frame.align)}
-							y="47"
+							y="52"
 							textAnchor="start"
-							className={`font-mono text-[8px] uppercase tracking-wider ${charClass(frame.role ?? 'idle')}`}
+							className={`font-mono text-[13px] uppercase tracking-wider ${charClass(frame.role ?? 'idle')}`}
 						>
 							{roleBadge}
 						</text>
@@ -344,9 +344,9 @@ export default function PatternMatchVisualizer({ copy }: { copy: PatternMatchCop
 								</text>
 								<text
 									x={px + CELL / 2}
-									y="84"
+									y="90"
 									textAnchor="middle"
-									className="fill-faint font-mono text-[8px]"
+									className="fill-faint font-mono text-[13px]"
 								>
 									{index}
 								</text>

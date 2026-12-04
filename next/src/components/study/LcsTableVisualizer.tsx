@@ -115,7 +115,7 @@ const frames: LcsFrame[] = [
 ];
 
 const COL_W = 62;
-const ROW_H = 40;
+const ROW_H = 46;
 const HEAD_W = 46;
 const HEAD_H = 32;
 
@@ -250,8 +250,8 @@ export default function LcsTableVisualizer({ copy }: { copy: LcsTableCopy }) {
 
 			<div className="mt-5 overflow-x-auto">
 				<svg
-					viewBox="0 0 300 236"
-					className="min-w-[17rem] max-w-full"
+					viewBox="0 0 300 266"
+					className="min-w-[22rem] max-w-full"
 					role="img"
 					aria-label={copy.title}
 				>
@@ -259,7 +259,7 @@ export default function LcsTableVisualizer({ copy }: { copy: LcsTableCopy }) {
 						x={HEAD_W / 2}
 						y="24"
 						textAnchor="middle"
-						className="fill-faint font-mono text-[9px]"
+						className="fill-faint font-mono text-[11px]"
 					>
 						x \ y
 					</text>
@@ -270,7 +270,7 @@ export default function LcsTableVisualizer({ copy }: { copy: LcsTableCopy }) {
 								x={head.x}
 								y="12"
 								textAnchor="middle"
-								className="fill-faint font-mono text-[8px]"
+								className="fill-faint font-mono text-[11px]"
 							>
 								{head.index}
 							</text>
@@ -289,15 +289,15 @@ export default function LcsTableVisualizer({ copy }: { copy: LcsTableCopy }) {
 						<g key={head.index}>
 							<text
 								x="14"
-								y={head.y + 24}
+								y={head.y + 27}
 								textAnchor="middle"
-								className="fill-faint font-mono text-[8px]"
+								className="fill-faint font-mono text-[11px]"
 							>
 								{head.index}
 							</text>
 							<text
 								x="32"
-								y={head.y + 25}
+								y={head.y + 28}
 								textAnchor="middle"
 								className={`font-mono text-[13px] ${headClass(head.index === activeRow)}`}
 							>
@@ -323,7 +323,7 @@ export default function LcsTableVisualizer({ copy }: { copy: LcsTableCopy }) {
 										x={cell.x + 8}
 										y={cell.y + 15}
 										textAnchor="start"
-										className={`font-mono text-[9px] ${textClass(role)}`}
+										className={`font-mono text-[11px] ${textClass(role)}`}
 									>
 										{cell.arrow}
 									</text>
@@ -331,7 +331,7 @@ export default function LcsTableVisualizer({ copy }: { copy: LcsTableCopy }) {
 								{cell.value !== null && (
 									<text
 										x={cell.x + COL_W / 2}
-										y={cell.y + 25}
+										y={cell.y + 27}
 										textAnchor="middle"
 										className={`font-mono text-[14px] ${textClass(role)}`}
 									>
@@ -341,9 +341,9 @@ export default function LcsTableVisualizer({ copy }: { copy: LcsTableCopy }) {
 								{cell.badge && role && (
 									<text
 										x={cell.x + COL_W / 2}
-										y={cell.y + 35}
+										y={cell.y + 41}
 										textAnchor="middle"
-										className={`font-mono text-[8px] uppercase tracking-wider ${textClass(role)}`}
+										className={`font-mono text-[10.5px] uppercase ${textClass(role)}`}
 									>
 										{copy.roleLabels[role]}
 									</text>

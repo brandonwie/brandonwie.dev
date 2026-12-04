@@ -219,7 +219,7 @@ export default function MstVisualizer({ copy }: { copy: MstCopy }) {
 									x={edge.labelX}
 									y={edge.labelY}
 									textAnchor="middle"
-									className={`font-mono text-[11px] ${weightClass(role)}`}
+									className={`font-mono text-[13px] ${weightClass(role)}`}
 								>
 									{edge.weight}
 								</text>
@@ -251,7 +251,7 @@ export default function MstVisualizer({ copy }: { copy: MstCopy }) {
 										x={vertex.badgeX}
 										y={vertex.badgeY}
 										textAnchor={vertex.badgeAnchor}
-										className={`font-mono text-[8px] uppercase tracking-wider ${vertexTextClass(role)}`}
+										className={`font-mono text-[13px] uppercase tracking-wider ${vertexTextClass(role)}`}
 									>
 										{badgeLabel(role)}
 									</text>

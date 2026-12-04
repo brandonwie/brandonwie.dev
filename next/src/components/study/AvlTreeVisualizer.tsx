@@ -204,7 +204,7 @@ export default function AvlTreeVisualizer({ copy }: { copy: AvlVisualizerCopy })
 									x={node.x}
 									y={node.y - 22}
 									textAnchor="middle"
-									className={`font-mono text-[8px] uppercase tracking-wider ${bfClass(node.bf, role)}`}
+									className={`font-mono text-[13px] uppercase tracking-wider ${bfClass(node.bf, role)}`}
 								>
 									{copy.balanceFactorLabel} {formatBf(node.bf)}
 								</text>
@@ -213,7 +213,7 @@ export default function AvlTreeVisualizer({ copy }: { copy: AvlVisualizerCopy })
 										x={node.x + 24}
 										y={node.y + 4}
 										textAnchor="start"
-										className={`font-mono text-[8px] uppercase tracking-wider ${nodeTextClass(role)}`}
+										className={`font-mono text-[13px] uppercase tracking-wider ${nodeTextClass(role)}`}
 									>
 										{copy.roleLabels[role]}
 									</text>

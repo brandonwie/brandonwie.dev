@@ -165,7 +165,7 @@ export default function TwoFourTreeVisualizer({ copy }: { copy: TwoFourVisualize
 										x={keyX(node, index)}
 										y={node.y + 5}
 										textAnchor="middle"
-										className={`font-mono text-[13px] ${textClass(role)}`}
+										className={`font-mono text-[14px] ${textClass(role)}`}
 									>
 										{key}
 									</text>
@@ -175,7 +175,7 @@ export default function TwoFourTreeVisualizer({ copy }: { copy: TwoFourVisualize
 										x={node.x}
 										y={node.y - 24}
 										textAnchor="middle"
-										className={`font-mono text-[8px] uppercase tracking-wider ${textClass(role)}`}
+										className={`font-mono text-[14px] uppercase tracking-wider ${textClass(role)}`}
 									>
 										{copy.roleLabels[role]}
 									</text>
