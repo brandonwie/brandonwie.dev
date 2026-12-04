@@ -23,7 +23,8 @@ export default function System3bFitView({ trigger }: { trigger: unknown }) {
 		let raf2 = 0;
 		const raf1 = requestAnimationFrame(() => {
 			raf2 = requestAnimationFrame(() => {
-				void fitView({ padding: 0.18, duration: 220 });
+				// xyflow 13 reads a bare number as pixels; 7.6% is the old 0.18.
+				void fitView({ padding: '7.6%', duration: 220 });
 			});
 		});
 		return () => {

@@ -503,9 +503,9 @@
 }
 
 /*
-  UNLAYERED on purpose: @xyflow/react's stylesheet is unlayered, so these
-  overrides of its controls and minimap boxes must be unlayered too, with
-  higher specificity, to win.
+  UNLAYERED on purpose: @xyflow/react 13 puts its stylesheet in
+  `@layer xyflow`, and an unlayered rule beats every layered rule, so these
+  overrides of its controls and minimap boxes always win.
 */
 .s3b .s3b-flow .react-flow__controls {
 	display: flex;

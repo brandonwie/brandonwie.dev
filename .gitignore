@@ -47,6 +47,8 @@ npm-debug.log*
 # Cache
 .cache/
 .turbo/
+# Paraglide 3 (inlang SDK 4) caches the plugin modules it downloads here.
+project.inlang/cache/
 
 # Lock files — this project uses pnpm as its package manager
 yarn.lock

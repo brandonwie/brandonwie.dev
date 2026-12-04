@@ -257,7 +257,7 @@ export default function System3bFlow({
 						nodes={flowNodes}
 						edges={flowEdges}
 						nodeTypes={nodeTypes}
-						colorMode={theme}
+						forceColorMode={theme}
 						fitView
 						zoomOnScroll={false}
 						preventScrolling={false}
