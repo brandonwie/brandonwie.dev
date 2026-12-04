@@ -4,7 +4,7 @@ description: >-
   Claude Code, Codex, Gemini가 함께 쓰는 스킬은 한 에이전트의 MCP 도구 별칭을 하드코딩하면 깨져요. 두 단계 패턴 —
   frontmatter에 두 별칭 패밀리를 모두 선언하고, 본문 prose에는 일반 이름만 써요.
 date: 2026-05-01T00:00:00.000Z
-updated: '2026-05-05'
+updated: '2026-12-04'
 tags:
   - ai-ml
   - skills
@@ -19,8 +19,8 @@ draft: false
 lang: ko
 source_lang: en
 source_slug: cross-agent-skill-alias-generalization
-source_updated: 2026-05-05T00:00:00.000Z
-translation_date: '2026-05-10'
+source_updated: 2026-12-04T00:00:00.000Z
+translation_date: '2026-12-04'
 ---
 
 3B의 `.agents/skills/` 디렉토리에 출시한 스킬이 Claude Code에서는 멀쩡히
@@ -75,29 +75,32 @@ context-mode 도구가 Claude의 플러그인 디스커버리에서는
 ```yaml
 allowed-tools:
   Read, Grep, Glob, Bash,
-  mcp__plugin_context-mode_context-mode__ctx_batch_execute,
+  mcp__plugin_context-mode_context-mode__ctx_batch,
   mcp__plugin_context-mode_context-mode__ctx_search,
   mcp__plugin_context-mode_context-mode__ctx_execute,
-  mcp__plugin_context-mode_context-mode__ctx_execute_file,
-  mcp__context_mode__ctx_batch_execute, mcp__context_mode__ctx_search,
-  mcp__context_mode__ctx_execute, mcp__context_mode__ctx_execute_file
+  mcp__context_mode__ctx_batch, mcp__context_mode__ctx_search,
+  mcp__context_mode__ctx_execute
 ```
 
 바이너리가 이 목록을 소비해요. 런타임에 등록된 별칭이 에이전트가 호출하는
 별칭이에요. 두 형식 모두 목록에 = 두 에이전트 모두 동작.
+
+> **업데이트 (2026-12-04):** context-mode 2.1에서 `ctx_batch_execute`는
+> `ctx_batch`로 바뀌었고, `ctx_execute_file`은 `ctx_execute`에 합쳐졌어요. 이 글의
+> 예시는 이제 2.1 이름을 써요. 위의 이야기는 그때 쓰던 이름을 그대로 뒀어요.
 
 ### 2단계에서는 본문에 일반 이름만 써요
 
 워크플로 본문에서는 도구를 끝부분의 일반 이름으로 부르세요.
 
 ```markdown
-네 개의 핵심 소스를 병렬로 모으려면 `ctx_batch_execute`를 쓰세요.
+네 개의 핵심 소스를 모으려면 `ctx_batch`를 쓰세요.
 ```
 
 이렇게는 쓰지 말고요.
 
 ```markdown
-`mcp__plugin_context-mode_context-mode__ctx_batch_execute`를 쓰세요...
+`mcp__plugin_context-mode_context-mode__ctx_batch`를 쓰세요...
 ```
 
 일반 prose가 가지는 이점이에요.
@@ -113,7 +116,7 @@ allowed-tools:
 
 ```markdown
 **도구 별칭 노트:** 아래 워크플로 텍스트는 일반 context-mode 이름
-(`ctx_batch_execute`, `ctx_search`, `ctx_execute`, `ctx_execute_file`)을
+(`ctx_batch`, `ctx_search`, `ctx_execute`)을
 사용해요. 바이너리가 이를 등록된 별칭 패밀리로 해석해요. Claude의
 `mcp__plugin_context-mode_context-mode__*` 패밀리 또는 Codex의 새
 `mcp__context_mode__*` 패밀리로요. 두 형식 모두 frontmatter `allowed-tools`
@@ -126,8 +129,9 @@ prose를 특정 별칭에 묶지 마세요. 크로스-에이전트니까요.
 
 ## 부딪힌 어려움
 
-- frontmatter 목록이 빠르게 자라요. 4 도구 × 2 패밀리 = 8 항목. 크로스-에이전트
-  호환성을 위한 받아들일 만한 비용이에요. 목록은 선언적이고, 각 항목을 prose에도
+- frontmatter 목록이 빠르게 자라요. 당시엔 4 도구 × 2 패밀리 = 8 항목이었어요(2.1
+  이름 변경 후엔 3 × 2 = 6 항목). 크로스-에이전트 호환성을 위한 받아들일 만한
+  비용이에요. 목록은 선언적이고, 각 항목을 prose에도
   나열할 때만 짜증나요.
 - 처음 반사는 "prose가 도구를 언급할 때마다 두 별칭을 다 적자"였어요. 이렇게
   하면 모든 prose 언급을 두 배로 만들고 모든 별칭 이름 변경에서 churn을 만들어요.
@@ -144,7 +148,7 @@ prose를 특정 별칭에 묶지 마세요. 크로스-에이전트니까요.
 - **frontmatter에 두 별칭 패밀리** — Claude의
   `mcp__plugin_<server>_<server>__<tool>`와 Codex의 `mcp__<server>__<tool>`.
   런타임이 등록된 쪽을 골라요.
-- **본문엔 일반 이름** — `ctx_batch_execute`, 풀 별칭 아님.
+- **본문엔 일반 이름** — `ctx_batch`, 풀 별칭 아님.
 - **스킬당 별칭 해석 노트 하나** — 두 패밀리 접두사를 언급하는 유일한 자리. 스모크
   감사가 이 단락을 allowlist에 넣어야 해요.
 - **별칭은 이름 바뀌어도; prose는 안 바뀌어요** — 모든 별칭 이름 변경은

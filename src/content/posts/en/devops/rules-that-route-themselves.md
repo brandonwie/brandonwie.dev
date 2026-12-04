@@ -20,7 +20,7 @@ references:
   - url: 'https://docs.claude.com/en/docs/claude-code'
     title: Claude Code documentation
     type: official
-source_content_hash: 7c5f652ec77fb035f2b1788b1b7126ef408349ded1ac7971f67263c4034aedf3
+source_content_hash: 71b15291feabcbda7b4d07a27b3421df2e574fd1820f2945ace719d94e34745f
 ---
 
 ## The false simplicity of one rules folder

@@ -18,7 +18,7 @@ category: devops
 draft: false
 lang: en
 expanded: true
-source_content_hash: 8df0c8372db579c12bfcdfd02f8994af9ba461562f0f52fd73d65e904cefbc04
+source_content_hash: 35c5194eb4a5b034b7e5c4fe1b4c02053c38b569760210030600bfe0c804dd1b
 references:
   - url: 'https://docs.python.org/3/library/sqlite3.html'
     title: Python sqlite3 — DB-API 2.0 interface

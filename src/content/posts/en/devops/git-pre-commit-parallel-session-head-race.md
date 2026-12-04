@@ -14,7 +14,7 @@ references:
   - url: 'https://git-scm.com/docs/git-worktree'
     title: git-worktree — Manage multiple working trees
     type: official
-source_content_hash: 2cec0b70e0579bf0ff3effeb14a9e49bd825df23a09d9183c6067313e434bdb2
+source_content_hash: 207bf4328bcd99e649125d8ef0dbb9fd8306006259f86dce79315a36011112b9
 ---
 
 I had two agent sessions working in the same repository at once, and both tried

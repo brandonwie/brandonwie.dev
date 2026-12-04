@@ -27,7 +27,7 @@ references:
   - url: 'https://docs.claude.com/en/docs/claude-code/cli-reference'
     title: Claude Code CLI reference (--system-prompt / --append-system-prompt)
     type: official
-source_content_hash: 87b1e0ab56c6e30e0ad9417ec954fee96f8861443e99e73d786c8c9b75feaec0
+source_content_hash: cd6e6c90b05b890ca7628798018bb87266320d96f97188ac9a8f054fe01bbd58
 ---
 
 This is the full procedure for installing the [Serena](https://oraios.github.io/serena/) language-server-backed MCP server across a Claude Code dual-profile setup (`cpers` / `cwork`) plus Codex, including the four recommended hooks and the non-obvious "installer writes to default `~/.claude.json`, misses profile-specific stores" trap that bites multi-profile users on first install.

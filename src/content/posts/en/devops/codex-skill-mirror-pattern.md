@@ -20,7 +20,7 @@ references:
   - url: 'https://developers.openai.com/codex/skills'
     title: OpenAI Codex Skills
     type: official
-source_content_hash: 4d086b3e631fb4d2d4fe363bbdde8c3975e6acc4dbbbf11d88281a56e442f1b1
+source_content_hash: ed1ce551eb021cebda871969a43c7d499105611a4d24f799f4347a3a2c87721d
 ---
 
 When a repository keeps its canonical skills in `.agents/skills/`, two tempting shortcuts are "replace it with `.codex/skills/`" or "symlink the whole folder wholesale." Both can make skills look usable after installation even when they fail at runtime. The stable pattern is six steps:

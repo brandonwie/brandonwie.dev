@@ -19,7 +19,7 @@ category: ai-ml
 draft: false
 lang: en
 expanded: true
-source_content_hash: 9dad5704009e81b4bbcde612e67977a8c659a62f755400a10551582c434a6be2
+source_content_hash: 6cdc0a83725b54133fa4e3cd8bbc3bebec4d156ff4813259505f6da4d8a8a439
 references:
   - url: 'https://github.com/Kludex/starlette/blob/main/starlette/applications.py'
     title: 'Starlette add_middleware source — authoritative reference'

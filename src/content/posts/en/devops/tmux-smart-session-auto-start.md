@@ -21,7 +21,7 @@ references:
   - url: 'https://iterm2.com/documentation-tmux-integration.html'
     title: iTerm2 tmux Integration
     type: official
-source_content_hash: 47b46c05dfcff7b5c063a14c006f69ab623e76b3a56913de5e1a9dde0139040a
+source_content_hash: b780ab3ee0a92637ef7bc6eb193fe6287193bf6549ee64b27da74a642f52eda5
 expanded: true
 ---
 

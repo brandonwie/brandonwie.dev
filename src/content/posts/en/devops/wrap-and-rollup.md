@@ -17,7 +17,7 @@ references:
   - url: 'https://git-scm.com/docs/git'
     title: Git documentation
     type: official
-source_content_hash: b02715c3c725b3c78d7521242cf304b878273899fde1e6f0d89723800fc5bfd3
+source_content_hash: f60bcb93a26a14cffeeebab1b36e087d5148fe9de02af63eae8664375c3dd12c
 ---
 
 The previous chat may contain the answer, but the next agent cannot safely treat

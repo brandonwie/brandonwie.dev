@@ -28,7 +28,7 @@ references:
       https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag
     title: Google Search Central — robots meta tag specifications
     type: official
-source_content_hash: 6c663c440be2b894eb7ef92949498f6ef46196b8ff3b3538cb1fee0726efd71b
+source_content_hash: ee4e00548854b79d4f6feb1f7b496805b410e8fd7b582cf96f2b936e9397ec0e
 ---
 
 ## Folders are policy

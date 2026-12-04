@@ -18,7 +18,7 @@ references:
   - url: 'https://nodejs.org/api/cli.html'
     title: Node.js CLI documentation
     type: official
-source_content_hash: 24da6de7b06c9d823a3fd85ef968d599a4ca7b89752a17db01262e9ce4511075
+source_content_hash: eb3936578c14f9748fb4261c1fda986fd55a0ae1223062e6ae40085935f3db58
 ---
 
 They are the repeat mistakes: the wrong command shape, the stale instruction, the

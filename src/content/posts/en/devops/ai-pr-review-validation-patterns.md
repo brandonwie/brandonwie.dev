@@ -2,7 +2,7 @@
 title: AI PR Review Validation Patterns
 description: Fifteen patterns where AI code reviewers (Claude, Copilot, Codex) produce false positives, plus the classification framework and reinforcing-comment templates that keep triage fast.
 date: 2026-01-23T00:00:00.000Z
-updated: "2026-09-20"
+updated: "2026-12-04"
 tags:
   - devops
   - ai
@@ -11,7 +11,7 @@ category: devops
 draft: false
 lang: en
 expanded: true
-source_content_hash: 8e485125172bffa726d00efff6aba8b4b934a20c5c6220cc30479c7b6853d6f2
+source_content_hash: f9e4f5c08bf4eeb2ade1f52aa459631cea37c477d3d792eb58f4edc5b46721ad
 references:
   - url: "https://docs.github.com/en/rest/pulls/reviews"
     title: REST API endpoints for pull request reviews — GitHub Docs
@@ -285,7 +285,7 @@ sed -n '<claimed-line>p' <claimed-file>
 
 If the grep returns empty or the line shows different content, the finding is either hallucinated or comparing against a phantom version. Treat every unverified claim as INVALID until grep confirms it. This adds about 5 seconds per finding and catches cross-skill confusion that would otherwise drive 30+ minutes of wasted fix work.
 
-**Reviewer asymmetry (data point, same PR):** the 3b-forge plugin review on the same PR was grounded, with 4 of 5 findings valid. Plugin reviewers operating on the actual repo file structure produce higher-precision output than session-scope reviewers (Codex) when the session contains skill name collisions.
+**Reviewer asymmetry (data point, same PR):** a plugin review from a now-retired repo was grounded on the same PR, with 4 of 5 findings valid. Plugin reviewers operating on the actual repo file structure produce higher-precision output than session-scope reviewers (Codex) when the session contains skill name collisions.
 
 ### 14. Stale Local Read Under a Live Parallel-Lane Checkout
 
@@ -433,7 +433,7 @@ This is where Cross-Branch Confusion (#9) first showed up. Claude analyzed `main
 
 **Outcome:** 3 fixes applied across both rounds, 6 INVALID dismissed. New pattern documented: Cross-Branch Confusion, where AI reviewers default to `main` branch context even when PR targets `develop`.
 
-### Example 6: 3b-forge PR #3 Round 1 (4 reviewers — Claude + Copilot + Codex + CodeRabbit)
+### Example 6: A retired repo's PR #3 Round 1 (4 reviewers — Claude + Copilot + Codex + CodeRabbit)
 
 **Stats:** 16 items: 9 VALID BUG/IMPROVEMENT, 6 GTH→FIX, 1 CONTROVERSIAL→VALID after user redirect. 0 INVALID. 0 DEFER. 18 threads resolved: 11 explicit replies plus 7 CodeRabbit auto-resolves. 16 atomic fix commits. Merged `f56e066`.
 

@@ -5,7 +5,7 @@ description: >-
   one agent's MCP tool alias. Two-tier pattern — declare both alias families
   in frontmatter; use generic names in prose.
 date: 2026-05-01T00:00:00.000Z
-updated: 2026-05-05T00:00:00.000Z
+updated: 2026-12-04T00:00:00.000Z
 tags:
   - ai-ml
   - skills
@@ -23,7 +23,7 @@ references:
   - url: 'https://modelcontextprotocol.io/specification'
     title: Model Context Protocol Specification
     type: official
-source_content_hash: 47934c6ae14814bff89c32e575ace38436a17d2414ccb6f650654bac88c27c8c
+source_content_hash: b67e8d3a634f01f489a78f3bf5f284251de18d75489c4b5e56ce6d8160e9d085
 ---
 
 A skill I shipped under 3B's `.agents/skills/` directory worked fine under
@@ -80,29 +80,33 @@ each:
 ```yaml
 allowed-tools:
   Read, Grep, Glob, Bash,
-  mcp__plugin_context-mode_context-mode__ctx_batch_execute,
+  mcp__plugin_context-mode_context-mode__ctx_batch,
   mcp__plugin_context-mode_context-mode__ctx_search,
   mcp__plugin_context-mode_context-mode__ctx_execute,
-  mcp__plugin_context-mode_context-mode__ctx_execute_file,
-  mcp__context_mode__ctx_batch_execute, mcp__context_mode__ctx_search,
-  mcp__context_mode__ctx_execute, mcp__context_mode__ctx_execute_file
+  mcp__context_mode__ctx_batch, mcp__context_mode__ctx_search,
+  mcp__context_mode__ctx_execute
 ```
 
 The binary consumes this list. Whichever alias is registered at runtime is the
 one the agent invokes. Both forms in the list = both agents work.
+
+> **Update (2026-12-04):** context-mode 2.1 renamed `ctx_batch_execute` to
+> `ctx_batch` and folded `ctx_execute_file` into `ctx_execute`. The examples in
+> this post now use the 2.1 names. The story above keeps the names from when it
+> happened.
 
 ### Tier 2 uses generic names in the body
 
 In the workflow body, refer to tools by the trailing generic name:
 
 ```markdown
-Use `ctx_batch_execute` for parallel gathering of the four core sources.
+Use `ctx_batch` for gathering the four core sources.
 ```
 
 Not:
 
 ```markdown
-Use `mcp__plugin_context-mode_context-mode__ctx_batch_execute` for ...
+Use `mcp__plugin_context-mode_context-mode__ctx_batch` for ...
 ```
 
 Generic prose:
@@ -118,8 +122,8 @@ back to a specific alias:
 
 ```markdown
 **Note on tool aliases:** Workflow text below uses generic context-mode names
-(`ctx_batch_execute`, `ctx_search`, `ctx_execute`, `ctx_execute_file`). The
-binary resolves these to whichever alias family is registered — Claude's
+(`ctx_batch`, `ctx_search`, `ctx_execute`). The binary resolves these to
+whichever alias family is registered — Claude's
 `mcp__plugin_context-mode_context-mode__*` family or Codex's newer
 `mcp__context_mode__*` family. Both forms are declared in the frontmatter
 `allowed-tools` block; runtime picks one based on the active agent. Avoid
@@ -131,8 +135,8 @@ appear by name. Everywhere else, the generic name is the canonical reference.
 
 ## Difficulties encountered
 
-- The frontmatter list grows fast — 4 tools × 2 families = 8 entries. Acceptable
-  cost for cross-agent compatibility. The list is declarative; it's only
+- The frontmatter list grows fast — 4 tools × 2 families = 8 entries at the time
+  (3 × 2 = 6 after the 2.1 rename). Acceptable cost for cross-agent compatibility. The list is declarative; it's only
   annoying if you also list each in prose.
 - Initial reflex was "list both aliases everywhere prose mentions a tool" — this
   DOUBLES every prose mention and creates churn on every alias rename. Generic
@@ -150,7 +154,7 @@ appear by name. Everywhere else, the generic name is the canonical reference.
 - **Both alias families in frontmatter** — Claude's
   `mcp__plugin_<server>_<server>__<tool>` AND Codex's `mcp__<server>__<tool>`.
   Runtime picks the one that's registered.
-- **Generic names in body** — `ctx_batch_execute`, not full alias.
+- **Generic names in body** — `ctx_batch`, not full alias.
 - **One alias-resolution note per skill** that mentions both family prefixes is
   the only place the formal aliases appear in body prose. Smoke audit must
   allowlist this paragraph.

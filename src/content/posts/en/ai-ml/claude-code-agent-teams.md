@@ -12,7 +12,7 @@ category: ai-ml
 draft: false
 lang: en
 expanded: true
-source_content_hash: bf42232505f1cd04cb09140c056ebc9010a8ae0b6df51ddde7bb4e938586a931
+source_content_hash: 705b6eea31c5e161891829c7aa74fc024487d0eba864faa5a877cc0c7a7deb1f
 references:
   - url: "https://code.claude.com/docs/en/agent-teams"
     title: Orchestrate teams of Claude Code sessions

@@ -25,7 +25,7 @@ references:
   - url: 'https://github.com/openai/codex'
     title: Codex CLI repository
     type: official
-source_content_hash: 215b5f101d01428c3c51d94f26e82cf8f924ab67c26e9512236fc4b66ca5dfe8
+source_content_hash: daf52247fd2ee014f63d98a27f655904fb1bf4981eb74aa136f8124d3300aa92
 ---
 
 > **Correction, 2026-09-20.** This post first shipped in May 2026 under the
