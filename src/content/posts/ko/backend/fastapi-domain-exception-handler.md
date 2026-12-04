@@ -22,7 +22,7 @@ references:
       https://fastapi.tiangolo.com/tutorial/handling-errors/#install-custom-exception-handlers
     title: Install custom exception handlers — FastAPI
     type: official
-  - url: "https://www.starlette.io/exceptions/"
+  - url: "https://starlette.dev/exceptions/"
     title: Exceptions — Starlette
     type: official
   - url: "https://docs.python.org/3/using/cmdline.html#cmdoption-O"
@@ -443,7 +443,7 @@ startup에서 `assert` 대신 `if`로 막고, 한 단계만 보지 말고 재귀
 - [Install custom exception handlers — FastAPI](https://fastapi.tiangolo.com/tutorial/handling-errors/#install-custom-exception-handlers):
   `@app.exception_handler(...)`로 handler를 등록하는 방법. 이 글 전체가 여기에
   기대고 있어요.
-- [Exceptions — Starlette](https://www.starlette.io/exceptions/): 처리되지 않은
+- [Exceptions — Starlette](https://starlette.dev/exceptions/): 처리되지 않은
   예외를 500으로 바꾸는 middleware stack, 그리고 등록된 handler가 불리는 자리
 - [The `-O` option — Python command line reference](https://docs.python.org/3/using/cmdline.html#cmdoption-O):
   같은 역할을 하는 `PYTHONOPTIMIZE` 환경 변수도 함께
