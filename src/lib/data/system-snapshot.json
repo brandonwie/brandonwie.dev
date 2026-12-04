@@ -1,36 +1,36 @@
 {
-  "model_generated": "2026-08-18",
-  "snapshot_built_at": "2026-10-19T19:50:41.713Z",
+  "model_generated": "2026-12-03",
+  "snapshot_built_at": "2026-12-04T09:24:42.638Z",
   "layers": [
     {
       "id": "source-of-truth",
-      "name": "Source of Truth (.agents/)",
-      "description": "The single canonical store for all shared agent configuration and content stores — rules, skills, command-permission policy, buffer, friction log. Everything is authored here exactly once."
+      "name": "Source of truth",
+      "description": "Shared rules, skill families and their authoring contracts."
     },
     {
       "id": "generators-sync",
-      "name": "Generators + Cross-Agent Sync",
-      "description": "Node generators that read frontmatter-gated SoT inputs and project them into per-agent profiles, permission files, and ignore lists; pre-commit/CI drift gates keep targets consistent."
+      "name": "Generators and checks",
+      "description": "Render shared inputs into the formats each vendor reads and check the results for drift."
     },
     {
       "id": "mounts-runtimes",
-      "name": "Symlink Mounts + Agent Runtimes",
-      "description": "Compatibility back-symlinks/hardlinks that resolve the SoT at each CLI's hardcoded mount, plus the four agent runtimes (Claude Code, Codex CLI, AGY, Grok Build) and the generated docs they load. Grok's surface is ~/.grok/rules/, not AGENTS.md."
+      "name": "Vendor profiles and skill mounts",
+      "description": "Profiles, plugins, links and adapters expose B3 to the six documented vendors."
     },
     {
       "id": "content-lifecycle",
-      "name": "Content + Knowledge Lifecycle",
-      "description": "The Zettelkasten knowledge base and the six-layer progressive-refinement pipeline that promotes ephemeral session work upward to durable, publishable entries."
+      "name": "Knowledge and project work",
+      "description": "The content tree records transferable knowledge, project work and session history with different owners and retention rules."
     },
     {
       "id": "governance-audit",
-      "name": "Governance, HITL + Self-Improvement",
-      "description": "The three-gate HITL/audit ladder, the immutable decision (ADR) registry, and the friction lifecycle that turns one-off mistakes into governed, measured fixes."
+      "name": "Decisions and release controls",
+      "description": "ADRs record tradeoffs. Session ownership, command policy and local checks govern how changes land."
     },
     {
       "id": "tooling-mcp-layer",
-      "name": "Tooling + MCP",
-      "description": "The external code-intelligence and doc-conversion stack (graphify, code-review-graph, opt-in Serena, context-mode) plus model-tier routing and the asdf/brew runtime contract."
+      "name": "Retrieval and host tools",
+      "description": "Use the index that answers the question. The host setup installs the supporting tools and configuration."
     }
   ],
   "subsystems": [
@@ -180,1099 +180,648 @@
       "name": "MCP + Graph + Runtime Tooling"
     },
     {
-      "id": "agents-dir",
-      "kind": "store",
-      "layer": "source-of-truth",
-      "subsystem": "sot-sync",
-      "name": "SoT root"
-    },
-    {
       "id": "rules-dir",
       "kind": "store",
       "layer": "source-of-truth",
       "subsystem": "rules",
-      "name": "Rules Dir"
+      "name": "Rule bodies and routing frontmatter"
     },
     {
-      "id": "rules-index",
-      "kind": "store",
+      "id": "instruction-budget",
+      "kind": "gate",
       "layer": "source-of-truth",
       "subsystem": "rules",
-      "name": "Rules Index"
-    },
-    {
-      "id": "yaml-schema",
-      "kind": "doc",
-      "layer": "source-of-truth",
-      "subsystem": "rules",
-      "name": "Yaml Schema"
-    },
-    {
-      "id": "routing-field-schema",
-      "kind": "doc",
-      "layer": "source-of-truth",
-      "subsystem": "rules",
-      "name": "Routing Field Schema"
-    },
-    {
-      "id": "change-discipline",
-      "kind": "doc",
-      "layer": "source-of-truth",
-      "subsystem": "rules",
-      "name": "Change Discipline"
-    },
-    {
-      "id": "tier-model-rule",
-      "kind": "doc",
-      "layer": "source-of-truth",
-      "subsystem": "rules",
-      "name": "Tier Model Rule"
-    },
-    {
-      "id": "intent-resolution",
-      "kind": "doc",
-      "layer": "source-of-truth",
-      "subsystem": "rules",
-      "name": "Intent Resolution"
-    },
-    {
-      "id": "information-layer-rule",
-      "kind": "doc",
-      "layer": "source-of-truth",
-      "subsystem": "info-lifecycle",
-      "name": "Information Layer Rule"
+      "name": "Instruction cost budget"
     },
     {
       "id": "skills-dir",
       "kind": "store",
       "layer": "source-of-truth",
       "subsystem": "skills",
-      "name": "Skills Dir"
-    },
-    {
-      "id": "skill-caps-schema",
-      "kind": "doc",
-      "layer": "source-of-truth",
-      "subsystem": "skills",
-      "name": "Skill Caps Schema"
-    },
-    {
-      "id": "kfm-table",
-      "kind": "doc",
-      "layer": "source-of-truth",
-      "subsystem": "friction",
-      "name": "Kfm Table"
-    },
-    {
-      "id": "hitl-rule",
-      "kind": "doc",
-      "layer": "source-of-truth",
-      "subsystem": "governance-hitl",
-      "name": "Hitl Rule"
-    },
-    {
-      "id": "concurrency-rule",
-      "kind": "doc",
-      "layer": "source-of-truth",
-      "subsystem": "projects-tasks",
-      "name": "Concurrency Rule"
+      "name": "Canonical skill families"
     },
     {
       "id": "sync-agents-gen",
       "kind": "generator",
       "layer": "generators-sync",
       "subsystem": "sot-sync",
-      "name": "Sync Agents Gen"
+      "name": "Rule and profile renderer"
     },
     {
       "id": "sync-perms-gen",
       "kind": "generator",
       "layer": "generators-sync",
-      "subsystem": "governance-hitl",
-      "name": "Sync Perms Gen"
-    },
-    {
-      "id": "report-friction-cli",
-      "kind": "generator",
-      "layer": "generators-sync",
-      "subsystem": "friction",
-      "name": "Report Friction Cli"
-    },
-    {
-      "id": "buffer-write",
-      "kind": "generator",
-      "layer": "generators-sync",
-      "subsystem": "friction",
-      "name": "Buffer Write"
-    },
-    {
-      "id": "regen-active-status",
-      "kind": "generator",
-      "layer": "generators-sync",
-      "subsystem": "journals-wrap",
-      "name": "Regen Active Status"
+      "subsystem": "sot-sync",
+      "name": "Vendor permission renderer"
     },
     {
       "id": "agy-skill-adapter-gen",
       "kind": "generator",
       "layer": "generators-sync",
-      "subsystem": "skills",
-      "name": "Agy Skill Adapter Gen"
+      "subsystem": "sot-sync",
+      "name": "AGY plugin generator"
     },
     {
-      "id": "skill-twin-check",
+      "id": "grok-adapter",
       "kind": "generator",
       "layer": "generators-sync",
-      "subsystem": "skills",
-      "name": "Skill Twin Check"
+      "subsystem": "sot-sync",
+      "name": "Grok skill generator"
     },
     {
-      "id": "gate-b-validator",
-      "kind": "gate",
-      "layer": "generators-sync",
-      "subsystem": "governance-hitl",
-      "name": "Gate B Validator"
-    },
-    {
-      "id": "friction-validator",
-      "kind": "gate",
-      "layer": "generators-sync",
-      "subsystem": "friction",
-      "name": "Friction Validator"
-    },
-    {
-      "id": "rule6-checker",
+      "id": "hermes-adapter",
       "kind": "generator",
       "layer": "generators-sync",
-      "subsystem": "decisions-adr",
-      "name": "Rule6 Checker"
-    },
-    {
-      "id": "worktree-path-helper",
-      "kind": "generator",
-      "layer": "generators-sync",
-      "subsystem": "projects-tasks",
-      "name": "Worktree Path Helper"
-    },
-    {
-      "id": "privacy-matrix-lib",
-      "kind": "generator",
-      "layer": "generators-sync",
-      "subsystem": "info-lifecycle",
-      "name": "Privacy Matrix Lib"
-    },
-    {
-      "id": "graphifyignore-gen",
-      "kind": "generator",
-      "layer": "generators-sync",
-      "subsystem": "tooling-mcp",
-      "name": "Graphifyignore Gen"
-    },
-    {
-      "id": "system-status-review",
-      "kind": "generator",
-      "layer": "generators-sync",
-      "subsystem": "governance-hitl",
-      "name": "System Status Review"
+      "subsystem": "sot-sync",
+      "name": "Hermes skill generator"
     },
     {
       "id": "sync-doctor",
       "kind": "gate",
       "layer": "generators-sync",
-      "subsystem": "governance-hitl",
-      "name": "Sync Doctor"
-    },
-    {
-      "id": "precommit-hook",
-      "kind": "gate",
-      "layer": "generators-sync",
       "subsystem": "sot-sync",
-      "name": "Precommit Hook"
-    },
-    {
-      "id": "claude-back-symlinks",
-      "kind": "store",
-      "layer": "mounts-runtimes",
-      "subsystem": "sot-sync",
-      "name": "back-symlinks"
-    },
-    {
-      "id": "claude-template",
-      "kind": "doc",
-      "layer": "mounts-runtimes",
-      "subsystem": "sot-sync",
-      "name": "Claude Template"
-    },
-    {
-      "id": "agents-md",
-      "kind": "doc",
-      "layer": "mounts-runtimes",
-      "subsystem": "sot-sync",
-      "name": "Agents Md"
-    },
-    {
-      "id": "gemini-md",
-      "kind": "doc",
-      "layer": "mounts-runtimes",
-      "subsystem": "sot-sync",
-      "name": "Gemini Md"
-    },
-    {
-      "id": "codex-adapters",
-      "kind": "doc",
-      "layer": "mounts-runtimes",
-      "subsystem": "skills",
-      "name": "Codex Adapters"
-    },
-    {
-      "id": "agy-skill-manifest",
-      "kind": "doc",
-      "layer": "mounts-runtimes",
-      "subsystem": "skills",
-      "name": "Agy Skill Manifest"
+      "name": "Cross-agent sync doctor"
     },
     {
       "id": "runtime-claude",
       "kind": "runtime",
       "layer": "mounts-runtimes",
       "subsystem": "sot-sync",
-      "name": "Claude Code runtime"
+      "name": "Claude Code plugin mount"
     },
     {
       "id": "runtime-codex",
       "kind": "runtime",
       "layer": "mounts-runtimes",
       "subsystem": "sot-sync",
-      "name": "Codex CLI runtime"
+      "name": "Codex B3 plugin"
     },
     {
       "id": "runtime-agy",
       "kind": "runtime",
       "layer": "mounts-runtimes",
       "subsystem": "sot-sync",
-      "name": "AGY runtime"
+      "name": "AGY B3 plugin"
     },
     {
       "id": "runtime-grok",
       "kind": "runtime",
       "layer": "mounts-runtimes",
       "subsystem": "sot-sync",
-      "name": "Grok Build runtime"
+      "name": "Grok skill adapters"
     },
     {
-      "id": "detect-wrap-agent",
-      "kind": "generator",
-      "layer": "content-lifecycle",
-      "subsystem": "journals-wrap",
-      "name": "Detect Wrap Agent"
+      "id": "runtime-hermes",
+      "kind": "runtime",
+      "layer": "mounts-runtimes",
+      "subsystem": "sot-sync",
+      "name": "Hermes B3 plugin"
+    },
+    {
+      "id": "runtime-opencode",
+      "kind": "runtime",
+      "layer": "mounts-runtimes",
+      "subsystem": "sot-sync",
+      "name": "OpenCode namespace plugin"
+    },
+    {
+      "id": "agents-md",
+      "kind": "doc",
+      "layer": "mounts-runtimes",
+      "subsystem": "sot-sync",
+      "name": "B3 local Codex project profile"
     },
     {
       "id": "knowledge-store",
       "kind": "store",
       "layer": "content-lifecycle",
       "subsystem": "knowledge",
-      "name": "Knowledge Store"
-    },
-    {
-      "id": "knowledge-categories",
-      "kind": "doc",
-      "layer": "content-lifecycle",
-      "subsystem": "knowledge",
-      "name": "Knowledge Categories"
-    },
-    {
-      "id": "knowledge-index",
-      "kind": "store",
-      "layer": "content-lifecycle",
-      "subsystem": "knowledge",
-      "name": "Knowledge Index"
+      "name": "Transferable knowledge"
     },
     {
       "id": "tmp-intake",
       "kind": "store",
       "layer": "content-lifecycle",
+      "subsystem": "knowledge",
+      "name": "Unclassified intake"
+    },
+    {
+      "id": "information-layer-rule",
+      "kind": "doc",
+      "layer": "content-lifecycle",
       "subsystem": "info-lifecycle",
-      "name": "Tmp Intake"
+      "name": "Privacy, aliases and source types"
+    },
+    {
+      "id": "privacy-matrix-lib",
+      "kind": "gate",
+      "layer": "content-lifecycle",
+      "subsystem": "info-lifecycle",
+      "name": "Shared privacy decisions"
+    },
+    {
+      "id": "graphifyignore-gen",
+      "kind": "generator",
+      "layer": "content-lifecycle",
+      "subsystem": "info-lifecycle",
+      "name": "Graphify exclusion renderer"
+    },
+    {
+      "id": "land-main",
+      "kind": "generator",
+      "layer": "content-lifecycle",
+      "subsystem": "projects-tasks",
+      "name": "Publish an owned change"
+    },
+    {
+      "id": "section-unit",
+      "kind": "generator",
+      "layer": "content-lifecycle",
+      "subsystem": "projects-tasks",
+      "name": "Publish a section change"
+    },
+    {
+      "id": "canonical-main",
+      "kind": "gate",
+      "layer": "content-lifecycle",
+      "subsystem": "projects-tasks",
+      "name": "Guarded canonical fast-forward"
+    },
+    {
+      "id": "concurrency-rule",
+      "kind": "doc",
+      "layer": "governance-audit",
+      "subsystem": "governance-hitl",
+      "name": "Session ownership and handoff leases"
+    },
+    {
+      "id": "precommit-hook",
+      "kind": "gate",
+      "layer": "governance-audit",
+      "subsystem": "governance-hitl",
+      "name": "Staged change checks"
+    },
+    {
+      "id": "local-ci",
+      "kind": "gate",
+      "layer": "governance-audit",
+      "subsystem": "governance-hitl",
+      "name": "Local CI before push"
     },
     {
       "id": "decisions-store",
       "kind": "store",
       "layer": "governance-audit",
       "subsystem": "decisions-adr",
-      "name": "Decisions Store"
+      "name": "Project decisions and alternatives"
     },
     {
-      "id": "skill-wrap",
-      "kind": "runtime",
-      "layer": "content-lifecycle",
-      "subsystem": "journals-wrap",
-      "name": "/wrap skill"
-    },
-    {
-      "id": "skill-rollup",
-      "kind": "runtime",
-      "layer": "content-lifecycle",
-      "subsystem": "journals-wrap",
-      "name": "/rollup skill"
-    },
-    {
-      "id": "skill-task-starter",
-      "kind": "runtime",
-      "layer": "content-lifecycle",
-      "subsystem": "projects-tasks",
-      "name": "/task-starter skill"
-    },
-    {
-      "id": "skill-setup-worktree",
-      "kind": "runtime",
-      "layer": "content-lifecycle",
-      "subsystem": "projects-tasks",
-      "name": "/setup-worktree skill"
-    },
-    {
-      "id": "skill-archive-task",
-      "kind": "runtime",
-      "layer": "content-lifecycle",
-      "subsystem": "knowledge",
-      "name": "/task-archive skill"
-    },
-    {
-      "id": "skill-blog-publish",
-      "kind": "runtime",
-      "layer": "content-lifecycle",
-      "subsystem": "info-lifecycle",
-      "name": "/blog-publish skill"
-    },
-    {
-      "id": "skill-pr-create",
-      "kind": "runtime",
-      "layer": "content-lifecycle",
-      "subsystem": "projects-tasks",
-      "name": "/pr-create skill"
-    },
-    {
-      "id": "skill-system-status",
-      "kind": "runtime",
-      "layer": "governance-audit",
-      "subsystem": "governance-hitl",
-      "name": "/system-status skill"
-    },
-    {
-      "id": "gate-a",
+      "id": "rule6-checker",
       "kind": "gate",
       "layer": "governance-audit",
-      "subsystem": "governance-hitl",
-      "name": "Gate A — concurrency locks"
+      "subsystem": "decisions-adr",
+      "name": "Folder decision record check"
     },
     {
-      "id": "gate-b",
+      "id": "friction-gate",
       "kind": "gate",
       "layer": "governance-audit",
-      "subsystem": "governance-hitl",
-      "name": "Gate B — pre-mutation HITL"
+      "subsystem": "friction",
+      "name": "Session friction threshold"
     },
     {
-      "id": "gate-c",
-      "kind": "gate",
-      "layer": "governance-audit",
-      "subsystem": "governance-hitl",
-      "name": "Gate C — periodic audit review"
-    },
-    {
-      "id": "mcp-config",
-      "kind": "doc",
+      "id": "retrieve",
+      "kind": "runtime",
       "layer": "tooling-mcp-layer",
       "subsystem": "tooling-mcp",
-      "name": "Mcp Config"
+      "name": "B3 knowledge retrieval"
     },
     {
       "id": "graphify",
       "kind": "runtime",
       "layer": "tooling-mcp-layer",
       "subsystem": "tooling-mcp",
-      "name": "graphify"
-    },
-    {
-      "id": "graphify-out",
-      "kind": "store",
-      "layer": "tooling-mcp-layer",
-      "subsystem": "tooling-mcp",
-      "name": "Graphify Out"
+      "name": "Repository architecture graph"
     },
     {
       "id": "code-review-graph",
       "kind": "runtime",
       "layer": "tooling-mcp-layer",
       "subsystem": "tooling-mcp",
-      "name": "code-review-graph"
-    },
-    {
-      "id": "serena",
-      "kind": "runtime",
-      "layer": "tooling-mcp-layer",
-      "subsystem": "tooling-mcp",
-      "name": "Serena"
+      "name": "Code symbols, callers and tests"
     },
     {
       "id": "context-mode",
       "kind": "runtime",
       "layer": "tooling-mcp-layer",
       "subsystem": "tooling-mcp",
-      "name": "context-mode"
+      "name": "Session tool output and indexed search"
     },
     {
-      "id": "skill-anydoc",
-      "kind": "runtime",
-      "layer": "tooling-mcp-layer",
-      "subsystem": "tooling-mcp",
-      "name": "/3b:anydoc skill"
-    },
-    {
-      "id": "model-routing-rule",
-      "kind": "doc",
-      "layer": "tooling-mcp-layer",
-      "subsystem": "tooling-mcp",
-      "name": "Model Routing Rule"
-    },
-    {
-      "id": "runtime-env-rule",
-      "kind": "doc",
-      "layer": "tooling-mcp-layer",
-      "subsystem": "tooling-mcp",
-      "name": "Runtime Env Rule"
+      "id": "merge-gate",
+      "kind": "gate",
+      "layer": "governance-audit",
+      "subsystem": "governance-hitl",
+      "name": "Review evidence and merge decision"
     }
   ],
   "edges": [
     {
-      "from": "rules-dir",
-      "to": "agents-dir",
-      "kind": "dependency",
-      "label": "lives under"
-    },
-    {
-      "from": "skills-dir",
-      "to": "agents-dir",
-      "kind": "dependency",
-      "label": "lives under"
-    },
-    {
       "from": "sub-rules",
       "to": "rules-dir",
       "kind": "dependency",
-      "label": "manages"
+      "label": "includes"
     },
     {
-      "from": "rules-dir",
-      "to": "rules-index",
-      "kind": "reads",
-      "label": "registered in"
-    },
-    {
-      "from": "rules-dir",
-      "to": "yaml-schema",
+      "from": "sub-rules",
+      "to": "instruction-budget",
       "kind": "dependency",
-      "label": "frontmatter spec"
-    },
-    {
-      "from": "rules-dir",
-      "to": "routing-field-schema",
-      "kind": "dependency",
-      "label": "routed-layer gate"
-    },
-    {
-      "from": "change-discipline",
-      "to": "rules-dir",
-      "kind": "dependency",
-      "label": "universal rule in"
-    },
-    {
-      "from": "tier-model-rule",
-      "to": "rules-dir",
-      "kind": "dependency",
-      "label": "rule in"
-    },
-    {
-      "from": "intent-resolution",
-      "to": "rules-dir",
-      "kind": "dependency",
-      "label": "rule in"
-    },
-    {
-      "from": "information-layer-rule",
-      "to": "rules-dir",
-      "kind": "dependency",
-      "label": "rule in"
-    },
-    {
-      "from": "hitl-rule",
-      "to": "rules-dir",
-      "kind": "dependency",
-      "label": "rule in"
-    },
-    {
-      "from": "concurrency-rule",
-      "to": "rules-dir",
-      "kind": "dependency",
-      "label": "rule in"
-    },
-    {
-      "from": "kfm-table",
-      "to": "rules-dir",
-      "kind": "dependency",
-      "label": "rule in"
+      "label": "includes"
     },
     {
       "from": "sub-skills",
       "to": "skills-dir",
       "kind": "dependency",
-      "label": "manages"
-    },
-    {
-      "from": "skills-dir",
-      "to": "skill-caps-schema",
-      "kind": "dependency",
-      "label": "caps schema"
+      "label": "includes"
     },
     {
       "from": "sub-sot-sync",
       "to": "sync-agents-gen",
       "kind": "dependency",
-      "label": "drives"
+      "label": "includes"
     },
     {
-      "from": "rules-dir",
-      "to": "sync-agents-gen",
-      "kind": "dataflow",
-      "label": "rule bodies in"
-    },
-    {
-      "from": "sync-agents-gen",
-      "to": "claude-template",
-      "kind": "generates",
-      "label": "inline + router AUTO-GEN"
-    },
-    {
-      "from": "sync-agents-gen",
-      "to": "agents-md",
-      "kind": "generates",
-      "label": "inline + router AUTO-GEN"
-    },
-    {
-      "from": "sync-agents-gen",
-      "to": "gemini-md",
-      "kind": "generates",
-      "label": "inline + router AUTO-GEN"
-    },
-    {
-      "from": "sync-agents-gen",
-      "to": "precommit-hook",
-      "kind": "triggers",
-      "label": "drift gate on staged rules"
-    },
-    {
-      "from": "precommit-hook",
-      "to": "sync-agents-gen",
-      "kind": "triggers",
-      "label": "re-runs on commit"
-    },
-    {
-      "from": "claude-template",
-      "to": "claude-back-symlinks",
-      "kind": "symlink",
-      "label": "resolved via"
-    },
-    {
-      "from": "claude-back-symlinks",
-      "to": "agents-dir",
-      "kind": "symlink",
-      "label": "back-symlink to"
-    },
-    {
-      "from": "claude-template",
-      "to": "runtime-claude",
-      "kind": "reads",
-      "label": "loaded by"
-    },
-    {
-      "from": "agents-md",
-      "to": "runtime-codex",
-      "kind": "reads",
-      "label": "loaded by"
-    },
-    {
-      "from": "gemini-md",
-      "to": "runtime-agy",
-      "kind": "reads",
-      "label": "loaded by"
-    },
-    {
-      "from": "skill-wrap",
-      "to": "detect-wrap-agent",
+      "from": "sub-sot-sync",
+      "to": "sync-perms-gen",
       "kind": "dependency",
-      "label": "Step 0 fingerprint SoT"
+      "label": "includes"
     },
     {
-      "from": "detect-wrap-agent",
-      "to": "runtime-grok",
-      "kind": "reads",
-      "label": "resolves AGENT=grok"
-    },
-    {
-      "from": "skills-dir",
+      "from": "sub-sot-sync",
       "to": "agy-skill-adapter-gen",
-      "kind": "dataflow",
-      "label": "canonical input"
+      "kind": "dependency",
+      "label": "includes"
     },
     {
-      "from": "agy-skill-adapter-gen",
-      "to": "agy-skill-manifest",
-      "kind": "generates",
-      "label": "emits sha256 manifest"
+      "from": "sub-sot-sync",
+      "to": "grok-adapter",
+      "kind": "dependency",
+      "label": "includes"
     },
     {
-      "from": "agy-skill-manifest",
-      "to": "runtime-agy",
-      "kind": "reads",
-      "label": "adapters loaded by"
+      "from": "sub-sot-sync",
+      "to": "hermes-adapter",
+      "kind": "dependency",
+      "label": "includes"
     },
     {
-      "from": "skills-dir",
-      "to": "codex-adapters",
-      "kind": "dataflow",
-      "label": "version-pinned copy"
+      "from": "sub-sot-sync",
+      "to": "sync-doctor",
+      "kind": "dependency",
+      "label": "includes"
     },
     {
-      "from": "codex-adapters",
-      "to": "runtime-codex",
-      "kind": "reads",
-      "label": "loaded by"
-    },
-    {
-      "from": "skills-dir",
+      "from": "sub-sot-sync",
       "to": "runtime-claude",
-      "kind": "symlink",
-      "label": "symlink-mounted to"
-    },
-    {
-      "from": "skill-twin-check",
-      "to": "precommit-hook",
-      "kind": "triggers",
-      "label": "enforced at"
-    },
-    {
-      "from": "runtime-codex",
-      "to": "report-friction-cli",
-      "kind": "writes",
-      "label": "captures friction via"
-    },
-    {
-      "from": "runtime-agy",
-      "to": "report-friction-cli",
-      "kind": "writes",
-      "label": "captures friction via"
-    },
-    {
-      "from": "report-friction-cli",
-      "to": "buffer-write",
-      "kind": "writes",
-      "label": "locked append"
-    },
-    {
-      "from": "sub-friction",
-      "to": "report-friction-cli",
       "kind": "dependency",
-      "label": "capture CLI"
+      "label": "reaches"
     },
     {
-      "from": "skill-wrap",
-      "to": "knowledge-store",
-      "kind": "writes",
-      "label": "promotes evergreen entries"
-    },
-    {
-      "from": "skill-wrap",
-      "to": "buffer-write",
-      "kind": "triggers",
-      "label": "clears buffer after ingest"
-    },
-    {
-      "from": "skill-wrap",
-      "to": "regen-active-status",
-      "kind": "triggers",
-      "label": "regenerates dashboard"
-    },
-    {
-      "from": "skill-wrap",
-      "to": "skill-rollup",
-      "kind": "triggers",
-      "label": "triggers when due"
-    },
-    {
-      "from": "sub-journals-wrap",
-      "to": "skill-wrap",
+      "from": "sub-sot-sync",
+      "to": "runtime-codex",
       "kind": "dependency",
-      "label": "session-end engine"
+      "label": "reaches"
     },
     {
-      "from": "sub-journals-wrap",
-      "to": "skill-rollup",
+      "from": "sub-sot-sync",
+      "to": "runtime-agy",
       "kind": "dependency",
-      "label": "rollup engine"
+      "label": "reaches"
     },
     {
-      "from": "friction-validator",
-      "to": "precommit-hook",
-      "kind": "triggers",
-      "label": "strict block at"
+      "from": "sub-sot-sync",
+      "to": "runtime-grok",
+      "kind": "dependency",
+      "label": "reaches"
     },
     {
-      "from": "tmp-intake",
-      "to": "knowledge-store",
-      "kind": "dataflow",
-      "label": "promote before context fades"
+      "from": "sub-sot-sync",
+      "to": "runtime-hermes",
+      "kind": "dependency",
+      "label": "reaches"
     },
     {
-      "from": "skill-archive-task",
-      "to": "knowledge-store",
-      "kind": "writes",
-      "label": "distills task into entries"
+      "from": "sub-sot-sync",
+      "to": "runtime-opencode",
+      "kind": "dependency",
+      "label": "reaches"
     },
     {
-      "from": "knowledge-store",
-      "to": "knowledge-categories",
-      "kind": "reads",
-      "label": "classified by taxonomy"
-    },
-    {
-      "from": "knowledge-store",
-      "to": "knowledge-index",
-      "kind": "dataflow",
-      "label": "indexed into"
+      "from": "sub-sot-sync",
+      "to": "agents-md",
+      "kind": "dependency",
+      "label": "reaches"
     },
     {
       "from": "sub-knowledge",
       "to": "knowledge-store",
       "kind": "dependency",
-      "label": "owns entries"
+      "label": "includes"
     },
     {
-      "from": "information-layer-rule",
-      "to": "privacy-matrix-lib",
-      "kind": "dataflow",
-      "label": "matrix sourced into"
-    },
-    {
-      "from": "privacy-matrix-lib",
-      "to": "graphifyignore-gen",
-      "kind": "reads",
-      "label": "feeds privacy gate"
-    },
-    {
-      "from": "privacy-matrix-lib",
-      "to": "graphify",
-      "kind": "reads",
-      "label": "shared loader"
+      "from": "sub-knowledge",
+      "to": "tmp-intake",
+      "kind": "dependency",
+      "label": "includes"
     },
     {
       "from": "sub-info-lifecycle",
       "to": "information-layer-rule",
       "kind": "dependency",
-      "label": "convention SoT"
+      "label": "includes"
     },
     {
-      "from": "tier-model-rule",
-      "to": "sub-info-lifecycle",
+      "from": "sub-info-lifecycle",
+      "to": "privacy-matrix-lib",
       "kind": "dependency",
-      "label": "staleness enum"
+      "label": "includes"
     },
     {
-      "from": "skill-task-starter",
-      "to": "skill-setup-worktree",
-      "kind": "triggers",
-      "label": "routes branch setup"
-    },
-    {
-      "from": "skill-setup-worktree",
-      "to": "worktree-path-helper",
-      "kind": "triggers",
-      "label": "computes canonical path"
-    },
-    {
-      "from": "skill-task-starter",
-      "to": "skill-pr-create",
-      "kind": "triggers",
-      "label": "PR after implementation"
+      "from": "sub-info-lifecycle",
+      "to": "graphifyignore-gen",
+      "kind": "dependency",
+      "label": "includes"
     },
     {
       "from": "sub-projects-tasks",
-      "to": "skill-task-starter",
+      "to": "land-main",
       "kind": "dependency",
-      "label": "task-init dispatcher"
+      "label": "includes"
     },
     {
-      "from": "decisions-store",
-      "to": "rule6-checker",
-      "kind": "reads",
-      "label": "Rule-6 README enforced"
+      "from": "sub-projects-tasks",
+      "to": "section-unit",
+      "kind": "dependency",
+      "label": "includes"
     },
     {
-      "from": "rule6-checker",
-      "to": "skill-wrap",
-      "kind": "triggers",
-      "label": "scaffold offer at /wrap"
+      "from": "sub-projects-tasks",
+      "to": "canonical-main",
+      "kind": "dependency",
+      "label": "includes"
     },
     {
-      "from": "decisions-store",
-      "to": "knowledge-store",
-      "kind": "dataflow",
-      "label": "bidirectional related links"
+      "from": "sub-governance-hitl",
+      "to": "concurrency-rule",
+      "kind": "dependency",
+      "label": "includes"
+    },
+    {
+      "from": "sub-governance-hitl",
+      "to": "precommit-hook",
+      "kind": "dependency",
+      "label": "includes"
+    },
+    {
+      "from": "sub-governance-hitl",
+      "to": "local-ci",
+      "kind": "dependency",
+      "label": "includes"
     },
     {
       "from": "sub-decisions-adr",
       "to": "decisions-store",
       "kind": "dependency",
-      "label": "ADR registry"
+      "label": "includes"
     },
     {
-      "from": "decisions-store",
-      "to": "gate-b",
-      "kind": "triggers",
-      "label": "in-scope; amendment"
-    },
-    {
-      "from": "gate-b",
-      "to": "rules-dir",
-      "kind": "triggers",
-      "label": "fires on rule edits"
-    },
-    {
-      "from": "gate-b",
-      "to": "skills-dir",
-      "kind": "triggers",
-      "label": "fires on skill edits"
-    },
-    {
-      "from": "gate-b",
-      "to": "gate-b-validator",
-      "kind": "triggers",
-      "label": "validated at pre-commit"
-    },
-    {
-      "from": "gate-b-validator",
-      "to": "precommit-hook",
-      "kind": "triggers",
-      "label": "position-III validator"
-    },
-    {
-      "from": "hitl-rule",
-      "to": "gate-b",
+      "from": "sub-decisions-adr",
+      "to": "rule6-checker",
       "kind": "dependency",
-      "label": "defines contract"
+      "label": "includes"
     },
     {
-      "from": "hitl-rule",
-      "to": "gate-b",
-      "kind": "triggers",
-      "label": "self-reinforce on own edit"
-    },
-    {
-      "from": "sync-doctor",
-      "to": "system-status-review",
-      "kind": "reads",
-      "label": "9-category health input"
-    },
-    {
-      "from": "system-status-review",
-      "to": "skill-system-status",
-      "kind": "generates",
-      "label": "per-layer verdicts"
-    },
-    {
-      "from": "gate-c",
-      "to": "skill-system-status",
+      "from": "sub-friction",
+      "to": "friction-gate",
       "kind": "dependency",
-      "label": "periodic review surface"
+      "label": "includes"
     },
     {
-      "from": "sub-governance-hitl",
-      "to": "gate-b",
+      "from": "sub-tooling-mcp",
+      "to": "retrieve",
       "kind": "dependency",
-      "label": "central HITL gate"
+      "label": "includes"
     },
     {
-      "from": "sub-governance-hitl",
-      "to": "gate-a",
+      "from": "sub-tooling-mcp",
+      "to": "graphify",
       "kind": "dependency",
-      "label": "concurrency gate"
+      "label": "includes"
     },
     {
-      "from": "sub-governance-hitl",
-      "to": "gate-c",
-      "kind": "dependency",
-      "label": "audit gate"
-    },
-    {
-      "from": "sync-doctor",
-      "to": "precommit-hook",
-      "kind": "triggers",
-      "label": "pre-push health gate"
-    },
-    {
-      "from": "mcp-config",
+      "from": "sub-tooling-mcp",
       "to": "code-review-graph",
       "kind": "dependency",
-      "label": "declares server"
+      "label": "includes"
+    },
+    {
+      "from": "sub-tooling-mcp",
+      "to": "context-mode",
+      "kind": "dependency",
+      "label": "includes"
+    },
+    {
+      "from": "rules-dir",
+      "to": "sync-agents-gen",
+      "kind": "dependency",
+      "label": "supplies frontmatter and bodies"
+    },
+    {
+      "from": "sync-agents-gen",
+      "to": "agents-md",
+      "kind": "generates",
+      "label": "renders project profile behind"
+    },
+    {
+      "from": "agents-md",
+      "to": "runtime-codex",
+      "kind": "dependency",
+      "label": "supplies local instructions alongside"
+    },
+    {
+      "from": "instruction-budget",
+      "to": "sync-agents-gen",
+      "kind": "reads",
+      "label": "measures generated instructions from"
     },
     {
       "from": "skills-dir",
-      "to": "skill-anydoc",
-      "kind": "dependency",
-      "label": "ships doc-conversion skill"
-    },
-    {
-      "from": "mcp-config",
       "to": "runtime-claude",
-      "kind": "reads",
-      "label": "MCP servers reach"
+      "kind": "dependency",
+      "label": "supplies plugin links for"
     },
     {
-      "from": "graphify",
-      "to": "graphify-out",
+      "from": "skills-dir",
+      "to": "runtime-codex",
+      "kind": "dependency",
+      "label": "supplies workflows adapted for"
+    },
+    {
+      "from": "skills-dir",
+      "to": "agy-skill-adapter-gen",
+      "kind": "dependency",
+      "label": "supplies eligible families to"
+    },
+    {
+      "from": "skills-dir",
+      "to": "grok-adapter",
+      "kind": "dependency",
+      "label": "supplies eligible families to"
+    },
+    {
+      "from": "agy-skill-adapter-gen",
+      "to": "runtime-agy",
       "kind": "generates",
-      "label": "regenerates graph"
+      "label": "renders"
+    },
+    {
+      "from": "grok-adapter",
+      "to": "runtime-grok",
+      "kind": "generates",
+      "label": "renders"
+    },
+    {
+      "from": "hermes-adapter",
+      "to": "runtime-hermes",
+      "kind": "generates",
+      "label": "renders"
+    },
+    {
+      "from": "runtime-opencode",
+      "to": "runtime-claude",
+      "kind": "dependency",
+      "label": "namespaces families from"
+    },
+    {
+      "from": "sync-doctor",
+      "to": "sync-agents-gen",
+      "kind": "dependency",
+      "label": "checks generated profile parity for"
+    },
+    {
+      "from": "precommit-hook",
+      "to": "rules-dir",
+      "kind": "dependency",
+      "label": "checks staged changes to"
+    },
+    {
+      "from": "local-ci",
+      "to": "instruction-budget",
+      "kind": "dependency",
+      "label": "checks cost with"
+    },
+    {
+      "from": "land-main",
+      "to": "canonical-main",
+      "kind": "generates",
+      "label": "advances checkout through"
+    },
+    {
+      "from": "tmp-intake",
+      "to": "knowledge-store",
+      "kind": "dependency",
+      "label": "can promote reusable notes to"
+    },
+    {
+      "from": "information-layer-rule",
+      "to": "privacy-matrix-lib",
+      "kind": "dependency",
+      "label": "defines policy for"
+    },
+    {
+      "from": "privacy-matrix-lib",
+      "to": "retrieve",
+      "kind": "dependency",
+      "label": "determines index eligibility for"
+    },
+    {
+      "from": "privacy-matrix-lib",
+      "to": "graphifyignore-gen",
+      "kind": "dependency",
+      "label": "supplies exclusions to"
     },
     {
       "from": "graphifyignore-gen",
       "to": "graphify",
-      "kind": "reads",
-      "label": "privacy exclude list"
-    },
-    {
-      "from": "code-review-graph",
-      "to": "runtime-claude",
-      "kind": "triggers",
-      "label": "PostToolUse graph update"
-    },
-    {
-      "from": "serena",
-      "to": "runtime-codex",
-      "kind": "reads",
-      "label": "opt-in daemon for"
-    },
-    {
-      "from": "serena",
-      "to": "runtime-agy",
-      "kind": "reads",
-      "label": "opt-in daemon for"
-    },
-    {
-      "from": "context-mode",
-      "to": "runtime-claude",
-      "kind": "dataflow",
-      "label": "keeps output out of context"
-    },
-    {
-      "from": "sub-tooling-mcp",
-      "to": "mcp-config",
-      "kind": "dependency",
-      "label": "MCP inventory"
-    },
-    {
-      "from": "sub-tooling-mcp",
-      "to": "graphify",
-      "kind": "dependency",
-      "label": "repo-macro layer"
-    },
-    {
-      "from": "model-routing-rule",
-      "to": "runtime-claude",
-      "kind": "dependency",
-      "label": "tier defaults for"
-    },
-    {
-      "from": "runtime-env-rule",
-      "to": "agents-dir",
-      "kind": "dependency",
-      "label": "runtime contract rule"
-    },
-    {
-      "from": "sync-agents-gen",
-      "to": "information-layer-rule",
       "kind": "generates",
-      "label": "lazy-router propagation"
+      "label": "renders ignore inputs for"
     },
     {
-      "from": "intent-resolution",
-      "to": "sync-agents-gen",
-      "kind": "reads",
-      "label": "intent block validated by"
-    },
-    {
-      "from": "skill-wrap",
-      "to": "decisions-store",
-      "kind": "writes",
-      "label": "routes non-trivial decisions"
+      "from": "sub-governance-hitl",
+      "to": "merge-gate",
+      "kind": "dependency",
+      "label": "includes"
     }
   ],
   "blog_series": [
     {
       "order": 1,
       "slug": "one-folder-three-agents",
-      "title": "One Folder, Three Agents: The .agents/ Source of Truth",
+      "title": "One source for shared instructions",
       "status": "published"
     },
     {
       "order": 2,
       "slug": "rules-that-route-themselves",
-      "title": "Rules That Route Themselves: Frontmatter as the Loader",
+      "title": "What a session needs to read",
       "status": "published"
     },
     {
       "order": 3,
       "slug": "skills-three-transports",
-      "title": "Same Skill, Three Transport Physics",
+      "title": "Shipping the same skill to different runtimes",
       "status": "published"
     },
     {
       "order": 4,
       "slug": "computed-backlinks-zettelkasten",
-      "title": "Forward Links Only: A Zettelkasten Where Backlinks Are Computed",
+      "title": "Forward links in a knowledge base",
       "status": "published"
     },
     {
       "order": 5,
       "slug": "folder-is-destiny",
-      "title": "Folder Is Destiny: A Six-Layer Information Lifecycle",
+      "title": "How content placement affects retrieval",
       "status": "published"
     },
     {
       "order": 6,
       "slug": "wrap-and-rollup",
-      "title": "The Session Engine: /wrap, Clean-Slate Rollups, and a Cross-Session Buffer",
+      "title": "Keeping session history",
       "status": "published"
     },
     {
       "order": 7,
       "slug": "parallel-agents-no-collisions",
-      "title": "Parallel Agents Without Collisions: Tasks, Worktrees, and Locks",
+      "title": "Publishing from parallel worktrees",
       "status": "published"
     },
     {
       "order": 8,
       "slug": "three-gates-and-an-audit-log",
-      "title": "Three Gates and an Audit Log: HITL for an Agent Harness",
+      "title": "Where B3 enforces a decision",
       "status": "published"
     },
     {
       "order": 9,
       "slug": "a-harness-that-fixes-itself",
-      "title": "A Harness That Fixes Itself — And Prunes Its Own Fixes",
+      "title": "When friction changes the system",
       "status": "published"
     },
     {
       "order": 10,
       "slug": "the-token-stack",
-      "title": "The Token Stack: Four Layers of Code Intelligence Without Re-Scanning",
+      "title": "Which index answers the question",
       "status": "published"
     }
   ],
@@ -1549,11 +1098,6 @@
     },
     {
       "id": "ADR-055",
-      "title": "LangGraph + LangSmith Three-Plane Agent Architecture",
-      "date": "2026-06-29"
-    },
-    {
-      "id": "ADR-055",
       "title": "WorktreeCreate Hook — Native Worktree Path Convergence",
       "date": "2026-06-29"
     },
@@ -1656,11 +1200,6 @@
       "id": "ADR-075",
       "title": "Enforce Read-Only AWS CLI Access with an Allowlist Guard",
       "date": "2026-09-01"
-    },
-    {
-      "id": "ADR-075",
-      "title": "Single Claude profile — plain is the launcher; / retired",
-      "date": "2026-09-02"
     },
     {
       "id": "ADR-076",
@@ -1811,6 +1350,156 @@
       "id": "ADR-105",
       "title": "Grok Bot reaches Mac T3 Code over Tailscale Serve",
       "date": "2026-10-20"
+    },
+    {
+      "id": "ADR-106",
+      "title": "A head-bound advisor memo entry settles named UNSURE gate clauses; PR claims…",
+      "date": "2026-10-20"
+    },
+    {
+      "id": "ADR-107",
+      "title": "Advisor authority: the planning route, a per-subject consult cap and answers",
+      "date": "2026-10-20"
+    },
+    {
+      "id": "ADR-108",
+      "title": "A head-bound local review record is merge evidence; a finished review",
+      "date": "2026-10-20"
+    },
+    {
+      "id": "ADR-109",
+      "title": "A task session puts its advisor and reviewer in two panes beside the master",
+      "date": "2026-10-21"
+    },
+    {
+      "id": "ADR-110",
+      "title": "A task session parks Brandon-only items and stops only for three classes; a…",
+      "date": "2026-10-21"
+    },
+    {
+      "id": "ADR-111",
+      "title": "Shadow admission per task class from frozen run-record facts",
+      "date": "2026-10-21"
+    },
+    {
+      "id": "ADR-112",
+      "title": "Keep archived decision-memo entries in a per-project ledger",
+      "date": "2026-10-21"
+    },
+    {
+      "id": "ADR-113",
+      "title": "Codex is an optional secondary reviewer; the merge does not wait for it",
+      "date": "2026-10-22"
+    },
+    {
+      "id": "ADR-114",
+      "title": "LangGraph + LangSmith Three-Plane Agent Architecture",
+      "date": "2026-06-29"
+    },
+    {
+      "id": "ADR-115",
+      "title": "Single Claude profile — plain is the launcher; / retired",
+      "date": "2026-09-02"
+    },
+    {
+      "id": "ADR-116",
+      "title": "One graph update runner per repository, at background QoS",
+      "date": "2026-10-22"
+    },
+    {
+      "id": "ADR-118",
+      "title": "Wrap asks nothing; an auto-pick table answers every wrap question",
+      "date": "2026-11-01"
+    },
+    {
+      "id": "ADR-119",
+      "title": "graphify — wrap is the only refresher, no locks",
+      "date": "2026-11-02"
+    },
+    {
+      "id": "ADR-120",
+      "title": "Retire the OpenBot Host Adapter",
+      "date": "2026-11-03"
+    },
+    {
+      "id": "ADR-121",
+      "title": "Context-Mode 2.1 Runtime Through One Node Launch Funnel",
+      "date": "2026-11-05"
+    },
+    {
+      "id": "ADR-122",
+      "title": "Drift, Rename and Lint Checks Run Before Push, Not in GitHub Actions",
+      "date": "2026-11-05"
+    },
+    {
+      "id": "ADR-123",
+      "title": "Tightening Friction Fixes Land Without Per-Fix Confirmation; Loosening Stays…",
+      "date": "2026-11-05"
+    },
+    {
+      "id": "ADR-124",
+      "title": "Retire Unregistered Hook Scripts Instead of Registering Them",
+      "date": "2026-11-11"
+    },
+    {
+      "id": "ADR-125",
+      "title": "Instruction Cost Has a Budget, and a Change Carries Its Own Check",
+      "date": "2026-11-12"
+    },
+    {
+      "id": "ADR-126",
+      "title": "Cross-Vendor Workflow Lanes Above the Per-Vendor Presets",
+      "date": "2026-11-17"
+    },
+    {
+      "id": "ADR-127",
+      "title": "PR Review Rounds Have No Cap; Merge When No P1–P3 Finding Remains",
+      "date": "2026-11-18"
+    },
+    {
+      "id": "ADR-128",
+      "title": "Dev-host exemption from the work-context deny of",
+      "date": "2026-11-20"
+    },
+    {
+      "id": "ADR-129",
+      "title": "Retire the Task-Document Lease Under the Amended No-Silent-Loss Bar",
+      "date": "2026-11-18"
+    },
+    {
+      "id": "ADR-130",
+      "title": "b3 merges need a Linux run on the NAS for process, signal and fd code",
+      "date": "2026-11-21"
+    },
+    {
+      "id": "ADR-131",
+      "title": "pstack Rules Win Over Conflicting B3 Rules",
+      "date": "2026-11-21"
+    },
+    {
+      "id": "ADR-132",
+      "title": "Retire Serena; code-review-graph Owns the Symbol Lane",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "ADR-133",
+      "title": "Library Files Import No Entry Script",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "ADR-134",
+      "title": "Harness-Neutral Bot Cards",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "ADR-135",
+      "title": "Host-portable B3 and the bstack skill package",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "ADR-136",
+      "title": "Gate Tests Guard Lasting Damage, in TypeScript on Bun",
+      "date": "2026-12-04"
     }
   ],
   "stats": [
@@ -1820,11 +1509,11 @@
     },
     {
       "metric": "Architecture nodes",
-      "value": "95"
+      "value": "67"
     },
     {
       "metric": "Architecture edges",
-      "value": "138"
+      "value": "102"
     },
     {
       "metric": "Documented flows",
@@ -1836,19 +1525,19 @@
     },
     {
       "metric": "ADRs",
-      "value": "107"
+      "value": "135"
     },
     {
       "metric": "Rule files",
-      "value": "1"
+      "value": "73"
     },
     {
       "metric": "Skills",
-      "value": "98"
+      "value": "82"
     },
     {
       "metric": "Knowledge entries",
-      "value": "1892"
+      "value": "2178"
     },
     {
       "metric": "Knowledge categories",
@@ -1860,37 +1549,17 @@
     },
     {
       "metric": "Graph validation (dangling / orphan / invalid)",
-      "value": "0 / 2 / 0"
+      "value": "0 / 1 / 0"
     }
   ],
   "flows": [
-    {
-      "id": "rule-edit-to-three-agents",
-      "display_label": "One rule edit reaches three agents"
-    },
-    {
-      "id": "knowledge-graduation",
-      "display_label": "How a session becomes durable knowledge"
-    },
-    {
-      "id": "friction-self-improvement",
-      "display_label": "The harness improves itself"
-    },
-    {
-      "id": "task-starter-to-merge",
-      "display_label": "From task setup to a merged change"
-    },
     {
       "id": "command-policy-to-runtimes",
       "display_label": "One permission policy, every runtime"
     },
     {
-      "id": "gate-b-self-reinforce",
-      "display_label": "The governance gate guards itself"
-    },
-    {
-      "id": "skill-three-transports",
-      "display_label": "One skill, three transports"
+      "id": "knowledge-graduation",
+      "display_label": "How a session becomes durable knowledge"
     },
     {
       "id": "privacy-single-source",
