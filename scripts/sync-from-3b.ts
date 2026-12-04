@@ -69,8 +69,9 @@ import { auditG1, EMPTY_TERMS, parseTerms, type Terms } from './lib/g1.ts';
 
 // Configuration — all paths absolute so script works from any directory
 // Without HOME every default path below is meaningless, and join() would throw a
-// TypeError that names neither variable. Fail on the real cause instead.
-const HOME = Deno.env.get('HOME');
+// TypeError that names neither variable. Fail on the real cause instead. An
+// empty HOME counts as unset; `?? ''` keeps HOME a string in the functions below.
+const HOME = Deno.env.get('HOME') ?? '';
 if (!HOME) {
 	console.error(
 		'Error: HOME is not set. Set B3_PATH and BLOG_ROOT to absolute paths, or run with HOME set.',
@@ -167,7 +168,7 @@ interface SourceFrontmatter {
 	references?: Reference[];
 }
 
-interface TargetFrontmatter {
+type TargetFrontmatter = {
 	title: string;
 	description: string;
 	date: string;
@@ -185,7 +186,7 @@ interface TargetFrontmatter {
 	// hash-compare entirely; Step 8.5 knowledge promotion removes this field
 	// and retrofits expanded + source_content_hash.
 	origin?: 'blog';
-}
+};
 
 // ============================================================================
 // Helpers

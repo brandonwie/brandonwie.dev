@@ -11,9 +11,7 @@
  * The symlink tests cover the layouts where the Deno write grant alone is not
  * enough: Deno checks the pathname and follows a symlink below the posts root.
  *
- * Run: deno test --no-check --allow-read --allow-write --allow-env --allow-run scripts/sync-from-3b.test.ts
- * (--no-check: deno.json sets browser libs, so a type-checked run cannot see the
- * Deno namespace; `deno run` does not type-check either.)
+ * Run: deno task test (deno.json), which the pre-push hook and CI also run.
  */
 import { assert, assertEquals } from 'https://deno.land/std@0.220.0/assert/mod.ts';
 import { walk } from 'https://deno.land/std@0.220.0/fs/walk.ts';
