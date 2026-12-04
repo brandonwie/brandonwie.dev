@@ -17,7 +17,8 @@
  *   --check          read existing snapshot -> assert (privacy grep + schema +
  *                    graph integrity). CI runs this; it needs NO 3B access.
  *
- * Plan + decisions (D1-D8, post-REVISE): projects/3b/actives/3b-system-hub/plan.md
+ * Plan + decisions (D1-D8, post-REVISE): the B3 task 3b-system-hub, whose
+ * projects/3b/actives/ folder is archived.
  */
 import { walk } from 'https://deno.land/std@0.220.0/fs/walk.ts';
 import { ensureDir } from 'https://deno.land/std@0.220.0/fs/ensure_dir.ts';
@@ -433,14 +434,20 @@ async function build(): Promise<void> {
 		Deno.env.get('B3_PATH') ||
 		Deno.env.get('THREEB_PATH') ||
 		firstExistingDir([join(HOME, '.b3'), join(HOME, 'dev', 'b3')]);
-	const MODEL = join(THREEB, 'projects', '3b', 'architecture', 'model.json');
-	const ADR_INDEX = join(THREEB, 'projects', '3b', 'decisions', '_index.md');
-	// C3: rules moved from .agents/rules to .agent-ssot/rules in 3B; accept either.
+	// B3 renamed its project folder from projects/3b to projects/b3 (#74).
+	const MODEL = join(THREEB, 'projects', 'b3', 'architecture', 'model.json');
+	const ADR_INDEX = join(THREEB, 'projects', 'b3', 'decisions', '_index.md');
+	// C3: rules and skills moved from .agents/ to .agent-ssot/, their canonical
+	// source. .agent-ssot/ comes first: .agents/rules still exists but holds only
+	// the AGY shim, so it counted one rule file (#74).
 	const RULES_DIR = firstExistingDir([
-		join(THREEB, '.agents', 'rules'),
 		join(THREEB, '.agent-ssot', 'rules'),
+		join(THREEB, '.agents', 'rules'),
 	]);
-	const SKILLS_DIR = join(THREEB, '.agents', 'skills');
+	const SKILLS_DIR = firstExistingDir([
+		join(THREEB, '.agent-ssot', 'skills'),
+		join(THREEB, '.agents', 'skills'),
+	]);
 	const KNOWLEDGE_DIR = join(THREEB, 'knowledge');
 	const model = JSON.parse(await Deno.readTextFile(MODEL));
 	await probeGetPrivacy();
