@@ -1,7 +1,7 @@
 ---
 tags: [personal, reference]
 created: 2026-10-09
-updated: 2026-10-29
+updated: 2026-12-04
 status: active
 ---
 
@@ -15,6 +15,6 @@ file holds only the review pointer that hosted reviewers read.
 
 Review every pull request against [`REVIEW.md`](REVIEW.md), the single review
 standard for this repository. Read it before the diff and apply all of it:
-what to report and skip, the finding format and P0/P1/P2 severity, the review
+what to report and skip, the finding format and its priority scale, the review
 categories, and the verification gates. Where it disagrees with general best
 practice, `REVIEW.md` wins.
