@@ -264,3 +264,27 @@ Deno.test(
 		}
 	},
 );
+
+Deno.test('sync keeps the permission bits of a post it replaces', async () => {
+	// Issue 78: the replacement is a new file, so without a chmod it took the
+	// default mode under the umask and widened a 0600 post to 0644.
+	const f = await fixture();
+	try {
+		const postDir = join(f.posts, 'en', 'devops');
+		const postPath = join(postDir, 'sample-note.md');
+		await Deno.mkdir(postDir, { recursive: true });
+		await Deno.writeTextFile(postPath, "---\ntitle: 'Old'\nlang: en\n---\n\nOld body.\n");
+		await Deno.chmod(postPath, 0o600);
+
+		const run = await runSync(f.threeB, f.blog, ['--allow-missing-terms']);
+		assertEquals(run.code, 0, run.text);
+		const post = await Deno.readTextFile(postPath);
+		assert(/^source_content_hash: /m.test(post), 'the sync replaced the post');
+		assertEquals((await Deno.stat(postPath)).mode! & 0o777, 0o600);
+		const names = [];
+		for await (const e of Deno.readDir(postDir)) names.push(e.name);
+		assertEquals(names, ['sample-note.md']);
+	} finally {
+		await Deno.remove(f.tmp, { recursive: true });
+	}
+});

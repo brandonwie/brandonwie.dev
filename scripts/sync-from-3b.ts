@@ -673,8 +673,9 @@ async function assertSafePostPath(targetPath: string): Promise<void> {
  * The one place a post file is written (sync and --rehash). A refused
  * destination stops the run with exit 1: nothing is created or written for it.
  *
- * The content goes to a new private file beside the destination, which is then
- * renamed over it. The write never opens or truncates the existing file, so a
+ * The content goes to a new file beside the destination, which is then renamed
+ * over it. A replaced post keeps its permission bits (#78): the new file would
+ * otherwise get the default mode under the current umask. The write never opens or truncates the existing file, so a
  * post that is a hard link to another file (a 3B note, for example) is
  * replaced by a new file and the other name keeps its bytes. The rename also
  * replaces the directory entry itself, so a link planted at the post path
@@ -691,13 +692,26 @@ async function writePost(targetPath: string, content: string): Promise<void> {
 		Deno.exit(1);
 	}
 	await ensureDir(dirname(targetPath));
+	let mode: number | null = null;
+	try {
+		const existing = await Deno.lstat(targetPath);
+		if (existing.isFile && existing.mode !== null) mode = existing.mode & 0o777;
+	} catch (err) {
+		if (!(err instanceof Deno.errors.NotFound)) throw err;
+	}
 	// createNew: fails when the name exists and never follows a link there.
 	const tempPath = `${targetPath}.tmp-${crypto.randomUUID()}`;
 	try {
 		await Deno.writeTextFile(tempPath, content, { createNew: true });
+		if (mode !== null) await Deno.chmod(tempPath, mode);
 		await Deno.rename(tempPath, targetPath);
 	} catch (err) {
-		await Deno.remove(tempPath).catch(() => {});
+		// createNew throws AlreadyExists before it creates anything, so that entry
+		// is not this run's and stays (#78). Any other error comes after this run
+		// created the file, or before anything exists.
+		if (!(err instanceof Deno.errors.AlreadyExists)) {
+			await Deno.remove(tempPath).catch(() => {});
+		}
 		throw err;
 	}
 }
