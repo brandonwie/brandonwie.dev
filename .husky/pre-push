@@ -8,7 +8,7 @@
 echo "Running pre-push checks..."
 echo ""
 
-echo "1/8 Deno lockfile sync check..."
+echo "1/9 Deno lockfile sync check..."
 # deno.lock mirrors package.json's npm deps (nodeModulesDir "auto"). It silently
 # drifts whenever deps change via pnpm but no deno command regenerates it. Catch
 # that here. --node-modules-dir=none verifies the lock only and never touches
@@ -24,11 +24,15 @@ else
 fi
 
 echo ""
-echo "2/8 Linting..."
+echo "2/9 Linting..."
 corepack pnpm run lint || exit 1
 
 echo ""
-echo "3/8 Format check (tracked files)..."
+echo "3/9 Guardrails..."
+corepack pnpm run guardrails || exit 1
+
+echo ""
+echo "4/9 Format check (tracked files)..."
 # CI checks a fresh clone, i.e. tracked files only. Checking tracked files here
 # matches that set, so another tool's untracked files (tokscale-export-*.json)
 # in a shared checkout cannot block a push. .prettierignore still applies.
@@ -39,19 +43,19 @@ git ls-files -s -z |
 	xargs -0 ./node_modules/.bin/prettier --check --ignore-unknown || exit 1
 
 echo ""
-echo "4/8 Building (includes Pagefind)..."
+echo "5/9 Building (includes Pagefind)..."
 corepack pnpm run build || exit 1
 
 echo ""
-echo "5/8 Type check..."
+echo "6/9 Type check..."
 corepack pnpm run check || exit 1
 
 echo ""
-echo "6/8 Frontmatter date validation..."
+echo "7/9 Frontmatter date validation..."
 corepack pnpm run validate:dates || exit 1
 
 echo ""
-echo "7/8 Deno tests (one-way sync writer)..."
+echo "8/9 Deno tests (one-way sync writer)..."
 if command -v deno >/dev/null 2>&1; then
 	deno task test || exit 1
 else
@@ -59,7 +63,7 @@ else
 fi
 
 echo ""
-echo "8/8 Layout smoke checks (headless Chrome, needs the step 4 build)..."
+echo "9/9 Layout smoke checks (headless Chrome, needs the step 5 build)..."
 node scripts/check-layout.mjs next/build --skip-without-browser || exit 1
 
 echo ""
