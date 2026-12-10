@@ -36,7 +36,7 @@ result) and a suggested fix. Tag a priority from P1 to P5:
 | P2       | High                               | A major feature or service is degraded, such as a major regression in the post index, post pages, Korean routes, study pages, feeds, sitemap or page metadata.                                                |
 | P3       | Medium                             | Limited impact: an edge case, a narrow regression, or a risk to the next change.                                                                                                                              |
 | P4       | Low                                | Minor inconvenience or a standard request with low operational impact, such as wording or a document that disagrees with the code.                                                                            |
-| P5       | Trivial, planning or informational | No immediate function or operational impact: a backlog note to pick up when there is spare capacity.                                                                                                          |
+| P5       | Trivial, planning or informational | No immediate function or operational impact: a trivial point, or a note for planning or information.                                                                                                          |
 
 P1, P2 and P3 findings block the merge. The author fixes them, pushes, and the
 new head is reviewed again. A PR gets at most three review rounds: if a P1, P2
