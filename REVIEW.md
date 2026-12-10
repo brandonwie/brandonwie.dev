@@ -43,9 +43,14 @@ new head is reviewed again. A PR gets at most three review rounds: if a P1, P2
 or P3 finding is still open after the third round, the author stops and asks
 Brandon instead of starting a fourth. When a review of the current head shows no
 P1, P2 or P3 finding, the PR is mergeable, even if the reviewer does not call it
-ready. Never close a PR because a review did not call it ready. P4 and P5
-findings do not block. After merge, the author records any remaining P4 or P5
-findings in one fix-forward issue for that PR.
+ready. Never close a PR because a review did not call it ready.
+
+P4 and P5 findings do not block, and they start no new review round. The author
+still fixes each valid one that the PR caused or that lies in its blast radius,
+in the same PR. A commit that holds only those fixes needs no new review round;
+the merge owner checks that it holds nothing else. A problem that was there
+before the PR and lies outside its blast radius is not fixed in the PR: the
+author files a GitHub issue for it.
 
 If nothing meets the bar, say so in one line rather than padding the review. A
 PR that is purely cosmetic (whitespace, formatter output) or entirely
