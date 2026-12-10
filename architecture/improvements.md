@@ -1,7 +1,7 @@
 ---
 tags: [architecture, renewal, backlog, tech-debt, svelte-kit]
 created: 2026-06-03
-updated: 2026-10-29
+updated: 2026-12-11
 status: completed
 related:
   - ./structure.yaml
@@ -154,7 +154,7 @@ _The table lists the **37 active engineering findings** (P0–P3); each has a ma
 
 ### TEST-1 · Add Vitest
 
-- **Problem:** Zero tests, no framework. CI only lints + type-checks.
+- **Problem:** No test framework (no Vitest or Jest), and the app code (remark plugins, components) has no tests. Three script test files exist, and CI and the pre-push hook run them: `scripts/audit-posts.test.ts` and `scripts/validate-dates.test.ts` (`node:test` through tsx, `pnpm test:scripts`) and `scripts/sync-from-3b.test.ts` (`deno task test`).
 - **Proposal:** Vitest (Vite-native) for the 3 remark plugins (fixture `.md`), `fuzzy.ts` (palette search), `validate-dates.ts`, `sync-from-3b` `cleanBody`.
 - **Pros:** Catches plugin/pipeline regressions at commit; makes CI meaningful; unblocks `@testing-library/svelte` later.
 - **Cons:** Initial suite is real effort; remark fixtures take setup.
