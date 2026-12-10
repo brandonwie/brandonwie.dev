@@ -2,8 +2,8 @@
 /**
  * Content integrity audit for published posts.
  *
- * Enforces the two blocking gates defined in
- * 3b/.agents/skills/blog-publish/references/content-integrity-gates.md:
+ * Enforces the two blocking gates defined in the B3 repository at
+ * .agent-ssot/skills/blog-publish/references/content-integrity-gates.md:
  *
  *   G1 Generalization        — no employer/client/product names, company-repo
  *                              links, employer infra identifiers, work

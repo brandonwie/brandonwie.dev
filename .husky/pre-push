@@ -1,8 +1,9 @@
 #!/bin/sh
 
-# Pre-push hook: runs the same checks as CI (.github/workflows/ci.yml),
-# plus two local-only steps that CI does not run: a deno.lock drift guard
-# (step 1) and the layout smoke checks in headless Chrome (step 8).
+# Pre-push hook: runs the checks of CI (.github/workflows/ci.yml) except the
+# B3 snapshot check (deno task snapshot:3b:check), plus two local-only steps
+# that CI does not run: a deno.lock drift guard (step 1) and the layout smoke
+# checks in headless Chrome (step 8).
 # Blocks push if any check fails.
 
 echo "Running pre-push checks..."

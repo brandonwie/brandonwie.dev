@@ -34,7 +34,7 @@ const THEME_INIT = `try{var t=localStorage.getItem('${THEME_STORAGE_KEY}');if(t=
 
 /**
  * The document shell. One instance per locale root layout; the error routes
- * have no Metadata API and pass `standaloneHead` to get the same head tags.
+ * export no metadata and pass `standaloneHead` to get the same head tags.
  *
  * @param standaloneHead - write the icon, manifest and theme tags by hand
  */
