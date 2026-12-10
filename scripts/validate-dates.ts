@@ -248,7 +248,9 @@ const DATE_VALUE = /^(["']?)(\d{4}-\d{2}-\d{2})(T00:00:00(?:\.0+)?Z)?\1([ \t]+#.
  * absent date or source_updated, or a new value that is not YYYY-MM-DD.
  */
 export function setFrontmatterDates(raw: string, values: DateValues): string {
-	const lines = raw.split(/(?<=\n)/);
+	// gray-matter reads past a leading byte order mark: keep the mark, edit the rest
+	const bom = raw.startsWith('\uFEFF') ? '\uFEFF' : '';
+	const lines = raw.slice(bom.length).split(/(?<=\n)/);
 	if (!FENCE.test(lines[0] ?? '')) {
 		throw new FrontmatterDateError('no frontmatter block: the file does not start with ---');
 	}
@@ -288,7 +290,7 @@ export function setFrontmatterDates(raw: string, values: DateValues): string {
 	}
 
 	lines.splice(end, 0, ...inserts);
-	return lines.join('');
+	return bom + lines.join('');
 }
 
 /**
@@ -298,7 +300,7 @@ export function setFrontmatterDates(raw: string, values: DateValues): string {
  */
 export function checkDateWrite(before: string, after: string, values: DateValues): void {
 	const a = matter(before);
-	const b = matter(after);
+	const b = parseEdited(after);
 	if (a.content !== b.content) throw new FrontmatterDateError('the post body would change');
 
 	const typeOf = (v: unknown) => (v instanceof Date ? 'date' : typeof v);
@@ -320,6 +322,18 @@ export function checkDateWrite(before: string, after: string, values: DateValues
 	}
 }
 
+/** Parse an edited file; a YAML error is a refusal too, so one file cannot stop the run */
+function parseEdited(text: string): matter.GrayMatterFile<string> {
+	try {
+		return matter(text);
+	} catch (err) {
+		const reason = (err instanceof Error ? err.message : String(err)).split('\n')[0];
+		throw new FrontmatterDateError(
+			`the edited frontmatter does not parse: ${reason.replace(/:$/, '')}`,
+		);
+	}
+}
+
 /** Collect the KO values to write, by slug: every fixable rule for the named slugs, else rules 4-5 */
 function selectFixes(errors: ValidationError[], slugs: string[]): Map<string, DateValues> {
 	const fixes = new Map<string, DateValues>();
@@ -333,9 +347,16 @@ function selectFixes(errors: ValidationError[], slugs: string[]): Map<string, Da
 	return fixes;
 }
 
-/** Write the selected values; a file the writer refuses is left as it is */
-function applyFixes(fixes: Map<string, DateValues>, koPosts: Map<string, PostMeta>): number {
+/**
+ * Write the selected values. A file the writer refuses is left as it is, and
+ * its reason is returned by display path for the report.
+ */
+function applyFixes(
+	fixes: Map<string, DateValues>,
+	koPosts: Map<string, PostMeta>,
+): { written: number; refused: Map<string, string> } {
 	let written = 0;
+	const refused = new Map<string, string>();
 	for (const [slug, values] of fixes) {
 		const ko = koPosts.get(slug);
 		if (!ko) continue;
@@ -347,6 +368,7 @@ function applyFixes(fixes: Map<string, DateValues>, koPosts: Map<string, PostMet
 		} catch (err) {
 			if (!(err instanceof FrontmatterDateError)) throw err;
 			console.log(`  ❌ Not written: ${ko.file}: ${err.message}. Fix it by hand.`);
+			refused.set(ko.file, err.message);
 			continue;
 		}
 		if (next === raw) continue;
@@ -355,20 +377,28 @@ function applyFixes(fixes: Map<string, DateValues>, koPosts: Map<string, PostMet
 		const changes = DATE_KEYS.filter((k) => values[k]).map((k) => `${k}: ${values[k]}`);
 		console.log(`  ✅ Fixed: ${ko.file} → ${changes.join(', ')}`);
 	}
-	return written;
+	return { written, refused };
 }
 
-/** Print the errors in three groups, each with what to do next */
-function report(errors: ValidationError[]): void {
-	const manual = errors.filter((e) => !e.fix);
-	const corpus = errors.filter((e) => e.fix && CORPUS_FIX_RULES.has(e.rule));
-	const review = errors.filter((e) => e.fix && !CORPUS_FIX_RULES.has(e.rule));
+/**
+ * Print the errors in three groups, each with what to do next. Every error of a
+ * file the writer refused (by display path) needs a hand fix: the fixer would
+ * refuse that file again.
+ */
+function report(errors: ValidationError[], refused: Map<string, string>): void {
+	const byHand = (e: ValidationError) => !e.fix || refused.has(e.file);
+	const manual = errors.filter(byHand);
+	const corpus = errors.filter((e) => !byHand(e) && CORPUS_FIX_RULES.has(e.rule));
+	const review = errors.filter((e) => !byHand(e) && !CORPUS_FIX_RULES.has(e.rule));
 
 	if (manual.length > 0) {
 		console.log('❌ Errors (manual fix required):\n');
 		for (const err of manual) {
 			console.log(`  ${err.file}`);
-			console.log(`    [${err.rule}] ${err.message}\n`);
+			console.log(`    [${err.rule}] ${err.message}`);
+			const reason = refused.get(err.file);
+			if (reason) console.log(`    → ${FIX_COMMAND} does not write this file: ${reason}`);
+			console.log('');
 		}
 	}
 
@@ -439,6 +469,7 @@ function main(args: string[]): number {
 	}
 
 	let errors = validate(enPosts, koPosts);
+	let refused = new Map<string, string>();
 
 	if (options.fix) {
 		const fixes = selectFixes(errors, options.slugs);
@@ -447,9 +478,10 @@ function main(args: string[]): number {
 		}
 		if (fixes.size > 0) {
 			console.log('🔧 Applying fixes...\n');
-			const written = applyFixes(fixes, koPosts);
-			console.log(`\n  Fixed ${written} file(s).\n`);
-			if (written > 0) errors = validate(scanPosts(EN_DIR, 'en'), scanPosts(KO_DIR, 'ko'));
+			const result = applyFixes(fixes, koPosts);
+			refused = result.refused;
+			console.log(`\n  Fixed ${result.written} file(s).\n`);
+			if (result.written > 0) errors = validate(scanPosts(EN_DIR, 'en'), scanPosts(KO_DIR, 'ko'));
 		}
 	}
 
@@ -458,7 +490,7 @@ function main(args: string[]): number {
 		return 0;
 	}
 
-	report(errors);
+	report(errors, refused);
 	console.log('='.repeat(50));
 	console.log(`\n  Total: ${errors.length} error(s)\n`);
 	return 1;

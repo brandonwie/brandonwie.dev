@@ -119,7 +119,7 @@ test('keeps each value shape and its YAML type', () => {
 	}
 });
 
-test('keeps CRLF line ends, a key spaced before its colon and a missing final newline', () => {
+test('keeps CRLF, a byte order mark, a spaced key and a missing final newline', () => {
 	const crlf =
 		'---\r\ntitle: x\r\ndate: "2026-01-01" # keep\r\nupdated: 2026-01-01T00:00:00.000Z\r\n---\r\nbody\r\n';
 	assert.equal(
@@ -128,6 +128,8 @@ test('keeps CRLF line ends, a key spaced before its colon and a missing final ne
 	);
 	const spaced = '---\ndate :  2026-01-01\n---\nbody';
 	assert.equal(fix(spaced, { date: '2026-02-02' }), '---\ndate :  2026-02-02\n---\nbody');
+	const bom = '\uFEFF---\ndate: 2026-01-01\n---\nbody\n';
+	assert.equal(fix(bom, { date: '2026-02-02' }), '\uFEFF---\ndate: 2026-02-02\n---\nbody\n');
 });
 
 test('inserts an absent updated just before the closing fence', () => {
@@ -197,6 +199,7 @@ test('the parse-back check refuses a write that changes anything else', () => {
 		['type', good.replace('date: 2026-01-10T00:00:00.000Z', 'date: "2026-01-10T00:00:00.000Z"')],
 		['fixed key type', good.replace("updated: '2026-03-04'", 'updated: 2026-03-04')],
 		['wrong day', good.replace("'2026-03-04'", "'2026-03-05'")],
+		['unparsable', good.replace('tags: [redis, cache]', 'tags: [redis, cache')],
 	];
 	for (const [name, after] of cases) {
 		assert.throws(() => checkDateWrite(POST, after, values), FrontmatterDateError, name);
@@ -409,18 +412,32 @@ test('e2e: a consistent corpus passes, and --fix changes no byte', () => {
 	});
 });
 
-test('e2e: --fix inserts an absent updated and leaves a refused file as it is', () => {
-	const refused = swap(
-		koPost('delta', '2026-01-07', '2026-01-08', '2026-01-08'),
-		"\nupdated: '2026-01-08'",
-		'\nupdated: >-\n  2026-01-08',
-	);
+test('e2e: --fix writes what it can and lists each refused file for a hand fix', () => {
+	// The writer refuses delta (a block scalar). zeta (a flow mapping) no longer
+	// parses after the insert. eta's only updated line is inside its quoted
+	// title, so the parse-back check refuses the edit. The run goes on past each
+	// refusal: gamma gets an inserted updated, and theta keeps its byte order mark.
+	const refused: Record<string, string> = {
+		'ko/backend/delta.md': swap(
+			koPost('delta', '2026-01-07', '2026-01-08', '2026-01-08'),
+			"\nupdated: '2026-01-08'",
+			'\nupdated: >-\n  2026-01-08',
+		),
+		'ko/backend/eta.md':
+			'---\ntitle: "first line\nupdated: 2026-01-07\n  end"\ndate: 2026-01-07\nsource_slug: eta\n---\n',
+		'ko/backend/zeta.md': '---\n{title: z, date: 2026-01-07, source_slug: zeta}\n---\n',
+	};
 	const make = () =>
 		corpus({
-			'en/backend/gamma.md': enPost('2026-01-07', '2026-01-09'),
+			...Object.fromEntries(
+				['gamma', 'delta', 'eta', 'theta', 'zeta'].map((slug) => [
+					`en/backend/${slug}.md`,
+					enPost('2026-01-07', '2026-01-09'),
+				]),
+			),
 			'ko/backend/gamma.md': koPost('gamma', '2026-01-07', null, '2026-01-09'),
-			'en/backend/delta.md': enPost('2026-01-07', '2026-01-09'),
-			'ko/backend/delta.md': refused,
+			'ko/backend/theta.md': `\uFEFF${koPost('theta', '2026-01-07', '2026-01-08', '2026-01-09')}`,
+			...refused,
 		});
 	withCorpus(make, (root) => {
 		const before = snapshot(root);
@@ -430,9 +447,21 @@ test('e2e: --fix inserts an absent updated and leaves a refused file as it is', 
 			read(root, 'ko/backend/gamma.md'),
 			swap(before['ko/backend/gamma.md'], '\n---\n', '\nupdated: "2026-01-09"\n---\n'),
 		);
-		assert.equal(read(root, 'ko/backend/delta.md'), refused);
-		assert.ok(out.includes('Not written: ko/backend/delta.md'), out);
-		assert.ok(out.includes('[updated-mismatch]'), out);
+		assert.equal(
+			read(root, 'ko/backend/theta.md'),
+			swap(before['ko/backend/theta.md'], "\nupdated: '2026-01-08'", "\nupdated: '2026-01-09'"),
+		);
+		const manual = out.indexOf('manual fix required');
+		assert.ok(manual > 0 && !out.includes('Fixable with'), out);
+		for (const [path, reason] of [
+			['ko/backend/delta.md', 'is not a plain date'],
+			['ko/backend/eta.md', 'title would change'],
+			['ko/backend/zeta.md', 'the edited frontmatter does not parse'],
+		]) {
+			assert.equal(read(root, path), refused[path], path);
+			assert.ok(out.includes(`Not written: ${path}: `) && out.includes(reason), `${path}: ${out}`);
+			assert.ok(out.indexOf(path, manual) > manual, `${path} is not in the manual group: ${out}`);
+		}
 	});
 });
 
