@@ -43,7 +43,7 @@ stack:
   package_manager: pnpm 12.14.0 (Corepack-pinned)
   script_runtimes: { deno: '2.x (content pipeline)', tsx: 'node (translation/og/validate)' }
   node: '24 (.node-version)'
-  testing: NONE # no vitest/jest/playwright/@testing-library — see improvements P1-TEST
+  testing: 'node:test via tsx (scripts/audit-posts.test.ts, scripts/validate-dates.test.ts; pnpm test:scripts) + Deno test (scripts/sync-from-3b.test.ts; deno task test); no vitest/jest/playwright — see improvements TEST-1'
 
 # -----------------------------------------------------------------------------
 # ENTRY POINTS — where the app boots and global behavior is wired
@@ -198,13 +198,24 @@ subsystems:
       system: ['deno task snapshot:3b', 'deno task snapshot:3b:check']
     ci_cd:
       hooks:
-        pre-commit: [lint, 'format:check', 'validate:dates']
-        pre-push: [lint, 'format:check', build, check, 'validate:dates']
+        pre-commit: [lint, 'prettier --check (staged files)', 'validate:dates']
+        pre-push:
+          [
+            'deno install --frozen (deno.lock guard)',
+            lint,
+            'prettier --check (tracked files)',
+            build,
+            check,
+            'validate:dates',
+            'test:scripts',
+            'deno task test',
+            'check-layout.mjs (headless Chrome)',
+          ]
       github_workflows:
-        ci.yml: 'push/PR to main → install → lint → format:check → build → check → validate:dates → snapshot:3b:check'
+        ci.yml: 'push/PR to main → install → lint → format:check → build → check → validate:dates → test:scripts → snapshot:3b:check → deno task test'
         claude.yml + claude-code-review.yml: 'stubs calling the shared @claude assistant and @claude review workflows in brandonwie/claude-review; review rules in REVIEW.md (not build/deploy)'
       deploy: 'Cloudflare Pages via dashboard GitHub integration — NO wrangler.toml, NO IaC in repo'
-      gaps: ['no test step (no framework)', 'no deploy IaC', 'sync:check not in any hook/CI']
+      gaps: ['no deploy IaC', 'sync:check not in any hook/CI']
 
 # -----------------------------------------------------------------------------
 # CROSS-CUTTING CONCERNS

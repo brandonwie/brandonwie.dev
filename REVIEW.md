@@ -157,7 +157,10 @@ or Svelte config, or a Svelte package reappearing in a diff is a regression.
   `next/src/markdown/reading-time.ts` computes it at build time. No field
   names an image.
 - **C2 EN/KO parity.** A KO post's `source_slug` resolves to a real EN slug;
-  `category` and `tags` stay consistent across the pair.
+  `category` and `tags` stay consistent across the pair. `source_updated`
+  names the EN version that the translation was checked against: it moves only
+  with a review of the translation. `pnpm validate:dates:fix` moves it only for
+  a post named with `--slug=<slug>`.
 - **C3 Mermaid.** Diagrams are standard `mermaid` code fences;
   `next/src/markdown/plugins/remark-mermaid-node.ts` turns them into the client
   Mermaid component before Shiki runs.
@@ -202,10 +205,11 @@ git-ignored `AGENTS.override.md` symlink, which must never be committed.
 ## Verification
 
 CI (`.github/workflows/ci.yml`) runs lint, format check, build, type check,
-date validation, the B3 snapshot check and the sync tests (`deno task test`) on
-each PR to `main`. The pre-push hook (`.husky/pre-push`) runs the same set except
-the snapshot check, plus a `deno.lock` drift check and the layout checks in
-headless Chrome (`scripts/check-layout.mjs`). The pre-commit hook
+date validation, the script tests (`pnpm run test:scripts`), the B3 snapshot
+check and the sync tests (`deno task test`) on each PR to `main`. The pre-push
+hook (`.husky/pre-push`) runs the same set except the snapshot check, plus a
+`deno.lock` drift check and the layout checks in headless Chrome
+(`scripts/check-layout.mjs`). The pre-commit hook
 (`.husky/pre-commit`) runs lint, a format check of the staged files and date
 validation. Name the gates the change needs:
 
@@ -220,7 +224,8 @@ validation. Name the gates the change needs:
 `build` is the Next build, then `scripts/build-markdown.mjs`, then Pagefind;
 `check` runs the contrast gate (`scripts/check-contrast.mjs`), compiles
 Paraglide, then runs `tsc --noEmit` in `next/`. CI and the pre-push hook run the
-sync tests (`scripts/sync-from-3b.test.ts`); nothing runs
-`scripts/audit-posts.test.ts` automatically. A change to
-`scripts/audit-posts.ts` or `scripts/sync-from-3b.ts` runs the command in the
+script tests (`scripts/audit-posts.test.ts` and `scripts/validate-dates.test.ts`,
+through `pnpm run test:scripts`) and the sync tests
+(`scripts/sync-from-3b.test.ts`). A change to `scripts/audit-posts.ts`,
+`scripts/validate-dates.ts` or `scripts/sync-from-3b.ts` runs the command in the
 header of its `.test.ts` file.

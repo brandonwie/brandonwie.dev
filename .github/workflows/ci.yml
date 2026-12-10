@@ -39,5 +39,6 @@ jobs:
       - run: pnpm run build
       - run: pnpm run check
       - run: pnpm run validate:dates
+      - run: pnpm run test:scripts
       - run: deno task snapshot:3b:check
       - run: deno task test
