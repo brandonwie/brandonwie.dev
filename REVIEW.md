@@ -1,7 +1,7 @@
 ---
 tags: [personal, reference]
 created: 2026-10-09
-updated: 2026-11-18
+updated: 2026-12-10
 status: active
 ---
 
@@ -39,11 +39,13 @@ result) and a suggested fix. Tag a priority from P1 to P5:
 | P5       | Trivial, planning or informational | No immediate function or operational impact: a backlog note to pick up when there is spare capacity.                                                                                                          |
 
 P1, P2 and P3 findings block the merge. The author fixes them, pushes, and the
-new head is reviewed again, with no cap on the number of review rounds. When a
-review of the current head shows no P1, P2 or P3 finding, the PR is mergeable,
-even if the reviewer does not call it ready. Never close a PR because a review
-did not call it ready. P4 and P5 findings do not block. After merge, the author
-records any remaining P4 or P5 findings in one fix-forward issue for that PR.
+new head is reviewed again. A PR gets at most three review rounds: if a P1, P2
+or P3 finding is still open after the third round, the author stops and asks
+Brandon instead of starting a fourth. When a review of the current head shows no
+P1, P2 or P3 finding, the PR is mergeable, even if the reviewer does not call it
+ready. Never close a PR because a review did not call it ready. P4 and P5
+findings do not block. After merge, the author records any remaining P4 or P5
+findings in one fix-forward issue for that PR.
 
 If nothing meets the bar, say so in one line rather than padding the review. A
 PR that is purely cosmetic (whitespace, formatter output) or entirely
@@ -120,8 +122,10 @@ or Svelte config, or a Svelte package reappearing in a diff is a regression.
   (imported by `next/app/globals.css`). Tailwind runs through
   `next/postcss.config.mjs`; there is no `tailwind.config.*`. Colour tokens
   are `light-dark()` values in `:root`; page styles are plain classes inside
-  `@layer components` under `next/app/styles/`. Flag v3 patterns:
-  `@tailwind base`, a JS config.
+  `@layer components` under `next/app/styles/`. Two places are unlayered: the
+  talk deck's `pages/talk-deck-slides.css` (the whole file), and the
+  `@xyflow/react` overrides at the end of `pages/system-3b.css`, which must
+  beat `@layer xyflow`. Flag v3 patterns: `@tailwind base`, a JS config.
 
 ### Markdown and content changes
 
@@ -168,17 +172,21 @@ or Svelte config, or a Svelte package reappearing in a diff is a regression.
 - `deno.lock` and `pnpm-lock.yaml` coexist on purpose: deno runs the B3
   scripts, pnpm runs the app build. Not a "two package managers" mistake.
 
-`docs` and `CLAUDE.md` are committed symlinks into the B3 repo. A PR should not
-change them; if one does, that is the finding. `AGENTS.md` is a committed file
+`docs`, `CLAUDE.md`, `.hermes.md`, `opencode.json`, `.claude/prompts` and
+`.claude/skills` are committed symlinks into the B3 repo. A PR should not change
+them; if one does, that is the finding. `AGENTS.md` is a committed file
 holding only the review pointer to this file; the Codex profile is the
 git-ignored `AGENTS.override.md` symlink, which must never be committed.
 
 ## Verification
 
 CI (`.github/workflows/ci.yml`) runs lint, format check, build, type check,
-date validation and the B3 snapshot check on each PR to `main`. The pre-push
-hook (`.husky/pre-push`) runs the same set except the snapshot check, plus a
-`deno.lock` drift check. Name the gates the change needs:
+date validation, the B3 snapshot check and the sync tests (`deno task test`) on
+each PR to `main`. The pre-push hook (`.husky/pre-push`) runs the same set except
+the snapshot check, plus a `deno.lock` drift check and the layout checks in
+headless Chrome (`scripts/check-layout.mjs`). The pre-commit hook
+(`.husky/pre-commit`) runs lint, a format check of the staged files and date
+validation. Name the gates the change needs:
 
 | Area changed                             | Gate                                            |
 | ---------------------------------------- | ----------------------------------------------- |
@@ -190,6 +198,8 @@ hook (`.husky/pre-push`) runs the same set except the snapshot check, plus a
 
 `build` is the Next build, then `scripts/build-markdown.mjs`, then Pagefind;
 `check` runs the contrast gate (`scripts/check-contrast.mjs`), compiles
-Paraglide, then runs `tsc --noEmit` in `next/`. CI has no test suite. A change to
+Paraglide, then runs `tsc --noEmit` in `next/`. CI and the pre-push hook run the
+sync tests (`scripts/sync-from-3b.test.ts`); nothing runs
+`scripts/audit-posts.test.ts` automatically. A change to
 `scripts/audit-posts.ts` or `scripts/sync-from-3b.ts` runs the command in the
 header of its `.test.ts` file.

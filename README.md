@@ -105,7 +105,7 @@ See [docs/TRANSLATION.md](docs/TRANSLATION.md) for translation guidelines.
 | `/llms.txt`           | Index of the Markdown files                           |
 
 `public/_redirects` keeps the retired addresses working: `/posts`, `/tags`,
-`/search`, `/projects` and `/contact`.
+`/search`, `/projects`, `/contact`, `/stats` and `/system/3b`.
 
 ## Project Structure
 

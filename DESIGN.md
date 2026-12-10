@@ -301,8 +301,9 @@ under it; it does not blur what scrolls under it.
 
 ## Shapes
 
-Inputs, bordered boxes and code blocks have an 8px radius, buttons 6px. Small inline
-pieces (inline code, keys) have 4px. Tags are pills.
+Inputs, bordered boxes and code blocks have an 8px radius, buttons 6px. The
+shortcut dialog has 12px. Small inline pieces (inline code, keys) have 4px. Tags
+are pills.
 
 ## Components
 

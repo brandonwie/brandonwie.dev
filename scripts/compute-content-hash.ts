@@ -2,18 +2,18 @@
 /**
  * Compute the full SHA-256 hash of a 3B knowledge entry's cleaned body.
  *
- * Mirrors cleanBody() + computeContentHash() from sync-from-3b.ts:253-325.
+ * Mirrors cleanBody() + computeContentHash() in sync-from-3b.ts.
  * Use when an expanded blog post's source_content_hash needs to be refreshed
- * after merging upstream content changes — sync:check prints only the first
- * 16 hex chars, which is not enough to write back to frontmatter.
+ * after merging upstream content changes. `pnpm sync:check` prints the same
+ * full hash on its `New:` line, and `pnpm sync:rehash` writes it.
  *
  * Usage:
  *   deno run --allow-read --allow-env scripts/compute-content-hash.ts --slug=<slug>
  *   deno run --allow-read --allow-env scripts/compute-content-hash.ts --path=<absolute-path>
  *
  * Examples:
- *   npm run hash -- --slug=ai-code-review-confusion-patterns
- *   npm run hash -- --path=/Users/brandonwie/.b3/knowledge/ai-ml/foo.md
+ *   pnpm hash -- --slug=ai-code-review-confusion-patterns
+ *   pnpm hash -- --path=/Users/brandonwie/.b3/knowledge/ai-ml/foo.md
  *
  * Output: single line, 64-char hex hash followed by newline.
  *
@@ -55,7 +55,7 @@ function resolveThreeBRoot(): string {
 const KNOWLEDGE_ROOT = `${resolveThreeBRoot()}/knowledge`;
 
 /**
- * Mirror of isPlainParagraphLine() from sync-from-3b.ts:113-124.
+ * Mirror of isPlainParagraphLine() in sync-from-3b.ts.
  *
  * Tests the TRIMMED line, not the raw line: an indented list item or fenced
  * block must not be misread as prose.
@@ -73,7 +73,7 @@ function isPlainParagraphLine(line: string): boolean {
 }
 
 /**
- * Mirror of cleanBody() from sync-from-3b.ts:298-359. Strips:
+ * Mirror of cleanBody() in sync-from-3b.ts. Strips:
  *   - the H1 title (already extracted to frontmatter.title)
  *   - the ENTIRE first paragraph after H1, including its wrapped continuation
  *     lines (already extracted to frontmatter.description)
