@@ -83,7 +83,8 @@ function main() {
 		title: `[번역 필요] ${enFrontmatter.title}`,
 		description: `[번역 필요] ${enFrontmatter.description}`,
 		date: enFrontmatter.date,
-		updated: today,
+		// validate:dates requires the KO `updated` to equal the EN `updated`.
+		updated: enFrontmatter.updated || enFrontmatter.date,
 		tags: enFrontmatter.tags || [],
 		category: enFrontmatter.category,
 		draft: true, // Keep as draft until translation is complete
