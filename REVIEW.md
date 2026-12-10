@@ -1,7 +1,7 @@
 ---
 tags: [personal, reference]
 created: 2026-10-09
-updated: 2026-12-10
+updated: 2026-12-11
 status: active
 ---
 
@@ -30,13 +30,25 @@ restating what the diff does, and anything under
 For each finding give `path:line`, the failure (input or state, then the wrong
 result) and a suggested fix. Tag a priority from P1 to P5:
 
-| Priority | Level                              | Meaning in this repository                                                                                                                                                                                    |
-| -------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| P1       | Critical                           | Immediate action required: the build, static export or deploy fails, or the site does not work. Security holes, leaked secrets, and any data loss or corruption are always P1, whatever the size of the diff. |
-| P2       | High                               | A major feature or service is degraded, such as a major regression in the post index, post pages, Korean routes, study pages, feeds, sitemap or page metadata.                                                |
-| P3       | Medium                             | Limited impact: an edge case, a narrow regression, or a risk to the next change.                                                                                                                              |
-| P4       | Low                                | Minor inconvenience or a standard request with low operational impact, such as wording or a document that disagrees with the code.                                                                            |
-| P5       | Trivial, planning or informational | No immediate function or operational impact.                                                                                                                                                                  |
+| Priority | Level                              | Meaning in this repository                                                                                                                                                                                                              |
+| -------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P1       | Critical                           | Immediate action required: the build, static export or deploy fails, or the site does not work. Security holes, leaked secrets, any data loss or corruption, and any weakening of a guard are always P1, whatever the size of the diff. |
+| P2       | High                               | A major feature or service is degraded, such as a major regression in the post index, post pages, Korean routes, study pages, feeds, sitemap or page metadata.                                                                          |
+| P3       | Medium                             | Limited impact: an edge case, a narrow regression, or a risk to the next change.                                                                                                                                                        |
+| P4       | Low                                | Minor inconvenience or a standard request with low operational impact, such as wording or a document that disagrees with the code.                                                                                                      |
+| P5       | Trivial, planning or informational | No immediate function or operational impact.                                                                                                                                                                                            |
+
+A guard is a check that stops a bad change or a bad write, such as a step of
+`.husky/pre-push` or of CI, a test, a target in `scripts/check-contrast.mjs`
+or a write guard in `scripts/sync-from-3b.ts`.
+
+Sort each valid finding by scope first, then by level. A finding is in scope
+when it lies in the change that the PR claims or in its blast radius, which is
+every problem that the PR caused or made worse. A finding outside both is about
+a problem that was there before the PR. At every level, P1 to P5, the author
+does not fix it in the PR and files a GitHub issue for it; it starts no new
+review round and does not block the merge. The rules below are for findings in
+scope.
 
 P1, P2 and P3 findings block the merge. The author fixes them, pushes, and the
 new head is reviewed again. A PR gets at most three review rounds: if a P1, P2
@@ -47,12 +59,8 @@ valid P4 and P5 finding as described below, even if the reviewer does not call
 it ready. Never close a PR because a review did not call it ready.
 
 P4 and P5 findings start no new review round. The author fixes each valid one in
-the same PR when it lies in the change that the PR claims or in its blast
-radius, which is every problem that the PR caused or made worse. If such a fix
-is not possible in the PR, the author files a GitHub issue that gives the
-reason. A valid P4 or P5 finding outside both is about a problem that was there
-before the PR: the author does not fix it in the PR and files a GitHub issue for
-it.
+the same PR. If such a fix is not possible in the PR, the author files a GitHub
+issue that gives the reason.
 
 Commits that hold only fixes of P4 and P5 findings from the last review round
 need no new review round: that round counts for the new head. Before the merge,
