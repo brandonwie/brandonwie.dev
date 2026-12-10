@@ -36,16 +36,29 @@ result) and a suggested fix. Tag a priority from P1 to P5:
 | P2       | High                               | A major feature or service is degraded, such as a major regression in the post index, post pages, Korean routes, study pages, feeds, sitemap or page metadata.                                                |
 | P3       | Medium                             | Limited impact: an edge case, a narrow regression, or a risk to the next change.                                                                                                                              |
 | P4       | Low                                | Minor inconvenience or a standard request with low operational impact, such as wording or a document that disagrees with the code.                                                                            |
-| P5       | Trivial, planning or informational | No immediate function or operational impact: a backlog note to pick up when there is spare capacity.                                                                                                          |
+| P5       | Trivial, planning or informational | No immediate function or operational impact.                                                                                                                                                                  |
 
 P1, P2 and P3 findings block the merge. The author fixes them, pushes, and the
 new head is reviewed again. A PR gets at most three review rounds: if a P1, P2
 or P3 finding is still open after the third round, the author stops and asks
 Brandon instead of starting a fourth. When a review of the current head shows no
-P1, P2 or P3 finding, the PR is mergeable, even if the reviewer does not call it
-ready. Never close a PR because a review did not call it ready. P4 and P5
-findings do not block. After merge, the author records any remaining P4 or P5
-findings in one fix-forward issue for that PR.
+P1, P2 or P3 finding, the PR is mergeable once the author has handled every
+valid P4 and P5 finding as described below, even if the reviewer does not call
+it ready. Never close a PR because a review did not call it ready.
+
+P4 and P5 findings start no new review round. The author fixes each valid one in
+the same PR when it lies in the change that the PR claims or in its blast
+radius, which is every problem that the PR caused or made worse. If such a fix
+is not possible in the PR, the author files a GitHub issue that gives the
+reason. A valid P4 or P5 finding outside both is about a problem that was there
+before the PR: the author does not fix it in the PR and files a GitHub issue for
+it.
+
+Commits that hold only fixes of P4 and P5 findings from the last review round
+need no new review round: that round counts for the new head. Before the merge,
+whoever merges the PR checks that the changes since the reviewed head hold only
+those fixes, apart from a merge of `main` without conflicts. Any other change
+needs a review of the new head or, after the third round, a decision by Brandon.
 
 If nothing meets the bar, say so in one line rather than padding the review. A
 PR that is purely cosmetic (whitespace, formatter output) or entirely
