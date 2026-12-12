@@ -227,6 +227,8 @@ export function planUpdate(
 
 export interface KeyedMotionProps {
 	className?: string;
+	/** Give a horizontal study diagram a named, keyboard-scrollable viewport. */
+	scrollLabel?: string;
 	children: ReactNode;
 }
 
@@ -310,7 +312,13 @@ export class KeyedMotion extends Component<KeyedMotionProps> {
 
 	render(): ReactNode {
 		return (
-			<div ref={this.host} className={this.props.className}>
+			<div
+				ref={this.host}
+				className={this.props.className}
+				role={this.props.scrollLabel ? 'group' : undefined}
+				aria-label={this.props.scrollLabel}
+				tabIndex={this.props.scrollLabel ? 0 : undefined}
+			>
 				{this.props.children}
 			</div>
 		);

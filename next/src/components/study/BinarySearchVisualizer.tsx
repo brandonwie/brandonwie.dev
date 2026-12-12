@@ -48,7 +48,7 @@ export default function BinarySearchVisualizer({ copy }: { copy: BinarySearchVis
 
 			<Stepper length={copy.frames.length} step={step} onStepChange={setStep} labels={copy} />
 
-			<div className="mt-5 overflow-x-auto">
+			<div className="mt-5 overflow-x-auto" tabIndex={0} role="group" aria-label={copy.title}>
 				<div className="grid min-w-[26rem] grid-cols-7 gap-2">
 					{values.map((value, index) => {
 						const state = cellState(index, value);

@@ -434,7 +434,8 @@
 	}
 
 	/* A diagram (Mermaid.tsx): centred at its drawn size; a wide one scrolls in its own box. */
-	.prose [data-mermaid] {
+	.prose [data-mermaid],
+	.prose [data-mermaid-error] {
 		overflow-x: auto;
 		padding: 1rem;
 		border: 1px solid var(--line);
@@ -451,6 +452,8 @@
 
 	.prose [data-mermaid] pre,
 	.prose [data-mermaid-error] pre {
+		/* Keep both the fallback and the drawing in the same keyboard scroll area. */
+		overflow: visible;
 		border: 0;
 		background: none;
 		text-align: left;

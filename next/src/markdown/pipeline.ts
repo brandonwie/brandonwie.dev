@@ -120,6 +120,27 @@ function rehypeHeadingLinks() {
 function rehypeReadingBlocks({ copyLabel }: { copyLabel: string }) {
 	return (tree: HastRoot) => {
 		visit(tree, 'element', (node, index, parent) => {
+			// GFM outputs disabled checkboxes as siblings of the visible label.
+			// Wrap only the inline part so a nested list keeps its own labels.
+			if (
+				(node.tagName === 'li' || node.tagName === 'p') &&
+				node.children[0]?.type === 'element' &&
+				node.children[0].tagName === 'input' &&
+				node.children[0].properties.type === 'checkbox'
+			) {
+				const boundary = node.children.findIndex(
+					(child) =>
+						child.type === 'element' &&
+						['ol', 'ul', 'p', 'pre', 'blockquote', 'table'].includes(child.tagName),
+				);
+				const label: Element = {
+					type: 'element',
+					tagName: 'label',
+					properties: {},
+					children: node.children.splice(0, boundary === -1 ? node.children.length : boundary),
+				};
+				node.children.unshift(label);
+			}
 			// Long tables and plain code blocks both scroll within their own box.
 			if (node.tagName === 'table' || node.tagName === 'pre') node.properties.tabIndex = 0;
 			if (node.tagName !== 'pre' || !parent || index === undefined) return;

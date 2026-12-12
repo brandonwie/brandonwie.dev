@@ -122,7 +122,7 @@ export default function HashMapVisualizer({ copy }: { copy: HashMapVisualizerCop
 				{copy.loadFactorLabel}: <span className="text-muted normal-case">{loadFactorText}</span>
 			</p>
 
-			<KeyedMotion className="mt-5 overflow-x-auto">
+			<KeyedMotion className="mt-5 overflow-x-auto" scrollLabel={copy.title}>
 				{state.strategy === 'chaining' ? (
 					<div className="grid min-w-[26rem] gap-2">
 						{state.chains.map((chain, index) => (

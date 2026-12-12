@@ -219,7 +219,7 @@ export default function GraphTraversalVisualizer({ copy }: { copy: GraphTraversa
 
 			<Stepper length={frames.length} step={step} onStepChange={setStep} labels={copy} />
 
-			<div className="mt-5 overflow-x-auto">
+			<div className="mt-5 overflow-x-auto" tabIndex={0} role="group" aria-label={copy.title}>
 				<svg
 					viewBox="0 0 320 200"
 					className="min-w-[20rem] max-w-full"

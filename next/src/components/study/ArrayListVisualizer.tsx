@@ -180,7 +180,7 @@ export default function ArrayListVisualizer({ copy }: { copy: ArrayListVisualize
 				</button>
 			</div>
 
-			<KeyedMotion className="mt-5 overflow-x-auto">
+			<KeyedMotion className="mt-5 overflow-x-auto" scrollLabel={copy.title}>
 				<div
 					className="grid min-w-full gap-2"
 					style={{ gridTemplateColumns: `repeat(${capacity}, minmax(2.75rem, 1fr))` }}

@@ -165,6 +165,7 @@ export default function Mermaid({ code }: { code: string }) {
 	return (
 		<div
 			ref={ref}
+			tabIndex={0}
 			{...(error ? { 'data-mermaid-error': '' } : { 'data-mermaid': '' })}
 			suppressHydrationWarning
 		>

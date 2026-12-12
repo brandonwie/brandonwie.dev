@@ -247,7 +247,7 @@ export default function PatternMatchVisualizer({ copy }: { copy: PatternMatchCop
 
 			<Stepper length={frames.length} step={step} onStepChange={setStep} labels={copy} />
 
-			<div className="mt-5 overflow-x-auto">
+			<div className="mt-5 overflow-x-auto" tabIndex={0} role="group" aria-label={copy.title}>
 				<svg
 					viewBox="0 0 376 96"
 					className="min-w-[22rem] max-w-full"
