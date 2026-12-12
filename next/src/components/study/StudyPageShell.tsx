@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import '../../../app/styles/pages/study-index.css';
+
 /**
  * StudyPageShell — the page root for the study pages.
  *

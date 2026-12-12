@@ -211,6 +211,23 @@
 		font-size: 0.9375rem;
 	}
 
+	.shortcuts__preference {
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+		min-height: 2.75rem;
+		margin-bottom: 1rem;
+		border-top: 1px solid var(--line);
+		font-size: 0.9375rem;
+		cursor: pointer;
+	}
+
+	.shortcuts__preference input {
+		width: 1.125rem;
+		height: 1.125rem;
+		accent-color: var(--accent);
+	}
+
 	/* The 404 and error pages. */
 	.notice-page {
 		display: grid;
@@ -238,9 +255,15 @@
 		margin-top: 0.75rem;
 	}
 
+	/* The footer button remains reachable even with shortcuts turned off. */
+	:root[data-shortcuts-off] .hotkey,
+	:root[data-shortcuts-off] .site-footer__keys .kbd {
+		display: none;
+	}
+
 	@media (hover: none) {
 		.hotkey,
-		.site-footer__keys {
+		.site-footer__keys .kbd {
 			display: none;
 		}
 	}
@@ -277,6 +300,7 @@
 
 		.site-nav a,
 		.site-tool,
+		.site-footer__keys,
 		.site-footer__links a {
 			min-height: 2.75rem;
 		}

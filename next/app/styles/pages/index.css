@@ -53,6 +53,7 @@
 	}
 
 	.index__summary button {
+		min-block-size: 1.5rem;
 		max-inline-size: 100%;
 		overflow-wrap: anywhere;
 		font-size: 0.875rem;
@@ -201,6 +202,7 @@
 	}
 
 	.index__title {
+		overflow-wrap: anywhere;
 		font-size: 1.0625rem;
 		font-weight: 500;
 		line-height: 1.4;
@@ -208,7 +210,7 @@
 		text-wrap: pretty;
 	}
 
-	.index__row:hover .index__title {
+	.index__row:is(:hover, :focus-visible) .index__title {
 		color: var(--accent);
 	}
 
@@ -221,6 +223,13 @@
 		gap: 1.25rem;
 	}
 
+	/* Align category names down the page, including the longest (icalendar). */
+	@media (width >= 40rem) {
+		.index__category {
+			min-width: 9ch;
+		}
+	}
+
 	.index__meta span:last-child {
 		min-width: 3.25rem;
 		text-align: right;
@@ -228,6 +237,7 @@
 
 	.index__hit {
 		grid-column: 2 / -1;
+		overflow-wrap: anywhere;
 		font-size: 0.875rem;
 		line-height: 1.55;
 		color: var(--muted);
@@ -265,6 +275,31 @@
 
 	/* Narrow screens: the title takes the full line, date and category sit under it. */
 	@media (width < 40rem) {
+		/* Keep the introduction short enough to show results on the first screen. */
+		.index__head {
+			gap: 0.625rem;
+			padding-block-end: 1rem;
+			margin-block-end: 1rem;
+		}
+
+		.index__intro {
+			display: block;
+		}
+
+		.index__intro p {
+			display: inline;
+			font-size: 1rem;
+		}
+
+		.index__intro a {
+			white-space: nowrap;
+		}
+
+		.index__controls {
+			row-gap: 0.625rem;
+			margin-block-end: 0.625rem;
+		}
+
 		.index__row {
 			grid-template-columns: auto minmax(0, 1fr);
 			padding-block: 0.75rem;

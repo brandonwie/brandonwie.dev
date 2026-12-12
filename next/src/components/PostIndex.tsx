@@ -9,6 +9,8 @@ import type { Locale } from '@/i18n/locale';
 import { homeJsonLd } from '@/seo/metadata';
 import { SITE_NAME } from '../../../src/lib/seo';
 
+import '../../app/styles/pages/index.css';
+
 /** Posts grouped by publish year, newest year first. The input is already newest first. */
 function byYear(posts: LocalizedPost[]): Array<[year: string, posts: LocalizedPost[]]> {
 	const groups = new Map<string, LocalizedPost[]>();
@@ -47,7 +49,7 @@ export function PostIndex({ locale }: { locale: Locale }) {
 			<header className="index__head">
 				<h1>{SITE_NAME}</h1>
 				<div className="index__intro">
-					<p>{copy.bio}</p>
+					<p>{copy.bio}</p>{' '}
 					<AppLink className="text-link" href={`${base(locale)}/about`}>
 						{copy.aboutMore}
 					</AppLink>

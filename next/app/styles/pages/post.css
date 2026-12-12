@@ -110,8 +110,13 @@
 
 	.toc a[aria-current] {
 		border-left-color: var(--accent);
+		background-color: var(--surface);
 		font-weight: 600;
-		color: var(--ink);
+		color: var(--accent-strong);
+	}
+
+	.toc a:focus-visible {
+		outline-offset: -2px;
 	}
 
 	.toc--inline {
@@ -130,6 +135,24 @@
 		font-size: 0.9375rem;
 		font-weight: 600;
 		cursor: pointer;
+	}
+
+	.toc--inline summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.toc--inline summary::after {
+		content: '';
+		width: 0.55rem;
+		height: 0.55rem;
+		margin-inline-start: auto;
+		border-right: 2px solid var(--accent);
+		border-bottom: 2px solid var(--accent);
+		transform: rotate(45deg);
+	}
+
+	.toc--inline[open] summary::after {
+		transform: rotate(225deg);
 	}
 
 	.toc--inline summary span {
@@ -236,11 +259,12 @@
 
 	.post-nav__pair {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
 		gap: 1rem;
 	}
 
-	.post-nav__pair p {
+	.post-nav__pair a {
+		min-width: 0;
+		overflow-wrap: anywhere;
 		display: grid;
 		align-content: start;
 		gap: 0.375rem;
@@ -249,8 +273,15 @@
 		border-radius: var(--radius);
 	}
 
-	.post-nav__pair p:last-child:not(:first-child) {
-		text-align: right;
+	@media (width >= 40rem) {
+		.post-nav__pair {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.post-nav__newer {
+			grid-column: 2;
+			text-align: right;
+		}
 	}
 
 	.post-nav a {
@@ -260,11 +291,11 @@
 		text-wrap: pretty;
 	}
 
-	.post-nav a:hover {
+	.post-nav a:is(:hover, :focus-visible) {
 		color: var(--accent);
 	}
 
-	.post-nav__pair p:has(a:hover) {
+	.post-nav__pair a:is(:hover, :focus-visible) {
 		border-color: var(--line-strong);
 	}
 
@@ -287,12 +318,20 @@
 	}
 
 	@media (width < 40rem) {
-		.post-nav__pair {
-			grid-template-columns: 1fr;
+		.post__meta {
+			display: grid;
+			gap: 0.25rem;
+			padding-block: 0.75rem;
 		}
 
-		.post-nav__pair p:last-child:not(:first-child) {
-			text-align: left;
+		.post__meta > div {
+			display: grid;
+			grid-template-columns: 8rem minmax(0, 1fr);
+			align-items: baseline;
+		}
+
+		.post__meta dd {
+			margin-top: 0;
 		}
 	}
 

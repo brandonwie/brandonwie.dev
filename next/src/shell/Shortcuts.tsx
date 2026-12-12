@@ -67,9 +67,22 @@ export function Shortcuts({ copy }: { copy: ShellCopy['shortcuts'] }) {
 	const dialog = useRef<HTMLDialogElement>(null);
 	const [rows, setRows] = useState<Row[]>([]);
 	const [hasList, setHasList] = useState(false);
+	const [enabled, setEnabled] = useState(true);
+
+	function enableShortcuts(on: boolean) {
+		setEnabled(on);
+		document.documentElement.toggleAttribute('data-shortcuts-off', !on);
+		try {
+			if (on) localStorage.removeItem('shortcuts');
+			else localStorage.setItem('shortcuts', 'off');
+		} catch {
+			// The choice still applies for this document if storage is blocked.
+		}
+	}
 
 	// The list is read from the page when the dialog opens, so it always matches what is on screen.
 	function openHelp() {
+		setEnabled(!document.documentElement.hasAttribute('data-shortcuts-off'));
 		setRows(pageHotkeys());
 		setHasList(visibleRows().length > 0);
 		dialog.current?.showModal();
@@ -78,8 +91,9 @@ export function Shortcuts({ copy }: { copy: ShellCopy['shortcuts'] }) {
 	useEffect(() => {
 		function onKeyDown(event: KeyboardEvent) {
 			if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
-			if (isTyping(event.target) || document.querySelector('dialog[open]')) return;
-			// A full-screen presentation owns the keyboard (the talk deck).
+			if (event.isComposing || isTyping(event.target) || document.querySelector('dialog[open]'))
+				return;
+			// The reader can opt out. A full-screen presentation also owns its keyboard.
 			if (document.querySelector('[data-shortcuts-off]')) return;
 
 			// With a non-Latin input source (Korean 2-Set) a letter key reports a
@@ -162,6 +176,14 @@ export function Shortcuts({ copy }: { copy: ShellCopy['shortcuts'] }) {
 							<dd>{copy.help}</dd>
 						</div>
 					</dl>
+					<label className="shortcuts__preference">
+						<input
+							type="checkbox"
+							checked={enabled}
+							onChange={(event) => enableShortcuts(event.target.checked)}
+						/>
+						{copy.enabled}
+					</label>
 					<button className="button shortcuts__close">{copy.close}</button>
 				</form>
 			</dialog>

@@ -65,6 +65,7 @@ function slugOf(url: string): string {
 }
 
 const haystacks = new WeakMap<HTMLElement, string>();
+const excerpts = new WeakMap<HTMLElement, string>();
 
 /** The text the instant filter matches: title, category and tags, lower-cased. */
 function textOf(row: HTMLElement): string {
@@ -79,8 +80,10 @@ function textOf(row: HTMLElement): string {
 
 /** Show a full-text excerpt under a row's title, or remove it. */
 function setExcerpt(row: HTMLElement, html: string | undefined): void {
+	if (excerpts.get(row) === html) return;
 	let slot = row.querySelector<HTMLElement>('.index__hit');
 	if (html === undefined) {
+		excerpts.delete(row);
 		slot?.remove();
 		return;
 	}
@@ -91,6 +94,7 @@ function setExcerpt(row: HTMLElement, html: string | undefined): void {
 	}
 	// Pagefind escapes the page text and adds only <mark>; the pages are this site's own.
 	slot.innerHTML = html;
+	excerpts.set(row, html);
 }
 
 function firstVisibleRow(): HTMLElement | null {
@@ -120,12 +124,19 @@ export function PostFilter({
 	const [query, setQuery] = useState('');
 	const [category, setCategory] = useState('');
 	const [tag, setTag] = useState('');
-	const [hits, setHits] = useState(NO_HITS);
-	const [fullTextFailed, setFullTextFailed] = useState(false);
+	// Never mix one query's body matches with the next query's instant results.
+	const [result, setResult] = useState<{
+		text: string;
+		hits: ReadonlyMap<string, string> | null;
+	}>();
+	const text = query.trim();
+	const fullText = result?.text === text ? result.hits : undefined;
+	const hits = fullText ?? NO_HITS;
 	const [shown, setShown] = useState(total);
 	// False until the address has been read, so the first paint never rewrites it.
 	const [restored, setRestored] = useState(false);
 	const input = useRef<HTMLInputElement>(null);
+	const tabs = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
 		function read(search: string) {
@@ -170,47 +181,61 @@ export function PostFilter({
 	}, []);
 
 	useEffect(() => {
-		const text = query.trim();
-		if (text.length < 2) {
-			setHits(NO_HITS);
-			setFullTextFailed(false);
-			return;
-		}
+		// A shared filter or Back can select a tab outside the phone's scroll strip.
+		// Move just the strip, not the page (which may have restored a reading position).
+		const strip = tabs.current;
+		const selected = strip?.querySelector('[aria-pressed="true"]');
+		if (!strip || !selected) return;
+		const size = new ResizeObserver(() => {
+			const bounds = strip.getBoundingClientRect();
+			const tab = selected.getBoundingClientRect();
+			if (tab.left < bounds.left || tab.right > bounds.right) {
+				strip.scrollLeft += tab.left - bounds.left - (bounds.width - tab.width) / 2;
+			}
+		});
+		size.observe(strip);
+		size.observe(selected);
+		return () => size.disconnect();
+	}, [category]);
+
+	useEffect(() => {
+		if (text.length < 2) return;
 		// A late answer to an older query must not replace a newer one.
 		let stale = false;
 		const timer = window.setTimeout(async () => {
 			try {
 				const pagefind = await loadPagefind();
+				if (stale) return;
 				const { results } = await pagefind.search(text, { filters: { lang: locale } });
+				if (stale) return;
 				const pages = await Promise.all(
 					results.slice(0, FULL_TEXT_LIMIT).map((result) => result.data()),
 				);
 				if (stale) return;
 				const tokens = text.toLowerCase().split(/\s+/);
-				setHits(
-					new Map(
+				setResult({
+					text,
+					hits: new Map(
 						pages
 							.filter((page) => isRelevant(page.excerpt, tokens))
 							.map((page) => [slugOf(page.url), page.excerpt]),
 					),
-				);
-				setFullTextFailed(false);
+				});
 			} catch {
-				runtime = undefined;
 				if (stale) return;
-				setHits(NO_HITS);
-				setFullTextFailed(true);
+				runtime = undefined;
+				setResult({ text, hits: null });
 			}
 		}, 160);
 		return () => {
 			stale = true;
 			window.clearTimeout(timer);
 		};
-	}, [query, locale]);
+	}, [text, locale]);
 
 	useEffect(() => {
 		if (!restored) return;
-		const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
+		const tokens = text.toLowerCase().split(/\s+/).filter(Boolean);
 		let count = 0;
 		for (const group of document.querySelectorAll<HTMLElement>('#post-list [data-year]')) {
 			let any = false;
@@ -222,36 +247,48 @@ export function PostFilter({
 					(tokens.length === 0 ||
 						excerpt !== undefined ||
 						tokens.every((token) => textOf(row).includes(token)));
-				row.hidden = !visible;
+				row.toggleAttribute('hidden', !visible);
 				setExcerpt(row, visible ? excerpt : undefined);
 				if (visible) {
 					any = true;
 					count += 1;
 				}
 			}
-			group.hidden = !any;
+			group.toggleAttribute('hidden', !any);
 		}
 		setShown(count);
+	}, [restored, text, category, tag, hits]);
 
+	useEffect(() => {
+		if (!restored) return;
 		const params = new URLSearchParams();
-		if (query.trim()) params.set('q', query.trim());
+		if (text) params.set('q', text);
 		if (category) params.set('category', category);
 		if (tag) params.set('tag', tag);
-		const search = params.toString();
-		window.history.replaceState(
-			null,
-			'',
-			`${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`,
-		);
-	}, [restored, query, category, tag, hits]);
+		const search = text || category || tag ? `?${params}` : '';
+		// The language switch is a native link across root layouts. Keep its actual
+		// address current for keyboard navigation, copying and opening in a new tab.
+		const language = document.querySelector<HTMLAnchorElement>('a.language-toggle');
+		if (language) language.search = search;
+		if (search !== window.location.search) {
+			window.history.replaceState(
+				null,
+				'',
+				`${window.location.pathname}${search}${window.location.hash}`,
+			);
+		}
+	}, [restored, text, category, tag]);
 
 	function clear() {
 		setQuery('');
 		setCategory('');
 		setTag('');
+		input.current?.focus();
 	}
 
 	function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+		// Enter can be accepting a Korean syllable, not opening the first match.
+		if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
 		if (event.key === 'Escape') {
 			if (query) setQuery('');
 			else event.currentTarget.blur();
@@ -263,11 +300,12 @@ export function PostFilter({
 		}
 	}
 
-	const filtered = query.trim() !== '' || category !== '' || tag !== '';
+	const filtered = text !== '' || category !== '' || tag !== '';
+	const emptyStatus = text.length >= 2 && fullText === undefined ? copy.searching : copy.none;
 	const status = !filtered
 		? copy.count.replace('{count}', String(total))
 		: shown === 0
-			? copy.none
+			? emptyStatus
 			: copy.countFiltered.replace('{shown}', String(shown)).replace('{total}', String(total));
 
 	return (
@@ -281,7 +319,10 @@ export function PostFilter({
 						type="button"
 						className="tag"
 						aria-label={copy.removeTag.replace('{tag}', tag)}
-						onClick={() => setTag('')}
+						onClick={() => {
+							setTag('');
+							input.current?.focus();
+						}}
 					>
 						#{tag} <span aria-hidden="true">×</span>
 					</button>
@@ -297,6 +338,7 @@ export function PostFilter({
 				<input
 					ref={input}
 					id="search"
+					aria-controls="post-list"
 					type="search"
 					value={query}
 					placeholder={copy.searchHint}
@@ -312,7 +354,7 @@ export function PostFilter({
 				</kbd>
 			</label>
 
-			<div className="index__tabs" role="group" aria-label={copy.categories}>
+			<div ref={tabs} className="index__tabs" role="group" aria-label={copy.categories}>
 				<button type="button" aria-pressed={category === ''} onClick={() => setCategory('')}>
 					{copy.all}
 				</button>
@@ -328,7 +370,7 @@ export function PostFilter({
 				))}
 			</div>
 
-			{fullTextFailed ? (
+			{fullText === null ? (
 				<p className="index__note" role="status">
 					{copy.fullTextUnavailable}
 				</p>

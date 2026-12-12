@@ -13,6 +13,8 @@ import {
 	type AwsTone,
 } from '../../data/study-aws-ai-practitioner';
 
+import '../../../app/styles/pages/study-aws.css';
+
 /** Section head: kicker, `h2` and the section note. */
 function SecHead({ kicker, title, note }: { kicker: string; title: string; note: string }) {
 	return (

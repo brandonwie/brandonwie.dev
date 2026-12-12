@@ -2,6 +2,8 @@ import { AppLink } from '@/components/AppLink';
 import type { Locale } from '@/i18n/locale';
 import { getAboutContent } from '../../../src/lib/data/about';
 
+import '../../app/styles/pages/about.css';
+
 /**
  * `/about`: who writes this site, in text only. It also holds what the former
  * Projects and Contact pages held, as the `#projects` and `#contact` sections;

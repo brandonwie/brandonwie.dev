@@ -48,6 +48,7 @@ export function shellCopy(locale: Locale) {
 		feed: m.social_feed_title({}, { locale }),
 		shortcuts: {
 			title: m.shortcuts_title({}, { locale }),
+			enabled: m.shortcuts_enabled({}, { locale }),
 			rows: m.shortcuts_rows({}, { locale }),
 			open: m.shortcuts_open({}, { locale }),
 			help: m.shortcuts_help({}, { locale }),
@@ -76,6 +77,7 @@ export function indexCopy(locale: Locale) {
 			count: m.posts_count({ count: '{count}' }, { locale }),
 			countFiltered: m.posts_count_filtered({ shown: '{shown}', total: '{total}' }, { locale }),
 			none: m.posts_none({}, { locale }),
+			searching: m.posts_searching({}, { locale }),
 			clear: m.clear_filters({}, { locale }),
 			removeTag: m.tag_filter_remove({ tag: '{tag}' }, { locale }),
 			fullTextUnavailable: m.full_text_unavailable({}, { locale }),

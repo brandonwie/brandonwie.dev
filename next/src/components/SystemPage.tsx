@@ -3,6 +3,8 @@ import { base } from '@/data/nav';
 import { systemCopy } from '@/i18n/copy';
 import type { Locale } from '@/i18n/locale';
 
+import '../../app/styles/pages/system-index.css';
+
 export interface SystemPageProps {
 	locale?: Locale;
 }

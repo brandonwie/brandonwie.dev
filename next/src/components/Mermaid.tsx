@@ -4,6 +4,7 @@ import type { MermaidConfig } from 'mermaid';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { currentTheme, onThemeChange, tokenColor } from '@/shell/theme';
+import { useNearViewport } from './useNearViewport';
 
 /**
  * Mermaid settings for the theme on screen.
@@ -121,13 +122,18 @@ function mermaidConfig(fontFamily: string): MermaidConfig {
 export default function Mermaid({ code }: { code: string }) {
 	const id = useId().replace(/[^a-zA-Z0-9]/g, '');
 	const ref = useRef<HTMLDivElement>(null);
+	const ready = useNearViewport(ref);
 	const [error, setError] = useState(false);
 	// Counts theme changes: a new value draws the diagram again in the new colours.
 	const [themeVersion, setThemeVersion] = useState(0);
 
-	useEffect(() => onThemeChange(() => setThemeVersion((version) => version + 1)), []);
+	useEffect(() => {
+		if (!ready) return;
+		return onThemeChange(() => setThemeVersion((version) => version + 1));
+	}, [ready]);
 
 	useEffect(() => {
+		if (!ready) return;
 		let cancelled = false;
 		(async () => {
 			try {
@@ -135,6 +141,7 @@ export default function Mermaid({ code }: { code: string }) {
 				const fontFamily = ref.current ? getComputedStyle(ref.current).fontFamily : 'monospace';
 				// Labels are measured in this font: wait for it, or they are sized for the fallback.
 				await document.fonts.load(`14px ${fontFamily}`);
+				if (cancelled) return;
 				mermaid.initialize(mermaidConfig(fontFamily));
 				const { svg } = await mermaid.render(`mermaid-${id}-${themeVersion}`, code);
 				if (cancelled || !ref.current) return;
@@ -151,7 +158,7 @@ export default function Mermaid({ code }: { code: string }) {
 		return () => {
 			cancelled = true;
 		};
-	}, [code, id, themeVersion]);
+	}, [ready, code, id, themeVersion]);
 
 	// Two disjoint markers: `data-mermaid-error` is a diagram the browser could
 	// not draw, `data-mermaid` one it drew or has not tried yet.
