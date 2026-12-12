@@ -42,8 +42,6 @@ references:
     type: authoritative
 ---
 
-# 논문 6편, 적용 0개 — 훈련된 읽기로 보낸 한 주
-
 DAIR.AI의 4월 6-12일 배치에서 논문 6편을 읽었어요. 논문 분석 6개를 작성했고,
 knowledge entry 6개를 graph에 추출했어요. 그리고 이번 주 3B 인프라에 적용된
 변경은 0건이에요.

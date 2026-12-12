@@ -71,7 +71,7 @@ export const SHIKI_THEMES = { light: 'github-light-default', dark: 'github-dark-
 
 /**
  * Stamps the fence language onto each highlighted `<pre>` as `data-language`,
- * which `rehypeCodeFrame` reads for the bar above the block.
+ * which `rehypeReadingBlocks` reads for the bar above the block.
  *
  * `this.options.lang` is the language Shiki actually highlighted with: the
  * fence id as written (`ts`, `typescript`, `bash`, ...) or, for a fence whose
@@ -117,9 +117,11 @@ function rehypeHeadingLinks() {
  * Wraps each code block in a figure with a bar above it: the language and a
  * copy button. The button is server-rendered; `CodeCopy` gives it its action.
  */
-function rehypeCodeFrame({ copyLabel }: { copyLabel: string }) {
+function rehypeReadingBlocks({ copyLabel }: { copyLabel: string }) {
 	return (tree: HastRoot) => {
 		visit(tree, 'element', (node, index, parent) => {
+			// Long tables and plain code blocks both scroll within their own box.
+			if (node.tagName === 'table' || node.tagName === 'pre') node.properties.tabIndex = 0;
 			if (node.tagName !== 'pre' || !parent || index === undefined) return;
 			const language = node.properties['data-language'];
 			const frame: Element = {
@@ -205,7 +207,7 @@ export async function renderMarkdown(
 			transformers: [preLanguageAttribute],
 		} satisfies RehypeShikiOptions)
 		.use(rehypeHeadingLinks)
-		.use(rehypeCodeFrame, { copyLabel });
+		.use(rehypeReadingBlocks, { copyLabel });
 
 	// Frontmatter is seeded onto the vfile BEFORE the transformers run, because
 	// remark-toc-extract reads `data.fm` and extends it.

@@ -1,6 +1,6 @@
 ---
-title: TypeORM CLI와 NestJS DataSource 충돌
-description: TypeORM CLI를 NestJS 프로젝트에서 사용할 때 발생하는 연결 충돌 문제와 해결 방법.
+title: Why the TypeORM CLI finds an open DataSource in NestJS
+description: How bootstrapping NestJS opens the database connection before the TypeORM CLI can initialize it, and how to separate the local migration configuration.
 date: 2026-01-27T00:00:00.000Z
 updated: '2026-03-22'
 tags:
@@ -55,16 +55,17 @@ The CLI expects to receive an uninitialized DataSource that it can connect on it
 The solution is to create a standalone DataSource file that doesn't boot NestJS. This gives the CLI an uninitialized DataSource it can control:
 
 ```typescript
+import { resolve } from "node:path";
 import * as dotenv from "dotenv";
 import { DataSource } from "typeorm";
 import { getDatabaseDefaultOptions } from "./database";
 
-// .env 파일 로드 (로컬 DB 확인 필수!)
-dotenv.config({ path: path.resolve(process.cwd(), ".env") });
+// Check the target database before running a migration.
+dotenv.config({ path: resolve(process.cwd(), ".env") });
 
 const defaultOptions = getDatabaseDefaultOptions();
 
-// 연결 없이 DataSource만 생성 - CLI가 직접 연결함
+// Leave initialization to the CLI.
 const dataSource = new DataSource({
   ...defaultOptions,
   host: process.env.DB_HOST,
@@ -108,7 +109,7 @@ Local commands use `ormconfig.local.js`. Docker commands use `ormconfig.js`. The
 
 The local config reads from `.env` by default. Make sure you know which database you're pointing at:
 
-- `.env` → local DB (safe)
+- `.env` → configured for the local database in this project
 - `.env.development` → AWS development DB
 - `.env.production` → AWS production DB
 

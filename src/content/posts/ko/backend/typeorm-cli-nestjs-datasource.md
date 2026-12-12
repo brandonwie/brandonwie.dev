@@ -52,12 +52,13 @@ export default NestFactory.create(AppModule).then((app) => {
 로컬 마이그레이션용 별도 설정 파일(`ormconfig.local.ts`)을 만들면 돼요.
 
 ```typescript
+import { resolve } from "node:path";
 import * as dotenv from "dotenv";
 import { DataSource } from "typeorm";
 import { getDatabaseDefaultOptions } from "./database";
 
 // .env 파일 로드 (로컬 DB 확인 필수!)
-dotenv.config({ path: path.resolve(process.cwd(), ".env") });
+dotenv.config({ path: resolve(process.cwd(), ".env") });
 
 const defaultOptions = getDatabaseDefaultOptions();
 

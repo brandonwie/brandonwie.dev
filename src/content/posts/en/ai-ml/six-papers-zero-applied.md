@@ -37,8 +37,6 @@ references:
     type: authoritative
 ---
 
-# Six Papers, Zero Applied: A Week of Disciplined Reading
-
 Six papers from DAIR.AI's April 6-12 batch. Six paper analyses written.
 Six knowledge entries extracted into the graph. And zero changes applied
 to 3B's infrastructure this week.
