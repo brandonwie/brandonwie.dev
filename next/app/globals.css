@@ -13,14 +13,5 @@
 */
 @import '../../src/app.css';
 @import './styles/shell.css';
-@import './styles/pages/index.css';
-@import './styles/pages/post.css';
-@import './styles/pages/about.css';
-@import './styles/pages/study-index.css';
-@import './styles/pages/study-course.css';
-@import './styles/pages/study-aws.css';
-@import './styles/pages/system-index.css';
-@import './styles/pages/system-3b.css';
-@import './styles/pages/feed.css';
 
-/* The talk deck imports its two stylesheets in its own route (talks/my-career). */
+/* Page styles load with their routes, usually through the shared EN/KO component. */

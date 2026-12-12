@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 
 import type { Locale } from '@/i18n/locale';
 import { currentTheme, onThemeChange } from '@/shell/theme';
+import { useNearViewport } from './useNearViewport';
 
 const GISCUS_ORIGIN = 'https://giscus.app';
 
@@ -15,15 +16,16 @@ function giscusTheme(): string {
  * Comments through giscus, stored in GitHub Discussions (https://giscus.app).
  *
  * The discussion is keyed by the post slug, not the path, so `/posts/x` and
- * `/ko/posts/x` share one thread. The script is added on mount, so the static
- * HTML holds no third-party request, and giscus loads its frame lazily.
+ * `/ko/posts/x` share one thread. Wait until the reader approaches the end
+ * of the post before making even the first third-party request.
  */
 export function Giscus({ slug, locale, title }: { slug: string; locale: Locale; title: string }) {
 	const container = useRef<HTMLDivElement>(null);
+	const ready = useNearViewport(container);
 
 	useEffect(() => {
 		const mount = container.current;
-		if (!mount) return;
+		if (!ready || !mount) return;
 
 		// An effect can run twice on one mount (development): add the script once.
 		if (!mount.querySelector('script')) {
@@ -63,7 +65,7 @@ export function Giscus({ slug, locale, title }: { slug: string; locale: Locale; 
 				GISCUS_ORIGIN,
 			);
 		});
-	}, [slug, locale]);
+	}, [ready, slug, locale]);
 
 	return (
 		<section className="comments" aria-labelledby="comments-title" data-pagefind-ignore>

@@ -24,6 +24,8 @@ import { listPosts, type LocalizedPost } from './post-list';
 import { findPostFile, listPostSlugs, loadPost, type Locale } from './posts';
 import { titleNodes } from './title';
 
+import '../../app/styles/pages/post.css';
+
 interface SocialLink {
 	url: string;
 	label: string;
@@ -133,13 +135,23 @@ export async function generateArticleMetadata(slug: string, locale: Locale): Pro
 function neighbours(slug: string, category: string, locale: Locale) {
 	const posts = listPosts(locale);
 	const at = posts.findIndex((post) => post.slug === slug);
-	return {
-		newer: at > 0 ? posts[at - 1] : undefined,
-		older: at >= 0 ? posts[at + 1] : undefined,
-		related: posts
-			.filter((post) => post.slug !== slug && post.frontmatter.category === category)
-			.slice(0, 3),
-	};
+	const newer = at > 0 ? posts[at - 1] : undefined;
+	const older = at >= 0 ? posts[at + 1] : undefined;
+	const tags = new Set(posts[at]?.frontmatter.tags);
+	// Offer distinct destinations. Stable ties keep the index's newest-first order.
+	const related = posts
+		.filter(
+			(post) =>
+				post !== newer &&
+				post !== older &&
+				post.slug !== slug &&
+				post.frontmatter.category === category,
+		)
+		.map((post) => ({ post, shared: post.frontmatter.tags.filter((tag) => tags.has(tag)).length }))
+		.sort((a, b) => b.shared - a.shared)
+		.slice(0, 3)
+		.map(({ post }) => post);
+	return { newer, older, related };
 }
 
 function PostLink({ post, locale }: { post: LocalizedPost; locale: Locale }) {
@@ -308,38 +320,35 @@ export async function Article({ slug, locale }: { slug: string; locale: Locale }
 			<nav className="post-nav" aria-label={copy.postNavigation}>
 				<div className="post-nav__pair">
 					{older ? (
-						<p>
+						<AppLink
+							href={postHref(older.slug, locale)}
+							data-hotkey="["
+							data-hotkey-label={copy.older}
+						>
 							<span className="eyebrow">
 								<span aria-hidden="true">← </span>
 								{copy.older}
 							</span>
-							<AppLink
-								href={postHref(older.slug, locale)}
-								lang={older.lang === locale ? undefined : older.lang}
-								data-hotkey="["
-								data-hotkey-label={copy.older}
-							>
+							<span lang={older.lang === locale ? undefined : older.lang}>
 								{titleNodes(older.frontmatter.title)}
-							</AppLink>
-						</p>
-					) : (
-						<span />
-					)}
+							</span>
+						</AppLink>
+					) : null}
 					{newer ? (
-						<p>
+						<AppLink
+							className="post-nav__newer"
+							href={postHref(newer.slug, locale)}
+							data-hotkey="]"
+							data-hotkey-label={copy.newer}
+						>
 							<span className="eyebrow">
 								{copy.newer}
 								<span aria-hidden="true"> →</span>
 							</span>
-							<AppLink
-								href={postHref(newer.slug, locale)}
-								lang={newer.lang === locale ? undefined : newer.lang}
-								data-hotkey="]"
-								data-hotkey-label={copy.newer}
-							>
+							<span lang={newer.lang === locale ? undefined : newer.lang}>
 								{titleNodes(newer.frontmatter.title)}
-							</AppLink>
-						</p>
+							</span>
+						</AppLink>
 					) : null}
 				</div>
 				{related.length > 0 ? (
@@ -356,7 +365,7 @@ export async function Article({ slug, locale }: { slug: string; locale: Locale }
 				) : null}
 			</nav>
 
-			<Giscus slug={slug} locale={locale} title={copy.comments} />
+			<Giscus key={slug} slug={slug} locale={locale} title={copy.comments} />
 			<CodeCopy copiedLabel={copy.copied} />
 		</>
 	);

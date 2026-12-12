@@ -95,6 +95,44 @@ async function tagChipGap() {
 	};
 }
 
+async function selectedCategoryInView() {
+	const strip = document.querySelector('.index__tabs');
+	const name = new URLSearchParams(location.search).get('category');
+	const deadline = Date.now() + 5000;
+	while (strip && Date.now() < deadline) {
+		await new Promise(requestAnimationFrame);
+		const button = strip.querySelector('[aria-pressed="true"]');
+		if (button?.firstChild.textContent.trim() !== name) continue;
+		const tab = button.getBoundingClientRect();
+		const bounds = strip.getBoundingClientRect();
+		if (tab.left >= bounds.left - 1 && tab.right <= bounds.right + 1) {
+			return { checked: 1, failures: [] };
+		}
+	}
+	return { checked: 0, failures: [`selected category "${name}" is not in view`] };
+}
+
+async function sectionJump() {
+	const rail = document.querySelector('.post__rail');
+	const links = rail?.querySelectorAll('.toc a');
+	if (!links?.length) return { checked: 0, failures: ['no contents links'] };
+	const link = links[Math.floor(links.length * 0.75)];
+	link.click();
+	const deadline = Date.now() + 5000;
+	while (Date.now() < deadline) {
+		await new Promise(requestAnimationFrame);
+		if (link.getAttribute('aria-current') !== 'location') continue;
+		const item = link.getBoundingClientRect();
+		const box = rail.getBoundingClientRect();
+		if (item.top < box.top - 1 || item.bottom > box.bottom + 1) continue;
+		const top = document.querySelector(':target')?.getBoundingClientRect().top;
+		const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+		if (Math.abs(top - inset) <= 1) return { checked: 1, failures: [] };
+		return { checked: 1, failures: [`heading landed at ${top}px instead of ${inset}px`] };
+	}
+	return { checked: 0, failures: ['the jumped-to section is not marked and visible in the rail'] };
+}
+
 function factsAtTop() {
 	const failures = [];
 	const cells = [...document.querySelectorAll('.about__facts > div')];
@@ -209,6 +247,16 @@ const PAGES = [
 		checks: [['the category tabs center and line up', tabsCentered]],
 	},
 	{
+		path: '/ko?category=process',
+		viewport: PHONE,
+		checks: [['the linked category is visible in the strip', selectedCategoryInView]],
+	},
+	{
+		path: '/posts/traefik-keycloak-forwardauth',
+		viewport: DESKTOP,
+		checks: [['a jump keeps the heading and its contents entry in view', sectionJump]],
+	},
+	{
 		path: '/?tag=layout-check',
 		viewport: DESKTOP,
 		checks: [['the tag chip keeps a gap before its ×', tagChipGap]],
@@ -228,7 +276,15 @@ const PAGES = [
 		viewport: PHONE,
 		checks: [['the chart labels render at 12px or more', chartLabelsReadable]],
 	})),
-	...['/', '/ko', '/about', '/study/dsa-i', '/system/b3'].map((path) => ({
+	...[
+		'/',
+		'/ko',
+		'/about',
+		'/study/dsa-i',
+		'/system/b3',
+		'/posts/traefik-keycloak-forwardauth',
+		'/ko/posts/traefik-keycloak-forwardauth',
+	].map((path) => ({
 		path,
 		viewport: PHONE,
 		checks: [

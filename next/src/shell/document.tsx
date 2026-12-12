@@ -29,8 +29,8 @@ export const DOCUMENT_VIEWPORT: Viewport = {
 	],
 };
 
-// Runs before first paint so a stored choice never flashes the other theme.
-const THEME_INIT = `try{var t=localStorage.getItem('${THEME_STORAGE_KEY}');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`;
+// Resolve both preferences before paint so the theme and header hints don't flash.
+const PREFERENCES_INIT = `try{var t=localStorage.getItem('${THEME_STORAGE_KEY}');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;if(localStorage.getItem('shortcuts')==='off')document.documentElement.dataset.shortcutsOff=''}catch(e){}`;
 
 /**
  * The document shell. One instance per locale root layout; the error routes
@@ -50,7 +50,7 @@ export function DocumentShell({
 	standaloneHead?: boolean;
 }) {
 	return (
-		// The inline script sets `data-theme` before hydration, so the attribute may differ.
+		// The inline script can set data-theme and data-shortcuts-off before hydration.
 		<html lang={lang} className={fontVariables} suppressHydrationWarning>
 			<head>
 				{title ? <title>{title}</title> : null}
@@ -71,7 +71,7 @@ export function DocumentShell({
 						<link rel="manifest" href="/site.webmanifest" />
 					</>
 				) : null}
-				<script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
+				<script dangerouslySetInnerHTML={{ __html: PREFERENCES_INIT }} />
 			</head>
 			<body>{children}</body>
 		</html>

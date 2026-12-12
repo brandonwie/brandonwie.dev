@@ -54,17 +54,12 @@
 		color: var(--muted);
 	}
 
-	.about section {
-		scroll-margin-top: calc(var(--header-h) + 1.25rem);
-	}
-
 	.about h2 {
 		margin-bottom: 1rem;
 		font-size: 1.5rem;
 		font-weight: 650;
 		line-height: 1.25;
 		letter-spacing: -0.012em;
-		scroll-margin-top: calc(var(--header-h) + 1.25rem);
 	}
 
 	.about h3 {

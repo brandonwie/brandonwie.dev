@@ -4,6 +4,8 @@ import feed from '../../../src/lib/data/social-feed.json';
 import { SITE_NAME, SITE_URL } from '../../../src/lib/seo';
 import type { Locale } from './posts';
 
+import '../../app/styles/pages/feed.css';
+
 /**
  * The /feed hub.
  *

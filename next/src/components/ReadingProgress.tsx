@@ -23,10 +23,13 @@ export function ReadingProgress({ label }: { label: string }) {
 			bar.current.setAttribute('aria-valuenow', String(Math.round(done * 100)));
 		}
 
-		update();
+		// Fonts, inline contents and diagrams can change the reading distance without a scroll.
+		const size = new ResizeObserver(update);
+		size.observe(article);
 		window.addEventListener('scroll', update, { passive: true });
 		window.addEventListener('resize', update, { passive: true });
 		return () => {
+			size.disconnect();
 			window.removeEventListener('scroll', update);
 			window.removeEventListener('resize', update);
 		};

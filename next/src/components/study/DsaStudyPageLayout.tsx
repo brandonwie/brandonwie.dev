@@ -7,6 +7,8 @@ import StudyPageShell from './StudyPageShell';
 import StudyRoadmap from './StudyRoadmap';
 import type { DsaConceptCard, DsaModule, StudyLocale } from '../../data/study';
 
+import '../../../app/styles/pages/study-course.css';
+
 export interface DsaStudySections {
 	map: string;
 	lab: string;

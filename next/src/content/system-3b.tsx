@@ -9,6 +9,8 @@ import koOverlay from '../../../src/lib/data/system-snapshot.ko.json';
 import { localizeSnapshot, type SnapshotOverlay } from './localize-snapshot';
 import { koreanTitleBySlug } from './post-list';
 
+import '../../app/styles/pages/system-3b.css';
+
 /**
  * The snapshot in the page's locale. The Korean route merges Korean post titles
  * from the corpus over the snapshot's blog-series titles.

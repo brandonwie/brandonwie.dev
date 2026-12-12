@@ -28,7 +28,6 @@
 
 	.s3b section {
 		min-width: 0;
-		scroll-margin-top: calc(var(--header-h) + 1.25rem);
 	}
 
 	.s3b h2 {

@@ -60,7 +60,6 @@
 
 	.study__section {
 		min-width: 0;
-		scroll-margin-top: calc(var(--header-h) + 1.25rem);
 	}
 
 	.study__h2 {
