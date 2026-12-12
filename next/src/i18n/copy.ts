@@ -92,6 +92,7 @@ export type IndexCopy = ReturnType<typeof indexCopy>;
 export function articleCopy(locale: Locale) {
 	return {
 		allPosts: m.all_posts({}, { locale }),
+		author: m.post_author({}, { locale }),
 		published: m.published({}, { locale }),
 		updated: m.updated({}, { locale }),
 		readingTimeLabel: m.reading_time_label({}, { locale }),

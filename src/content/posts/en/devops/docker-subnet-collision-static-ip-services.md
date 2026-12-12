@@ -4,7 +4,7 @@ description: >-
   When multiple Docker Compose projects define custom bridge networks, their
   subnets can collide silently. Here is how to diagnose and fix it.
 date: 2026-04-02T00:00:00.000Z
-updated: "2026-04-06"
+updated: "2026-12-13"
 tags:
   - devops
   - docker
@@ -23,7 +23,7 @@ references:
 source_content_hash: 1f3def3080f5761aa8d6c39141bdab88430d3d891b00ff3c1db32b0df2ecbb89
 ---
 
-I ran `docker compose up` on a Typesense cluster and got `Pool overlaps with other one on this address space`. No indication of which network was conflicting, no hint about what to change. This turned a 5-minute setup into an hour of debugging.
+When I ran `docker compose up` for a Typesense cluster, Docker reported `Pool overlaps with other one on this address space`. The message didn’t say which network already used the subnet.
 
 ## Why This Happens
 

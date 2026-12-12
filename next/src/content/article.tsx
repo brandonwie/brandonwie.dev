@@ -15,7 +15,7 @@ import {
 	absoluteUrl,
 	localeCode,
 } from '../../../src/lib/seo';
-import { homeHref, postHref } from '../data/nav';
+import { base, homeHref, postHref } from '../data/nav';
 import { articleCopy } from '../i18n/copy';
 import { articlePath, sourceDate } from './article-contract';
 import { articleJsonLd } from './article-json-ld';
@@ -247,6 +247,14 @@ export async function Article({ slug, locale }: { slug: string; locale: Locale }
 					<h1>{titleNodes(meta.title)}</h1>
 					<p className="post__lede">{meta.description}</p>
 					<dl className="post__meta" data-pagefind-ignore>
+						<div>
+							<dt className="eyebrow">{copy.author}</dt>
+							<dd>
+								<AppLink href={`${base(locale)}/about`} rel="author" className="text-link">
+									{SITE_AUTHOR}
+								</AppLink>
+							</dd>
+						</div>
 						<div>
 							<dt className="eyebrow">{copy.published}</dt>
 							<dd>

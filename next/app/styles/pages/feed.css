@@ -41,18 +41,11 @@
 	}
 
 	.feed__meta {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0 1rem;
 		margin-top: 0.25rem;
 		font-family: var(--font-mono);
 		font-size: 0.8125rem;
 		line-height: 1.6;
 		color: var(--faint);
-	}
-
-	.feed__id {
-		overflow-wrap: anywhere;
 	}
 
 	.feed__links {

@@ -27,10 +27,17 @@ export function PrivacyPage({ locale }: { locale: Locale }) {
 			<p>{m.privacy_live({}, { locale })}</p>
 			<p>{m.privacy_archive({}, { locale })}</p>
 			<h2>{m.privacy_ad_title({}, { locale })}</h2>
-			<p>
-				{m.privacy_ads({}, { locale })}{' '}
-				<a href="https://myadcenter.google.com/">{m.privacy_ads_settings({}, { locale })}</a>
-			</p>
+			<p>{m.privacy_ads({}, { locale })}</p>
+			<ul>
+				<li>
+					<a href={`https://policies.google.com/technologies/partner-sites?hl=${locale}`}>
+						{m.privacy_google_data({}, { locale })}
+					</a>
+				</li>
+				<li>
+					<a href="https://myadcenter.google.com/">{m.privacy_ads_settings({}, { locale })}</a>
+				</li>
+			</ul>
 			<p>
 				{m.privacy_contact({}, { locale })} <a href={'mailto:' + SOCIAL.email}>{SOCIAL.email}</a>
 			</p>

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 
 import feed from '../../../src/lib/data/social-feed.json';
-import { SITE_NAME, SITE_URL } from '../../../src/lib/seo';
+import { SITE_NAME } from '../../../src/lib/seo';
+import { generateStudySeoMetadata } from '../seo/metadata';
 import type { Locale } from './posts';
 
 import '../../app/styles/pages/feed.css';
@@ -45,14 +46,14 @@ const COPY = {
 		title: 'Social feed',
 		description:
 			'Where each idea went — blog posts, X Articles, and LinkedIn posts grouped by campaign.',
-		lede: 'Where each idea went. One campaign, several surfaces — the long-form canonical plus the posts that point at it. Links are computed at build from the publishing archive.',
+		lede: 'Find the original posts and discussions on each platform, grouped by topic.',
 		empty: 'Nothing published yet.',
 		blogPost: 'Blog post',
 	},
 	ko: {
 		title: '소셜 피드',
 		description: '캠페인별로 묶은 블로그 글, X Article, LinkedIn 게시물 모음입니다.',
-		lede: '하나의 아이디어가 어디에 발행됐는지 보여줍니다. 캠페인 하나와 여러 발행면을 묶고, 긴 글과 그 글을 가리키는 게시물을 함께 연결합니다. 링크는 발행 아카이브에서 빌드 시점에 계산됩니다.',
+		lede: '각 플랫폼에 올린 글과 관련 토론을 주제별로 모았습니다.',
 		empty: '아직 발행된 항목이 없습니다.',
 		blogPost: '블로그 글',
 	},
@@ -87,23 +88,17 @@ function blogHref(slug: string, path: string): string {
 	return `${path.startsWith('/ko') ? '/ko' : ''}/posts/${slug}`;
 }
 
-/**
- * Head metadata for the feed hub: title, description and canonical only.
- *
- * NOTE: no `alternates.languages` (hreflang) and no `openGraph` block on
- * purpose. The SvelteKit feed pages emit neither — the frozen baseline records
- * `pages["/feed"].alternates = []` and `og = {}` for both locales — so adding
- * them here would have diverged from the SvelteKit pages during the migration.
- * Whether the feed pages should gain them is a separate decision.
- */
+/** Both locales point to the same external posts. Index the articles themselves. */
 export function generateFeedMetadata(locale: Locale): Metadata {
 	const copy = COPY[locale];
 	return {
-		title: `${copy.title} | ${SITE_NAME}`,
-		description: copy.description,
-		alternates: {
-			canonical: `${SITE_URL}${feedPath(locale)}`,
-		},
+		...generateStudySeoMetadata({
+			pageTitle: `${copy.title} | ${SITE_NAME}`,
+			description: copy.description,
+			basePath: '/feed',
+			locale,
+		}),
+		robots: { index: false, follow: true },
 	};
 }
 
@@ -143,9 +138,6 @@ export function SocialFeedPage({ locale }: { locale: Locale }) {
 							<h2 className="feed__topic">{campaign.topic}</h2>
 							<p className="feed__meta">
 								<time dateTime={campaign.date}>{campaign.date}</time>
-								{campaign.cluster_id ? (
-									<span className="feed__id">{campaign.cluster_id}</span>
-								) : null}
 							</p>
 							<ul className="feed__links">
 								{campaign.blog_slug ? (

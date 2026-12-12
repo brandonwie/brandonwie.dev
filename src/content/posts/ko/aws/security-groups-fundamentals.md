@@ -2,7 +2,7 @@
 title: AWS Security Group 기초
 description: 'Security Group의 stateful 동작, 최소 권한 원칙, 실전 패턴 — 연결 안 되는 원인 1위를 파헤쳐요.'
 date: 2025-04-29T00:00:00.000Z
-updated: '2026-03-22'
+updated: '2026-12-13'
 tags:
   - aws
   - security
@@ -12,7 +12,7 @@ draft: false
 lang: ko
 source_lang: en
 source_slug: security-groups-fundamentals
-source_updated: '2026-03-22'
+source_updated: '2026-12-13'
 translation_date: '2026-02-20'
 references:
   - url: 'https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html'
@@ -24,17 +24,13 @@ references:
     type: official
 ---
 
-ECS 서비스를 배포하고, task definition을 설정하고, 컨테이너가 정상으로 표시됐지만 접속할 수 없었어요. 오류나 타임아웃 메시지도 없었어요. 코드, 환경 변수, DNS를 한 시간 동안 확인한 뒤에야 security group에 애플리케이션 포트의 ingress 규칙이 없다는 걸 깨달았어요. 규칙 하나가 빠졌는데 원인을 알려주는 오류 메시지가 없었어요.
-
-Security group은 "로컬에서는 되는데 AWS에서는 안 되는" 문제의 가장 흔한 원인이고, 트래픽을 차단할 때 로그를 남기지 않아요.
+같은 VPC 안에서 ECS task가 RDS 데이터베이스에 접근할 수 있는 경로가 있어도 연결이 타임아웃될 수 있어요. 예를 들어 PostgreSQL의 `5432` 포트로 연결한다면, RDS의 security group에서 해당 포트의 인바운드 규칙이 ECS task에 연결된 security group을 허용하는지 확인해 볼 수 있어요.
 
 ## 왜 중요한가
 
 VPC의 모든 AWS 리소스에는 네트워크 레벨 접근 제어가 필요해요. Security group이 제대로 설정되지 않으면 리소스가 인터넷 전체에 노출되거나(보안 위험), 완전히 접근 불가능해져요(연결 끊김). 잘못 설정된 규칙은 AWS 보안 감사에서 가장 자주 발견되는 항목이고, 모든 포트에 `0.0.0.0/0`처럼 과도하게 허용적인 규칙은 공격의 빌미가 돼요.
 
-## 헤맸던 부분들
-
-실제로 디버깅 시간을 잡아먹은 함정들이에요:
+## 헷갈리기 쉬운 동작
 
 - **Stateful 동작이 처음엔 헷갈려요.** 포트 443의 인바운드를 허용하면, 응답 트래픽이 명시적 egress 규칙 없이 자동으로 허용돼요. 양방향을 모두 설정하는 전통적인 방화벽 경험이 있으면 직관적이지 않아요.
 - **기본 거부 vs 기본 허용 비대칭.** 인바운드는 기본 전체 차단인데 아웃바운드는 기본 전체 허용이에요. 이걸 잊으면 왜 아무것도 연결 안 되는지(ingress 누락) 헤매거나, egress 제한이 있다고 착각해요.
@@ -285,8 +281,8 @@ resource "aws_security_group" "alb" {
 ## Terraform에서 Inline vs Standalone 규칙
 
 Terraform으로 security group 규칙을 관리하는 방법은 두 가지예요. 어떤 방식을
-선택하느냐에 따라 state drift가 발생할 수 있어요. 저도 직접 겪었는데 --
-`terraform plan`이 AWS 콘솔에서 직접 추가한 개발자 IP를 삭제하려 했어요.
+선택하느냐에 따라 state drift가 발생할 수 있어요. 예를 들어 AWS 콘솔에서
+개발자 IP를 직접 추가하면 `terraform plan`에 해당 규칙이 삭제 대상으로 나올 수 있어요.
 security group에 inline ingress 블록이 하나라도 있으면, Terraform이 모든
 ingress 규칙의 소유권을 가져가거든요.
 

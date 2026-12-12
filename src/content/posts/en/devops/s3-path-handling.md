@@ -2,7 +2,7 @@
 title: S3 Path Normalization Pattern
 description: S3 key prefixes need consistent trailing slashes when building hierarchical
 date: 2026-01-27T00:00:00.000Z
-updated: '2026-08-02'
+updated: '2026-12-13'
 tags:
   - devops
   - aws
@@ -26,9 +26,7 @@ source_content_hash: 55da52bfccfddf2434431bb00f35b244b2b088210e150d7139fd904a64b
 expanded: true
 ---
 
-I spent an embarrassing amount of time debugging why an ETL pipeline couldn't find files that clearly existed in S3. The `list_objects_v2` call returned zero results, the data was right there in the console, and everything looked correct. The root cause? A missing trailing slash in the S3 prefix.
-
-S3 groups objects by key prefix. It treats `s3://bucket/prefix` and `s3://bucket/prefix/` as different strings. In this job, the missing slash produced the wrong keys, so S3 returned no results and no error.
+An S3 upload can succeed even when a later listing under `raw-events/` misses the file. Concatenating the prefix `raw-events` and the filename `raw-events_2026-01-27_10#0.json.gz` without a slash produces a valid key that starts with `raw-eventsraw-events_`. A listing under `raw-events/` won’t match it.
 
 The examples use `raw-events` as the first part of the prefix. Substitute your own dataset name, feed ID, or tenant ID.
 
@@ -42,9 +40,7 @@ file_key = f"{prefix}raw-events_2026-01-27_10#0.json.gz"
 
 ## Why This Is Hard to Debug
 
-The difficulties I encountered all share a common theme: the failures are silent.
-
-**Silent data corruption**. Missing trailing slashes don't cause errors. They produce valid-looking but wrong S3 keys (e.g., `raw-eventsraw-events_...` instead of `raw-events/raw-events_...`). Objects get uploaded to the wrong path without any exception.
+**Unexpected object keys**. Missing trailing slashes don't cause errors. They produce valid-looking but wrong S3 keys (e.g., `raw-eventsraw-events_...` instead of `raw-events/raw-events_...`). Objects get uploaded to the wrong path without any exception.
 
 **Inconsistent user input**. Some callers pass `s3://bucket/prefix`, others pass `s3://bucket/prefix/`. Without normalization, every place that builds keys must handle both forms, leading to repeated ad-hoc fixes scattered across the codebase.
 

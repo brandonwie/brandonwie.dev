@@ -25,7 +25,7 @@ references:
   - url: 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/source'
     title: MDN — RegExp.prototype.source
     type: official
-source_content_hash: 0a82d28046173b995ad44641a3ba6a9bedfe069041434f5028fcf66cdca2655e
+source_content_hash: f089198bd6dee088951c79cc4bb39c2a6d58db40205d71d1244b2be2cf61b621
 ---
 
 An AI reviewer left an inline comment on a pull request of mine: the

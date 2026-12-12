@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { AppLink } from '../components/AppLink';
 import System3bGraph from '../components/System3bGraph';
 import snapshot from '../data/system-snapshot';
 import * as m from '../paraglide/messages.js';
@@ -67,7 +68,11 @@ export function System3bPage({ locale }: { locale: Locale }) {
 	return (
 		<div className="s3b">
 			<header className="s3b__head">
-				<p className="eyebrow">{m.system_3b_subtitle({}, { locale })}</p>
+				<p className="eyebrow">
+					<AppLink className="text-link" href={`${basePath}/system`}>
+						{m.system_index_title({}, { locale })}
+					</AppLink>
+				</p>
 				<h1>{m.system_3b_title({}, { locale })}</h1>
 				<p className="s3b__lede">{m.system_3b_intro({}, { locale })}</p>
 			</header>

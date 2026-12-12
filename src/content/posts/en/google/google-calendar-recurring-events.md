@@ -2,7 +2,7 @@
 title: 'Google Calendar API: Recurring Event Updates'
 description: 'Handling "this", "thisAndFollowing", and "all" updates for recurring events.'
 date: 2026-01-23T00:00:00.000Z
-updated: '2026-07-13'
+updated: '2026-12-13'
 tags:
   - backend
   - google-api
@@ -19,9 +19,7 @@ references:
 source_content_hash: 4935737440c88a76ba64b34c229740c7292581bbc583898735f4871dfb75b94a
 ---
 
-I spent two days debugging a calendar sync feature before I realized the Google Calendar API handles recurring event updates in three completely different ways. The dropdown that says "This event," "All events," or "This and following events" maps to three distinct API flows, and getting any of them wrong corrupts the entire series.
-
-I now start by identifying which of the three update types the user selected.
+Moving one meeting in a weekly series changes a single instance. Moving every meeting from next week onward requires splitting the series. The first question for a calendar sync is which meetings the user meant to change.
 
 ## The three update types
 
@@ -165,4 +163,4 @@ Working with recurring events in the Google Calendar API comes down to seven pri
 6. `_R` sub-series are real series. PATCH them, never PUT, and always send the recurrence field when the local RRULE changed, otherwise provider state diverges from yours.
 7. Sync mirrors provider state; it never originates provider deletions. When data disappears on the provider, hunt your outbound write-back path, not the incoming sync.
 
-The Google Calendar API documentation covers these concepts, but it does not emphasize how much complexity hides behind that three-option dropdown. The split operation alone took me longer to implement correctly than the other two combined. If you are building a calendar integration, start with "All events" and "This event only," then get those working and tested before you tackle "This and following."
+A useful test for a split is a weekly meeting with one occurrence already moved to a different time. After the split, does that exception still appear on the right day and at the right time? If you are building a calendar integration, start with "All events" and "This event only," then get those working and tested before you tackle "This and following."

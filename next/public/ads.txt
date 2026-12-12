@@ -1,0 +1,1 @@
+../../public/ads.txt

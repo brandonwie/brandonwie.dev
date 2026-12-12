@@ -4,7 +4,7 @@ description: >-
   여러 Docker Compose 프로젝트가 커스텀 브리지 네트워크를 정의하면 서브넷이
   조용히 충돌할 수 있어요. 진단하고 해결하는 방법을 알아보세요.
 date: 2026-04-02T00:00:00.000Z
-updated: "2026-04-06"
+updated: "2026-12-13"
 tags:
   - devops
   - docker
@@ -14,7 +14,7 @@ draft: false
 lang: ko
 source_lang: en
 source_slug: docker-subnet-collision-static-ip-services
-source_updated: "2026-04-06"
+source_updated: "2026-12-13"
 translation_date: "2026-04-06"
 references:
   - url: 'https://docs.docker.com/network/drivers/bridge/'
@@ -25,7 +25,7 @@ references:
     type: official
 ---
 
-Typesense 클러스터를 `docker compose up`으로 실행했더니 `Pool overlaps with other one on this address space`라는 에러가 나왔어요. 어떤 네트워크가 충돌하는지도, 뭘 바꿔야 하는지도 알려주지 않더라고요. 5분이면 될 셋업이 한 시간짜리 디버깅이 됐어요.
+Typesense 클러스터를 `docker compose up`으로 실행했더니 `Pool overlaps with other one on this address space`라는 에러가 나왔어요. 어떤 네트워크가 이미 그 서브넷을 쓰고 있는지는 메시지에 나오지 않았어요.
 
 ## 왜 이런 일이 발생하는가
 

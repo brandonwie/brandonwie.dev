@@ -44,8 +44,10 @@ export function ArchiveBrowser({ initial, copy }: { initial: Archive; copy: Hist
 	}
 	const max = Math.max(1, ...counts.values());
 	const filtered = day ? base.filter((x) => x.published.startsWith(day)) : base;
+	// Show every item behind the saved edition's tally even without JavaScript.
+	const visibleLimit = data === initial ? filtered.length : limit;
 	const byDate = new Map<string, Story[]>();
-	for (const entry of filtered.slice(0, limit)) {
+	for (const entry of filtered.slice(0, visibleLimit)) {
 		const key = entry.published.slice(0, 10);
 		if (!byDate.has(key)) byDate.set(key, []);
 		byDate.get(key)!.push(entry);
@@ -259,7 +261,7 @@ export function ArchiveBrowser({ initial, copy }: { initial: Archive; copy: Hist
 					</ul>
 				</section>
 			))}
-			{filtered.length > limit && (
+			{filtered.length > visibleLimit && (
 				<button className="more-stories" type="button" onClick={() => setLimit(limit + PAGE_SIZE)}>
 					{copy.more} ({limit} / {filtered.length})
 				</button>

@@ -2,7 +2,7 @@
 title: ECS Autoscaling 패턴
 description: Race condition 방지를 위한 마이그레이션 태스크 분리와 ECS 서비스 autoscaling 구현 가이드.
 date: 2026-01-26T00:00:00.000Z
-updated: '2026-08-02'
+updated: '2026-12-13'
 tags:
   - aws
   - ecs
@@ -13,7 +13,7 @@ draft: false
 lang: ko
 source_lang: en
 source_slug: ecs-autoscaling-patterns
-source_updated: '2026-08-02'
+source_updated: '2026-12-13'
 translation_date: '2026-03-04'
 references:
   - url: >-
@@ -28,6 +28,8 @@ references:
     title: Edit target group attributes for your Application Load Balancer
     type: official
 ---
+
+컨테이너 entrypoint에서 데이터베이스 마이그레이션을 실행하면 ECS task 세 개가 동시에 시작될 때 같은 마이그레이션도 세 번 실행될 수 있어요. 마이그레이션을 별도 task로 분리하면 이후에 서비스 task가 몇 개 뜨든 배포할 때 한 번만 실행할 수 있어요.
 
 ## 마이그레이션 태스크 분리
 
@@ -164,7 +166,7 @@ Connection ceiling = DB parameter group이 실제로 허용하는 값
 
 ### WAF Allowlist
 
-WebSocket 경로를 WAF에 추가하는 걸 잊지 마세요:
+WAF에서 allowlist를 쓴다면 WebSocket으로 연결을 전환하기 전의 첫 HTTP 요청도 허용해야 해요. 이 예시에서는 그 요청이 `/socket.io`로 들어와요.
 
 ```hcl
 # Socket.IO 경로 allowlist

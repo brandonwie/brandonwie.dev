@@ -4,7 +4,7 @@ description: >-
   ECS service autoscaling with migration tasks separated from service
   containers, and how to size max capacity from the database connection budget.
 date: 2026-01-26T00:00:00.000Z
-updated: '2026-08-02'
+updated: '2026-12-13'
 tags:
   - aws
   - ecs
@@ -29,9 +29,7 @@ references:
 source_content_hash: b4367fbc35e0a01954a1839ea394627fcddcb70f8753130e5ff8b0f0f60ba988
 ---
 
-The first time I deployed an ECS service with autoscaling enabled, three containers started simultaneously and all tried to run database migrations at the same time. Two crashed with migration lock conflicts, and the third applied migrations out of order. It took me a full afternoon to untangle the database state.
-
-That incident taught me the most important lesson about ECS autoscaling: separation of concerns between migration tasks and service containers is not optional. Here is the architecture I use now.
+If the container entrypoint runs database migrations, starting three ECS tasks can trigger the same migration three times. A separate migration task lets a deployment run it once, regardless of how many service tasks start later.
 
 ## Migration Task Separation
 
@@ -176,11 +174,11 @@ One correction I owe here, because I had this wrong in my own notes. I had writt
 
 The method survives the correction even though the number does not. Whatever your ceiling turns out to be, budget against it. Had I set max capacity to 5 against a ceiling of 90-100, 5 tasks x 20 connections would have hit 100 and started returning "too many connections" errors, and the autoscaler would keep trying to add containers, because the existing ones look overloaded when their connections fail.
 
-**Always verify max capacity against database connection limits before deploying.** This is the single most common autoscaling misconfiguration I have seen.
+That comparison gives me a way to check the maximum task count against the database connection limit before deployment.
 
 ## WebSocket Considerations
 
-If your service uses WebSockets (Socket.IO in my case), scaling events create additional challenges.
+For a service using WebSockets, scaling events also affect client connections.
 
 ### Graceful Handling
 
@@ -203,7 +201,7 @@ byte_match_statement {
 }
 ```
 
-I once spent an hour debugging why WebSocket connections worked in dev but failed in production. The WAF was blocking `/socket.io` requests because they were not in the allowlist. The error manifested as a timeout rather than a clear 403, which made it difficult to diagnose.
+In this example, the allowlist needs to cover the initial HTTP request to `/socket.io` before the connection can upgrade to WebSocket.
 
 ## Testing Checklist
 

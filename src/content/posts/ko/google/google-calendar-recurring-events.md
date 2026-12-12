@@ -2,7 +2,7 @@
 title: 'Google Calendar API: 반복 일정 업데이트'
 description: '반복 일정에서 "이 일정만", "이후 모든 일정", "전체 일정" 업데이트를 처리하는 방법이에요.'
 date: 2026-01-23T00:00:00.000Z
-updated: '2026-07-13'
+updated: '2026-12-13'
 tags:
   - backend
   - google-api
@@ -12,7 +12,7 @@ draft: false
 lang: ko
 source_lang: en
 source_slug: google-calendar-recurring-events
-source_updated: '2026-07-13'
+source_updated: '2026-12-13'
 translation_date: '2026-07-13'
 references:
   - url: >-
@@ -21,9 +21,7 @@ references:
     type: official
 ---
 
-캘린더 동기화 기능을 이틀 동안 디버깅하고 나서야 Google Calendar API가 반복 일정 업데이트를 완전히 다른 세 가지 방식으로 처리한다는 걸 알았어요. "이 일정", "전체 일정", "이후 모든 일정"이라고 뜨는 그 dropdown이 사실은 서로 다른 세 개의 API 흐름으로 이어지는데, 하나라도 잘못 다루면 시리즈 전체가 망가져요.
-
-시작하기 전에 알았더라면 좋았을 내용을 정리했어요.
+매주 반복되는 회의에서 이번 주 회의만 옮기려면 인스턴스 하나를 수정하면 돼요. 다음 주부터 회의 시간을 바꾸려면 시리즈를 둘로 나눠야 해요. 캘린더를 동기화할 때는 사용자가 선택한 변경 범위부터 확인해요.
 
 ## 세 가지 업데이트 유형
 
@@ -167,4 +165,4 @@ Google Calendar API로 반복 일정을 다루는 건 결국 일곱 가지 원�
 6. `_R` 서브 시리즈는 진짜 시리즈예요. PUT이 아니라 PATCH로 다루고, 로컬 RRULE이 바뀌었으면 recurrence 필드를 항상 보내세요. 안 그러면 provider 상태가 내 상태와 어긋나요.
 7. sync는 provider 상태를 비출 뿐, provider의 삭제를 만들어내지 않아요. provider에서 데이터가 사라지면 incoming sync가 아니라 밖으로 나가는 write-back 경로를 쫓으세요.
 
-Google Calendar API 문서가 이 개념들을 다루긴 하지만, 저 세 개짜리 dropdown 뒤에 얼마나 많은 복잡함이 숨어 있는지는 잘 강조하지 않아요. 분할 작업 하나가 나머지 둘을 합친 것보다 제대로 구현하는 데 더 오래 걸렸어요. 캘린더 통합을 만든다면 "전체 일정"과 "이 일정만"부터 시작해서, 그 둘을 제대로 동작시키고 test까지 끝낸 다음에 "이후 모든 일정"에 손대세요.
+분할 동작을 테스트할 때는 매주 반복되는 회의 중 한 회차만 시간을 미리 바꿔 두면 좋아요. 시리즈를 나눈 뒤에도 그 회차가 바꿔 둔 날짜와 시간에 표시되는지 확인할 수 있어요.

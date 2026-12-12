@@ -2,7 +2,7 @@
 title: AWS Security Groups Fundamentals
 description: 'Security Groups are virtual firewalls for AWS resources, controlling inbound'
 date: 2025-04-29T00:00:00.000Z
-updated: '2026-03-22'
+updated: '2026-12-13'
 tags:
   - aws
   - security
@@ -22,9 +22,7 @@ references:
 source_content_hash: 88b5444b017f7b032005907add32fb36251eacd9a193bcfa4e6b06e0dd85bc99
 ---
 
-I spent two hours debugging why my ECS tasks could not reach the RDS database, even though both resources were in the same VPC and the connection string was correct. The application logs showed connection timeouts -- not authentication failures, not DNS resolution errors, timeouts. The root cause was a missing ingress rule on the database security group. I had allowed traffic from the VPC CIDR block, but the ECS tasks were running in a different subnet range than I assumed.
-
-Security groups are the most common source of "it works locally but not on AWS" problems. They are also the most common finding in AWS security audits when configured too permissively. Understanding them well is not optional. It is the difference between debugging infrastructure issues in minutes versus hours.
+An ECS task can have a route to an RDS database in the same VPC and still time out. For a PostgreSQL connection on port `5432`, one place to look is the database security group. Does its inbound rule allow traffic from the security group attached to the task?
 
 ---
 
