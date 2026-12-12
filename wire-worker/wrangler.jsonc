@@ -1,0 +1,16 @@
+{
+	"$schema": "../node_modules/wrangler/config-schema.json",
+	"name": "brandonwie-ai-wire",
+	"main": "./index.ts",
+	"compatibility_date": "2026-11-23",
+	"workers_dev": false,
+	"preview_urls": false,
+	"routes": [
+		{ "pattern": "brandonwie.dev/api/wire/*", "zone_name": "brandonwie.dev" },
+		{ "pattern": "www.brandonwie.dev/api/wire/*", "zone_name": "brandonwie.dev" },
+	],
+	"durable_objects": { "bindings": [{ "name": "ARCHIVE", "class_name": "WireArchive" }] },
+	"exports": { "WireArchive": { "type": "durable-object", "storage": "sqlite" } },
+	"triggers": { "crons": ["13 * * * *"] },
+	"observability": { "enabled": true },
+}

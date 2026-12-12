@@ -215,6 +215,33 @@ function adrBaselines() {
 	return { checked: rows.length, failures };
 }
 
+function wireSelectSpacing() {
+	const controls = [...document.querySelectorAll('.wire-history select')];
+	const failures = [];
+	for (const control of controls) {
+		const field = getComputedStyle(control);
+		const arrow = getComputedStyle(control.parentElement, '::after');
+		const sample = document.createElement('span');
+		sample.style.cssText = 'position:absolute;white-space:nowrap';
+		sample.style.font = field.font;
+		sample.style.letterSpacing = field.letterSpacing;
+		sample.textContent = control.selectedOptions[0].text;
+		document.body.appendChild(sample);
+		const room =
+			control.clientWidth - parseFloat(field.paddingLeft) - parseFloat(field.paddingRight);
+		const text = sample.getBoundingClientRect().width;
+		sample.remove();
+		if (
+			arrow.content === 'none' ||
+			!(parseFloat(arrow.right) >= 12) ||
+			arrow.pointerEvents !== 'none'
+		)
+			failures.push('Missing or misplaced select arrow for ' + control.value);
+		if (room + 1 < text) failures.push('Clipped selection for ' + control.value);
+	}
+	return { checked: controls.length, failures };
+}
+
 function noSideScroll() {
 	// innerWidth follows the zoom a phone applies to fit wide content; the
 	// root's clientWidth stays the layout width.
@@ -236,6 +263,14 @@ function noSideScroll() {
 }
 
 const PAGES = [
+	...['/wire/archive', '/ko/wire/archive', '/wire/models', '/ko/wire/models'].map((path) => ({
+		path,
+		viewport: { width: 320, height: 760, label: '320' },
+		checks: [
+			['select arrows have an inset and leave room for the value', wireSelectSpacing],
+			['the archive has no sideways page scroll', noSideScroll],
+		],
+	})),
 	{
 		path: '/',
 		viewport: DESKTOP,

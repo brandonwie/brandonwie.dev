@@ -45,6 +45,7 @@ export function shellCopy(locale: Locale) {
 		switchToKorean: m.language_switch_to_korean({}, { locale }),
 		theme: m.theme_toggle({}, { locale }),
 		footerNavigation: m.footer_navigation_label({}, { locale }),
+		privacy: m.privacy_title({}, { locale }),
 		feed: m.social_feed_title({}, { locale }),
 		shortcuts: {
 			title: m.shortcuts_title({}, { locale }),
@@ -119,10 +120,10 @@ export type ArticleCopy = ReturnType<typeof articleCopy>;
 
 export function systemCopy(locale: Locale) {
 	return {
-		pageTitle: `${m.system_3b_title({}, { locale })} | Brandon Wie`,
+		pageTitle: `${m.system_index_title({}, { locale })} | Brandon Wie`,
 		pageDescription: m.system_3b_meta_description({}, { locale }),
 		subtitle: m.system_3b_subtitle({}, { locale }),
-		title: m.system_3b_title({}, { locale }),
+		title: m.system_index_title({}, { locale }),
 		indexIntro: m.system_3b_index_intro({}, { locale }),
 		openHub: m.system_3b_open_hub({}, { locale }),
 	};

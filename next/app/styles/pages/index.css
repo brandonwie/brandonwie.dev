@@ -1,5 +1,16 @@
 /* The home page: introduction, search and filters, one row per post. */
 @layer components {
+	.index__wire {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 1.45rem;
+		font-size: 0.9375rem;
+	}
+	.index__wire a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+	}
 	.index__head {
 		display: grid;
 		gap: 0.875rem;

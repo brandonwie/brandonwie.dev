@@ -1,6 +1,7 @@
 import { wireCopy } from '@/i18n/copy';
 import type { Locale } from '@/i18n/locale';
 import { Wire } from './Wire';
+import { WireNav } from './WireNav';
 
 /**
  * `/wire` (or `/ko/wire`): the build renders the heading, the explanation and
@@ -17,6 +18,7 @@ export function WirePage({ locale }: { locale: Locale }) {
 				<h1>{copy.title}</h1>
 				<p className="wire__lede">{copy.lede}</p>
 			</header>
+			<WireNav locale={locale} active="live" />
 			<noscript>
 				<p className="wire__empty">{copy.noscript}</p>
 			</noscript>

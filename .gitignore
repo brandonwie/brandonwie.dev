@@ -27,6 +27,8 @@ next/CLAUDE.md
 .env.*
 !.env.example
 
+wire-worker/.wrangler/
+
 # Cloudflare Pages local dev secrets (`wrangler pages dev`)
 .dev.vars
 

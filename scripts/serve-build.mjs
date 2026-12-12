@@ -91,8 +91,28 @@ function readRedirects(dir) {
 
 const redirects = readRedirects(buildDir);
 
-const server = createServer((req, res) => {
+const server = createServer(async (req, res) => {
 	const url = new URL(req.url ?? '/', `http://127.0.0.1:${port}`);
+	// Opt in only for a paired local preview. The static export never needs a worker to build.
+	if (
+		process.env.WIRE_PREVIEW === '1' &&
+		/^\/api\/wire\/(archive|models|status)$/.test(url.pathname)
+	) {
+		try {
+			const upstream = await fetch('http://127.0.0.1:8791' + url.pathname + url.search, {
+				signal: AbortSignal.timeout(8_000),
+			});
+			res.writeHead(upstream.status, {
+				'content-type': 'application/json',
+				'cache-control': 'no-store',
+			});
+			res.end(await upstream.text());
+		} catch {
+			res.writeHead(503, { 'content-type': 'application/json' });
+			res.end('{}');
+		}
+		return;
+	}
 	if (url.pathname === '/__viewport') {
 		res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
 		res.end(viewportPage(url));

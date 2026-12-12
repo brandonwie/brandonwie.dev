@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 
 import type { Locale } from '@/i18n/locale';
+import { historyCopy } from '@/i18n/history-copy';
 import * as m from '../paraglide/messages.js';
 import { getAboutContent } from '../../../src/lib/data/about';
 import {
@@ -108,6 +109,15 @@ export function generateHomeMetadata(locale: Locale): Metadata {
 	});
 }
 
+export function generatePrivacyMetadata(locale: Locale): Metadata {
+	return generateStudySeoMetadata({
+		pageTitle: m.privacy_title({}, { locale }) + ' | Brandon Wie',
+		description: m.privacy_description({}, { locale }),
+		basePath: '/privacy',
+		locale,
+	});
+}
+
 export function generateAboutMetadata(locale: Locale): Metadata {
 	const content = getAboutContent(locale);
 	return generateStudySeoMetadata({
@@ -121,9 +131,19 @@ export function generateAboutMetadata(locale: Locale): Metadata {
 
 export function generateSystemMetadata(locale: Locale): Metadata {
 	return generateStudySeoMetadata({
-		pageTitle: `${m.system_3b_title({}, { locale })} | Brandon Wie`,
-		description: m.system_3b_meta_description({}, { locale }),
+		pageTitle: `${m.system_index_title({}, { locale })} | Brandon Wie`,
+		description: m.system_3b_index_intro({}, { locale }),
 		basePath: '/system',
+		locale,
+	});
+}
+
+export function generateHistoryMetadata(locale: Locale, section: 'archive' | 'models'): Metadata {
+	const copy = historyCopy(locale);
+	return generateStudySeoMetadata({
+		pageTitle: (section === 'archive' ? copy.archiveTitle : copy.modelTitle) + ' | Brandon Wie',
+		description: section === 'archive' ? copy.archiveIntro : copy.modelIntro,
+		basePath: '/wire/' + section,
 		locale,
 	});
 }

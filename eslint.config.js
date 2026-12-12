@@ -44,6 +44,7 @@ export default ts.config(
 			// Git-ignored scratch space (the retired migration harness left copies
 			// here); linting it would make `pnpm lint` depend on leftovers.
 			'tmp/',
+			'wire-worker/.wrangler/',
 		],
 	},
 );

@@ -12,3 +12,6 @@ project.inlang/
 .worktrees/
 pnpm-lock.yaml
 src/lib/data/system-snapshot.json
+src/lib/data/wire-edition.json
+wire-worker/.wrangler/
+tmp/

@@ -5,6 +5,7 @@ import { listPosts, type LocalizedPost } from '@/content/post-list';
 import { titleNodes } from '@/content/title';
 import { base, postHref } from '@/data/nav';
 import { indexCopy } from '@/i18n/copy';
+import { historyCopy } from '@/i18n/history-copy';
 import type { Locale } from '@/i18n/locale';
 import { homeJsonLd } from '@/seo/metadata';
 import { SITE_NAME } from '../../../src/lib/seo';
@@ -41,6 +42,7 @@ function categoryCounts(posts: LocalizedPost[]): Array<{ name: string; count: nu
  */
 export function PostIndex({ locale }: { locale: Locale }) {
 	const copy = indexCopy(locale);
+	const wire = historyCopy(locale);
 	const posts = listPosts(locale);
 
 	return (
@@ -52,6 +54,14 @@ export function PostIndex({ locale }: { locale: Locale }) {
 					<p>{copy.bio}</p>{' '}
 					<AppLink className="text-link" href={`${base(locale)}/about`}>
 						{copy.aboutMore}
+					</AppLink>
+				</div>
+				<div className="index__wire">
+					<AppLink className="text-link" href={base(locale) + '/wire/archive'}>
+						{wire.indexLink}
+					</AppLink>
+					<AppLink className="text-link" href={base(locale) + '/wire/models'}>
+						{wire.indexModels}
 					</AppLink>
 				</div>
 			</header>

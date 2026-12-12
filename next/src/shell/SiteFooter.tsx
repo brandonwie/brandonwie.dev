@@ -39,6 +39,7 @@ export function SiteFooter({
 						X
 					</a>
 					<a href={`mailto:${SOCIAL.email}`}>Email</a>
+					<AppLink href={`${prefix}/privacy`}>{copy.privacy}</AppLink>
 				</nav>
 				{children}
 			</div>

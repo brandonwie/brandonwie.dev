@@ -8,9 +8,10 @@ Next.js (App Router, static export) and served by Cloudflare Pages.
 - The home page is the whole post index: one search box (titles at once, full
   text through Pagefind), category tabs, tag filters, and the filter state in
   the address
-- An AI wire page (`/wire`): the last 48 hours of AI news as a spiral and a
-  list. The reader's browser reads Hacker News, Hugging Face and Bluesky
-  directly, with no server and no key
+- AI Wire shows the latest 48 hours of Hacker News, Hugging Face and Bluesky
+  in a live spiral. A separate [archive service](wire-worker/README.md) preserves
+  dated publication links, paper features and model rankings. The static
+  blog and its dated selections work without the service.
 - Light and dark themes from one token set; follows the system and has a switch
 - Single-key shortcuts (`/` search, `j` `k` rows, `t` theme, `?` the full list)
 - Post page with contents, reading progress, copy buttons, previous and next
@@ -89,20 +90,23 @@ See [docs/TRANSLATION.md](docs/TRANSLATION.md) for translation guidelines.
 
 ## URL Structure
 
-| Route                 | Description                                           |
-| --------------------- | ----------------------------------------------------- |
-| `/`                   | English post index (`?q=`, `?category=`, `?tag=`)     |
-| `/posts/{slug}`       | English post                                          |
-| `/posts/{slug}.md`    | The same post as Markdown                             |
-| `/ko`                 | Korean post index                                     |
-| `/ko/posts/{slug}`    | Korean post (falls back to English if not translated) |
-| `/ko/posts/{slug}.md` | The Korean post as Markdown                           |
-| `/about`              | About, with the projects and contact sections         |
-| `/wire`, `/ko/wire`   | Live AI news: a 48-hour spiral and a list             |
-| `/study`, `/system`   | Study notes and the B3 system map                     |
-| `/rss.xml`            | English RSS feed                                      |
-| `/ko/rss.xml`         | Korean RSS feed                                       |
-| `/llms.txt`           | Index of the Markdown files                           |
+| Route                                      | Description                                           |
+| ------------------------------------------ | ----------------------------------------------------- |
+| `/`                                        | English post index (`?q=`, `?category=`, `?tag=`)     |
+| `/posts/{slug}`                            | English post                                          |
+| `/posts/{slug}.md`                         | The same post as Markdown                             |
+| `/ko`                                      | Korean post index                                     |
+| `/ko/posts/{slug}`                         | Korean post (falls back to English if not translated) |
+| `/ko/posts/{slug}.md`                      | The Korean post as Markdown                           |
+| `/about`                                   | About, with the projects and contact sections         |
+| `/wire`, `/ko/wire`                        | Live AI news in a 48-hour spiral and list             |
+| `/wire/archive` and its Korean counterpart | Search by publication month, source, date or title    |
+| `/wire/models` and its Korean counterpart  | Changes between two Arena editions                    |
+| `/privacy`, `/ko/privacy`                  | Storage, analytics and third-party requests           |
+| `/study`, `/system`                        | Study notes and the B3 system map                     |
+| `/rss.xml`                                 | English RSS feed                                      |
+| `/ko/rss.xml`                              | Korean RSS feed                                       |
+| `/llms.txt`                                | Index of the Markdown files                           |
 
 `public/_redirects` keeps the retired addresses working: `/posts`, `/tags`,
 `/search`, `/projects`, `/contact`, `/stats` and `/system/3b`.
@@ -119,6 +123,7 @@ src/
 │   └── ko/          # Korean translations
 ├── app.css          # Design tokens and shared styles (see DESIGN.md)
 └── lib/             # Shared data, site constants, remark TOC plugin
+wire-worker/         # Scheduled feed collection and three read-only endpoints
 public/              # Static files (next/public entries link here)
 messages/
 ├── en.json          # English UI strings

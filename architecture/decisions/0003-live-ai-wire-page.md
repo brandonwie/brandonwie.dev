@@ -1,10 +1,11 @@
 ---
 tags: [architecture, adr, decision, ai-wire, live-data, design-system]
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-12
 status: completed
 related:
   - ./0002-v2-text-first-blog.md
+  - ./0004-ai-wire-history.md
   - ../../DESIGN.md
   - ../../README.md
 when_used: Read before a change to the AI wire page (`/wire`), its sources or its motion.
@@ -16,6 +17,9 @@ when_used: Read before a change to the AI wire page (`/wire`), its sources or it
 brandonwie.dev #94, "feat(wire): add a live AI news page with a 48-hour spiral"
 **Extends:** [ADR-0002](./0002-v2-text-first-blog.md) (adds one motion
 exception)
+
+[ADR-0004](./0004-ai-wire-history.md) extends the Wire with persistent history.
+The original live view retains the client-only architecture below.
 
 ## Context
 

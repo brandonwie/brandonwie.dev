@@ -86,7 +86,10 @@ function byRecentActivity(a: FeedPost, b: FeedPost): number {
 const staticPages = [
 	{ en: '', ko: '/ko', priority: '1.0' },
 	{ en: '/about', ko: '/ko/about', priority: '0.8' },
+	{ en: '/privacy', ko: '/ko/privacy', priority: '0.3' },
 	{ en: '/wire', ko: '/ko/wire', priority: '0.6' },
+	{ en: '/wire/archive', ko: '/ko/wire/archive', priority: '0.6' },
+	{ en: '/wire/models', ko: '/ko/wire/models', priority: '0.7' },
 	{ en: '/study', ko: '/ko/study', priority: '0.8' },
 	{ en: '/study/dsa-i', ko: '/ko/study/dsa-i', priority: '0.7' },
 	{ en: '/study/dsa-ii', ko: '/ko/study/dsa-ii', priority: '0.7' },
