@@ -12,7 +12,7 @@
 		"preview": "node scripts/serve-build.mjs next/build 4173",
 		"cf:preview": "pnpm build && wrangler pages dev next/build",
 		"wire:dev": "wrangler dev --config wire-worker/wrangler.jsonc --local --ip 127.0.0.1 --port 8791 --test-scheduled --persist-to tmp/wire-state",
-		"wire:check": "tsc -p wire-worker/tsconfig.json",
+		"wire:check": "tsc6 -p wire-worker/tsconfig.json",
 		"wire:test": "tsx --test --test-concurrency=2 wire-worker/*.test.ts",
 		"search:preview": "corepack pnpm run build && corepack pnpm run preview",
 		"check": "node scripts/check-contrast.mjs && pnpm check:next && pnpm wire:check",
