@@ -62,17 +62,7 @@ function contentLocaleOf(locale: Locale, isFallback: boolean): Locale {
 	return isFallback ? 'en' : locale;
 }
 
-/**
- * The post a route renders, and whether it is the English fallback.
- *
- * The Korean route tries Korean first and falls through to the English body
- * under the Korean URL when no Korean post exists.
- *
- * A DRAFTED translation is not a missing one: a retired Korean post withdraws
- * the Korean URL instead of quietly serving English in its place. `loadPost`
- * returns null for both cases, so existence is re-checked with `findPostFile`
- * to tell them apart.
- */
+/** Loads a post with ad injection for non-fallback article routes only. */
 const loadArticlePost = cache((slug: string, locale: Locale) => {
 	const routePath = articlePath(slug, locale);
 	if (!isAdEligibleRoute(routePath)) return loadPostWithAds(slug, locale);
@@ -85,6 +75,17 @@ const loadArticlePost = cache((slug: string, locale: Locale) => {
 	});
 });
 
+/**
+ * The post a route renders, and whether it is the English fallback.
+ *
+ * The Korean route tries Korean first and falls through to the English body
+ * under the Korean URL when no Korean post exists.
+ *
+ * A DRAFTED translation is not a missing one: a retired Korean post withdraws
+ * the Korean URL instead of quietly serving English in its place. `loadPost`
+ * returns null for both cases, so existence is re-checked with `findPostFile`
+ * to tell them apart.
+ */
 async function resolveArticle(slug: string, locale: Locale) {
 	const requested = await loadArticlePost(slug, locale);
 	if (requested) return { post: requested, isFallback: false };
