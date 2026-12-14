@@ -317,6 +317,73 @@
 		min-height: 2rem;
 	}
 
+	/*
+	  Keep pending ad slots in normal block flow with zero chrome so AdSense can
+	  measure `availableWidth > 0`, while ad-blocked readers never see empty framed
+	  boxes. Reveal the frame and label only once AdSense reports a fill.
+	*/
+	.ad-slot {
+		max-width: var(--measure);
+		margin-block: 0;
+		padding: 0;
+		border: 0;
+		background-color: transparent;
+		overflow-x: clip;
+	}
+
+	.prose .ad-slot {
+		margin-block: 0;
+	}
+
+	.ad-slot__label {
+		display: none;
+		margin: 0 0 0.5rem;
+	}
+
+	.ad-slot[data-ad-state='filled'],
+	.ad-slot:has(ins.adsbygoogle[data-ad-status='filled']) {
+		margin-block: 2rem;
+		padding: 0.75rem 1rem 1rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background-color: var(--surface);
+		contain: style;
+	}
+
+	.prose .ad-slot[data-ad-state='filled'],
+	.prose .ad-slot:has(ins.adsbygoogle[data-ad-status='filled']) {
+		margin-block: 2rem;
+	}
+
+	.ad-slot--multiplex[data-ad-state='filled'],
+	.ad-slot--multiplex:has(ins.adsbygoogle[data-ad-status='filled']) {
+		margin-top: 3rem;
+		margin-bottom: 0;
+	}
+
+	.ad-slot[data-ad-state='filled'] .ad-slot__label,
+	.ad-slot:has(ins.adsbygoogle[data-ad-status='filled']) .ad-slot__label {
+		display: block;
+	}
+
+	.ad-slot__body {
+		width: 100%;
+		overflow-x: clip;
+	}
+
+	.ad-slot ins.adsbygoogle {
+		max-width: 100%;
+	}
+
+	.ad-slot ins.adsbygoogle[data-ad-status='unfilled'] {
+		display: none !important;
+	}
+
+	.ad-slot:has(ins.adsbygoogle[data-ad-status='unfilled']),
+	.ad-slot[data-ad-state='unfilled'] {
+		display: none;
+	}
+
 	@media (width < 40rem) {
 		.post__meta {
 			display: grid;
@@ -356,6 +423,7 @@
 		.toc,
 		.post__foot,
 		.post-nav,
+		.ad-slot,
 		.comments,
 		.code__copy {
 			display: none !important;

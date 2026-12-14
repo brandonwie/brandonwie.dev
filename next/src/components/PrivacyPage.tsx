@@ -28,6 +28,8 @@ export function PrivacyPage({ locale }: { locale: Locale }) {
 			<p>{m.privacy_archive({}, { locale })}</p>
 			<h2>{m.privacy_ad_title({}, { locale })}</h2>
 			<p>{m.privacy_ads({}, { locale })}</p>
+			<p>{m.privacy_ads_cookies({}, { locale })}</p>
+			<p>{m.privacy_ads_consent({}, { locale })}</p>
 			<ul>
 				<li>
 					<a href={`https://policies.google.com/technologies/partner-sites?hl=${locale}`}>

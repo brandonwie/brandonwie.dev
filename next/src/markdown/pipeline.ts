@@ -9,11 +9,12 @@ import { Fragment } from 'react';
 import { jsx, jsxs } from 'react/jsx-runtime';
 import matter from 'gray-matter';
 import type { Element, Root as HastRoot } from 'hast';
-import type { ReactElement } from 'react';
+import type { ComponentType, ReactElement } from 'react';
 import { EXIT, SKIP, visit } from 'unist-util-visit';
 import { VFile } from 'vfile';
 import type { BundledLanguage } from 'shiki';
 
+import { injectArticleAds, type ArticleAdPlan } from '../ads/article-ad-plan';
 import { remarkMermaidNode } from './plugins/remark-mermaid-node';
 import { educateSource } from './plugins/remark-smart-typography';
 import { remarkTocExtract } from '../../../src/lib/plugins/remark-toc-extract.js';
@@ -25,12 +26,28 @@ export interface Heading {
 	id: string;
 }
 
+export interface ArticleAdSlotElementProps {
+	variant: 'display' | 'in-article' | 'multiplex';
+	client: string;
+	slot: string;
+	slotkey: string;
+	label: string;
+}
+
+export interface ArticleAdInjectionOptions {
+	slug: string;
+	clientId: string;
+	label: string;
+	component: ComponentType<ArticleAdSlotElementProps>;
+}
+
 export interface RenderedMarkdown {
 	/** React elements, not an HTML string: Mermaid has to be a real component. */
 	content: ReactElement;
 	/** Frontmatter, parsed separately and merged with what the plugins compute. */
 	frontmatter: Record<string, unknown>;
 	headings: Heading[];
+	adPlan?: ArticleAdPlan;
 }
 
 export type ParsedMarkdownSource = Pick<matter.GrayMatterFile<string>, 'data' | 'content'>;
@@ -196,7 +213,10 @@ function rehypeReadingBlocks({ copyLabel }: { copyLabel: string }) {
  */
 export async function renderMarkdown(
 	source: string | ParsedMarkdownSource,
-	{ copyLabel = 'Copy' }: { copyLabel?: string } = {},
+	{
+		copyLabel = 'Copy',
+		articleAds,
+	}: { copyLabel?: string; articleAds?: ArticleAdInjectionOptions } = {},
 ): Promise<RenderedMarkdown> {
 	const { data: frontmatter, content: raw } = typeof source === 'string' ? matter(source) : source;
 	// Typography is applied to the SOURCE, before this pipeline parses it, with
@@ -238,11 +258,21 @@ export async function renderMarkdown(
 	const hast = await processor.run(processor.parse(vfile), vfile);
 	const data = (vfile.data.fm ?? {}) as Record<string, unknown>;
 
+	const adPlan = articleAds
+		? injectArticleAds(hast, {
+				slug: articleAds.slug,
+				clientId: articleAds.clientId,
+				label: articleAds.label,
+			})
+		: undefined;
+
 	const element = toJsxRuntime(hast, {
 		Fragment,
 		jsx,
 		jsxs,
-		components: { 'mermaid-diagram': Mermaid },
+		components: articleAds
+			? { 'mermaid-diagram': Mermaid, 'article-ad-slot': articleAds.component }
+			: { 'mermaid-diagram': Mermaid },
 		passKeys: true,
 		passNode: false,
 	});
@@ -251,5 +281,6 @@ export async function renderMarkdown(
 		content: element,
 		frontmatter: data,
 		headings: (data.headings as Heading[]) ?? [],
+		adPlan,
 	};
 }

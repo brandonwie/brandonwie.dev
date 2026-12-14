@@ -1,7 +1,16 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 
+import {
+	ADSENSE_SLOTS,
+	adSenseScriptUrl,
+	isAdEligibleRoute,
+	readAdSenseClientId,
+} from '@/ads/adsense-config';
+import { AdSenseUnit } from '@/components/AdSenseUnit';
 import { AppLink } from '@/components/AppLink';
+import { ArticleAdLifecycle } from '@/components/ArticleAdLifecycle';
 import { CodeCopy } from '@/components/CodeCopy';
 import { CopyButton } from '@/components/CopyButton';
 import { Giscus } from '@/components/Giscus';
@@ -21,7 +30,7 @@ import { articlePath, sourceDate } from './article-contract';
 import { articleJsonLd } from './article-json-ld';
 import { formatDateLong } from './date';
 import { listPosts, type LocalizedPost } from './post-list';
-import { findPostFile, listPostSlugs, loadPost, type Locale } from './posts';
+import { findPostFile, listPostSlugs, loadPost, loadPostWithAds, type Locale } from './posts';
 import { titleNodes } from './title';
 
 import '../../app/styles/pages/post.css';
@@ -53,6 +62,19 @@ function contentLocaleOf(locale: Locale, isFallback: boolean): Locale {
 	return isFallback ? 'en' : locale;
 }
 
+/** Loads a post with ad injection for non-fallback article routes only. */
+const loadArticlePost = cache((slug: string, locale: Locale) => {
+	const routePath = articlePath(slug, locale);
+	if (!isAdEligibleRoute(routePath)) return loadPostWithAds(slug, locale);
+	const clientId = readAdSenseClientId();
+	return loadPostWithAds(slug, locale, {
+		slug: `${locale}-${slug}`,
+		clientId,
+		label: articleCopy(locale).advertisement,
+		component: AdSenseUnit,
+	});
+});
+
 /**
  * The post a route renders, and whether it is the English fallback.
  *
@@ -65,12 +87,13 @@ function contentLocaleOf(locale: Locale, isFallback: boolean): Locale {
  * to tell them apart.
  */
 async function resolveArticle(slug: string, locale: Locale) {
-	const requested = await loadPost(slug, locale);
+	const requested = await loadArticlePost(slug, locale);
 	if (requested) return { post: requested, isFallback: false };
 	if (locale !== 'ko') return { post: null, isFallback: false };
 	// The Korean file exists but did not load: it is drafted, so 404 rather than
 	// fall back.
 	if (findPostFile(slug, 'ko') !== null) return { post: null, isFallback: false };
+	// Korean fallback routes serve `noindex` English duplicates: keep them ad-free.
 	const english = await loadPost(slug, 'en');
 	return { post: english, isFallback: english !== null };
 }
@@ -169,6 +192,8 @@ export async function Article({ slug, locale }: { slug: string; locale: Locale }
 	const meta = post.frontmatter;
 	const copy = articleCopy(locale);
 	const contentLocale = contentLocaleOf(locale, isFallback);
+	const routePath = articlePath(slug, locale);
+	const adClientId = !isFallback && isAdEligibleRoute(routePath) ? readAdSenseClientId() : null;
 	const home = homeHref(locale);
 	const pageUrl = absoluteUrl(articlePath(slug, isFallback ? 'en' : locale));
 	const socialLinks = socialLinksBySlug[slug] ?? [];
@@ -210,6 +235,12 @@ export async function Article({ slug, locale }: { slug: string; locale: Locale }
 
 	return (
 		<>
+			{adClientId ? (
+				<>
+					<script async src={adSenseScriptUrl(adClientId)} crossOrigin="anonymous" />
+					<ArticleAdLifecycle />
+				</>
+			) : null}
 			<ReadingProgress label={copy.readingProgress} />
 			{/* The search facet follows the CONTENT: a Korean URL serving the English
 			   body is indexed as English. */}
@@ -372,6 +403,16 @@ export async function Article({ slug, locale }: { slug: string; locale: Locale }
 					</div>
 				) : null}
 			</nav>
+
+			{adClientId && post.adPlan?.includeMultiplex ? (
+				<AdSenseUnit
+					variant="multiplex"
+					client={adClientId}
+					slot={ADSENSE_SLOTS.multiplex}
+					slotkey={`${locale}-${slug}-multiplex`}
+					label={copy.advertisement}
+				/>
+			) : null}
 
 			<Giscus key={slug} slug={slug} locale={locale} title={copy.comments} />
 			<CodeCopy copiedLabel={copy.copied} />

@@ -4,9 +4,15 @@ import { join, relative, sep } from 'node:path';
 import matter from 'gray-matter';
 import { cache } from 'react';
 
+import type { ArticleAdPlan } from '../ads/article-ad-plan';
 import { articleCopy } from '../i18n/copy';
 import type { Locale } from '../i18n/locale';
-import { renderMarkdown, type Heading, type ParsedMarkdownSource } from '../markdown/pipeline';
+import {
+	renderMarkdown,
+	type ArticleAdInjectionOptions,
+	type Heading,
+	type ParsedMarkdownSource,
+} from '../markdown/pipeline';
 import { readingMinutes } from '../markdown/reading-time';
 
 /**
@@ -84,6 +90,7 @@ export interface LoadedPost {
 	readingTime: number;
 	headings: Heading[];
 	hasKoreanTranslation: boolean;
+	adPlan?: ArticleAdPlan;
 }
 
 function walk(dir: string, out: string[], directories: DirectoryStamp[]): string[] {
@@ -185,14 +192,21 @@ export function listPostSlugs(locale: Locale): string[] {
  * post that failed a content-integrity gate actually withdraws it" — the direct
  * URL has to stop working, not just the listings.
  */
-async function loadPostUncached(slug: string, locale: Locale): Promise<LoadedPost | null> {
+export async function loadPostWithAds(
+	slug: string,
+	locale: Locale,
+	articleAds?: ArticleAdInjectionOptions,
+): Promise<LoadedPost | null> {
 	const file = findPostFile(slug, locale);
 	if (!file) return null;
 
 	const parsed = readParsedPost(file);
 	if (parsed.data.draft === true) return null;
 
-	const rendered = await renderMarkdown(parsed, { copyLabel: articleCopy(locale).codeCopy });
+	const rendered = await renderMarkdown(parsed, {
+		copyLabel: articleCopy(locale).codeCopy,
+		articleAds,
+	});
 	const frontmatter = rendered.frontmatter as unknown as PostFrontmatter;
 
 	return {
@@ -203,10 +217,11 @@ async function loadPostUncached(slug: string, locale: Locale): Promise<LoadedPos
 		readingTime: parsed.readingTime,
 		headings: rendered.headings,
 		hasKoreanTranslation: findPostFile(slug, 'ko') !== null,
+		adPlan: rendered.adPlan,
 	};
 }
 
-export const loadPost = cache(loadPostUncached);
+export const loadPost = cache((slug: string, locale: Locale) => loadPostWithAds(slug, locale));
 
 export interface PublishedPost {
 	slug: string;
