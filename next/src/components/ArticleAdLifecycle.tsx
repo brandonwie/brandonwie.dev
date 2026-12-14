@@ -19,6 +19,8 @@ function hasAdScriptLoaded(): boolean {
  */
 export function ArticleAdLifecycle() {
 	useEffect(() => {
+		document.documentElement.dataset.articleScriptActive = '1';
+
 		const enforceAdFreeNonArticle = () => {
 			if (!isArticleRoute(window.location.pathname) && hasAdScriptLoaded()) {
 				window.location.replace(window.location.href);

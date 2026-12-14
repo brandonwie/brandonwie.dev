@@ -47,7 +47,11 @@ export function AppLink({
 			return;
 		}
 		const targetHref = event.currentTarget.getAttribute('href');
-		if (targetHref && shouldUseFullNavigation(window.location.pathname, targetHref)) {
+		if (
+			targetHref &&
+			document.documentElement.dataset.articleScriptActive === '1' &&
+			shouldUseFullNavigation(window.location.pathname, targetHref)
+		) {
 			event.preventDefault();
 			window.location.assign(targetHref);
 		}

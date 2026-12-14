@@ -22,9 +22,6 @@ export interface AdSenseUnitProps {
 
 type SlotStatus = 'pending' | 'filled' | 'unfilled';
 
-/** Collapse pending slots cleanly if the ad script is blocked and never loads. */
-const BLOCKED_SCRIPT_TIMEOUT_MS = 5000;
-
 /**
  * Track initialized `<ins>` DOM elements in-memory so React StrictMode double-effects
  * never call `adsbygoogle.push({})` twice on the same element (avoiding `TagError`).
@@ -35,10 +32,11 @@ const pushedSlots = new WeakSet<HTMLElement>();
  * Client-side Google AdSense manual unit.
  *
  * Renders exact AdSense markup for display (`auto`), in-article (`fluid`), and
- * multiplex (`autorelaxed`) units, keeps the slot in normal layout flow while
- * pending so AdSense measures `availableWidth > 0`, reveals the framed container
- * and label only once `data-ad-status="filled"` is reported, and collapses cleanly
- * when unfilled or when the ad script is blocked.
+ * multiplex (`autorelaxed`) units, keeps the slot in normal layout flow with zero
+ * visual chrome while pending so AdSense always measures `availableWidth > 0`
+ * (even on slow connections) while ad-blocked readers see no empty frame, reveals
+ * the framed container and label once `data-ad-status="filled"` is reported, and
+ * collapses via `hidden` when `data-ad-status="unfilled"` is reported.
  */
 export function AdSenseUnit({ variant, client, slot, slotkey, label }: AdSenseUnitProps) {
 	const insRef = useRef<HTMLModElement>(null);
@@ -73,14 +71,7 @@ export function AdSenseUnit({ variant, client, slot, slotkey, label }: AdSenseUn
 			}
 		}
 
-		const blockedTimer = window.setTimeout(() => {
-			if (!ins.getAttribute('data-ad-status') && !window.adsbygoogle?.loaded) {
-				setTracked({ key: slotkey, status: 'unfilled' });
-			}
-		}, BLOCKED_SCRIPT_TIMEOUT_MS);
-
 		return () => {
-			window.clearTimeout(blockedTimer);
 			observer.disconnect();
 		};
 	}, [slotkey]);
