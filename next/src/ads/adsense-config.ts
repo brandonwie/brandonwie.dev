@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { isArticleRoute } from '../content/article-contract';
+
 /** Live-verified Google AdSense manual ad unit slot IDs (ACTIVE in AdSense). */
 export const ADSENSE_SLOTS = {
 	display: '3945481726',
@@ -11,7 +13,6 @@ export const ADSENSE_SLOTS = {
 export type AdSenseSlotVariant = 'display' | 'in-article' | 'multiplex';
 
 const PUBLISHER_ID_RE = /^pub-\d{10,}$/;
-const ARTICLE_ROUTE_RE = /^(\/ko)?\/posts\/[^/]+$/;
 
 let cachedDefaultClientId: string | null = null;
 
@@ -93,8 +94,5 @@ export function adSenseScriptUrl(clientId: string): string {
  * returns false.
  */
 export function isAdEligibleRoute(pathname: string): boolean {
-	const cleanPath = pathname.split(/[?#]/, 1)[0] ?? '';
-	if (!ARTICLE_ROUTE_RE.test(cleanPath)) return false;
-	if (cleanPath.endsWith('.md')) return false;
-	return true;
+	return isArticleRoute(pathname);
 }

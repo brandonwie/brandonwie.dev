@@ -10,6 +10,7 @@ import {
 } from '@/ads/adsense-config';
 import { AdSenseUnit } from '@/components/AdSenseUnit';
 import { AppLink } from '@/components/AppLink';
+import { ArticleAdLifecycle } from '@/components/ArticleAdLifecycle';
 import { CodeCopy } from '@/components/CodeCopy';
 import { CopyButton } from '@/components/CopyButton';
 import { Giscus } from '@/components/Giscus';
@@ -29,7 +30,7 @@ import { articlePath, sourceDate } from './article-contract';
 import { articleJsonLd } from './article-json-ld';
 import { formatDateLong } from './date';
 import { listPosts, type LocalizedPost } from './post-list';
-import { findPostFile, listPostSlugs, loadPostWithAds, type Locale } from './posts';
+import { findPostFile, listPostSlugs, loadPost, loadPostWithAds, type Locale } from './posts';
 import { titleNodes } from './title';
 
 import '../../app/styles/pages/post.css';
@@ -91,7 +92,8 @@ async function resolveArticle(slug: string, locale: Locale) {
 	// The Korean file exists but did not load: it is drafted, so 404 rather than
 	// fall back.
 	if (findPostFile(slug, 'ko') !== null) return { post: null, isFallback: false };
-	const english = await loadArticlePost(slug, 'en');
+	// Korean fallback routes serve `noindex` English duplicates: keep them ad-free.
+	const english = await loadPost(slug, 'en');
 	return { post: english, isFallback: english !== null };
 }
 
@@ -190,7 +192,7 @@ export async function Article({ slug, locale }: { slug: string; locale: Locale }
 	const copy = articleCopy(locale);
 	const contentLocale = contentLocaleOf(locale, isFallback);
 	const routePath = articlePath(slug, locale);
-	const adClientId = isAdEligibleRoute(routePath) ? readAdSenseClientId() : null;
+	const adClientId = !isFallback && isAdEligibleRoute(routePath) ? readAdSenseClientId() : null;
 	const home = homeHref(locale);
 	const pageUrl = absoluteUrl(articlePath(slug, isFallback ? 'en' : locale));
 	const socialLinks = socialLinksBySlug[slug] ?? [];
@@ -233,7 +235,10 @@ export async function Article({ slug, locale }: { slug: string; locale: Locale }
 	return (
 		<>
 			{adClientId ? (
-				<script async src={adSenseScriptUrl(adClientId)} crossOrigin="anonymous" />
+				<>
+					<script async src={adSenseScriptUrl(adClientId)} crossOrigin="anonymous" />
+					<ArticleAdLifecycle />
+				</>
 			) : null}
 			<ReadingProgress label={copy.readingProgress} />
 			{/* The search facet follows the CONTENT: a Korean URL serving the English

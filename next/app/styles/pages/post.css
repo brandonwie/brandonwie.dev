@@ -317,28 +317,53 @@
 		min-height: 2rem;
 	}
 
+	/*
+	  Keep pending ad slots in normal block flow with zero chrome so AdSense can
+	  measure `availableWidth > 0`, while ad-blocked readers never see empty framed
+	  boxes. Reveal the frame and label only once AdSense reports a fill.
+	*/
 	.ad-slot {
 		max-width: var(--measure);
+		margin-block: 0;
+		padding: 0;
+		border: 0;
+		background-color: transparent;
+		overflow-x: clip;
+	}
+
+	.prose .ad-slot {
+		margin-block: 0;
+	}
+
+	.ad-slot__label {
+		display: none;
+		margin: 0 0 0.5rem;
+	}
+
+	.ad-slot[data-ad-state='filled'],
+	.ad-slot:has(ins.adsbygoogle[data-ad-status='filled']) {
 		margin-block: 2rem;
 		padding: 0.75rem 1rem 1rem;
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
 		background-color: var(--surface);
-		overflow-x: clip;
 		contain: style;
 	}
 
-	.prose .ad-slot {
+	.prose .ad-slot[data-ad-state='filled'],
+	.prose .ad-slot:has(ins.adsbygoogle[data-ad-status='filled']) {
 		margin-block: 2rem;
 	}
 
-	.ad-slot--multiplex {
+	.ad-slot--multiplex[data-ad-state='filled'],
+	.ad-slot--multiplex:has(ins.adsbygoogle[data-ad-status='filled']) {
 		margin-top: 3rem;
 		margin-bottom: 0;
 	}
 
-	.ad-slot__label {
-		margin: 0 0 0.5rem;
+	.ad-slot[data-ad-state='filled'] .ad-slot__label,
+	.ad-slot:has(ins.adsbygoogle[data-ad-status='filled']) .ad-slot__label {
+		display: block;
 	}
 
 	.ad-slot__body {

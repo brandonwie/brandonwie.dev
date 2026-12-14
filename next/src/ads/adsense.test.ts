@@ -20,6 +20,7 @@ import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
 import { SKIP, visit } from 'unist-util-visit';
 
+import { shouldUseFullNavigation } from '../content/article-contract';
 import { remarkMermaidNode } from '../markdown/plugins/remark-mermaid-node';
 import {
 	ADSENSE_SLOTS,
@@ -198,6 +199,26 @@ test('isAdEligibleRoute allows ONLY /posts/[slug] and /ko/posts/[slug]', () => {
 	]) {
 		assert.equal(isAdEligibleRoute(blocked), false, `expected ineligible: ${blocked}`);
 	}
+});
+
+test('shouldUseFullNavigation forces document reload only when leaving an article for a non-article route', () => {
+	assert.equal(shouldUseFullNavigation('/posts/redis-caching-patterns', '/'), true);
+	assert.equal(shouldUseFullNavigation('/posts/redis-caching-patterns', '/privacy'), true);
+	assert.equal(shouldUseFullNavigation('/posts/redis-caching-patterns', '/wire'), true);
+	assert.equal(shouldUseFullNavigation('/ko/posts/redis-caching-patterns', '/ko/privacy'), true);
+	assert.equal(shouldUseFullNavigation('/ko/posts/redis-caching-patterns', '/ko?tag=ai'), true);
+
+	assert.equal(
+		shouldUseFullNavigation('/posts/redis-caching-patterns', '/posts/uv-lock-best-practice'),
+		false,
+	);
+	assert.equal(
+		shouldUseFullNavigation('/ko/posts/redis-caching-patterns', '/ko/posts/uv-lock-best-practice'),
+		false,
+	);
+	assert.equal(shouldUseFullNavigation('/', '/posts/redis-caching-patterns'), false);
+	assert.equal(shouldUseFullNavigation('/', '/privacy'), false);
+	assert.equal(shouldUseFullNavigation('/wire', '/about'), false);
 });
 
 // --- 3. EN and KO ad-density scaling & <= 25% mobile safety margin ---
