@@ -114,6 +114,7 @@ export function articleCopy(locale: Locale) {
 		older: m.older_post({}, { locale }),
 		moreIn: (category: string) => m.more_in_category({ category }, { locale }),
 		comments: m.comments_title({}, { locale }),
+		advertisement: m.ad_label({}, { locale }),
 	};
 }
 

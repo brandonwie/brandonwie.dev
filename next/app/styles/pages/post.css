@@ -317,6 +317,48 @@
 		min-height: 2rem;
 	}
 
+	.ad-slot {
+		max-width: var(--measure);
+		margin-block: 2rem;
+		padding: 0.75rem 1rem 1rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background-color: var(--surface);
+		overflow-x: clip;
+		contain: style;
+	}
+
+	.prose .ad-slot {
+		margin-block: 2rem;
+	}
+
+	.ad-slot--multiplex {
+		margin-top: 3rem;
+		margin-bottom: 0;
+	}
+
+	.ad-slot__label {
+		margin: 0 0 0.5rem;
+	}
+
+	.ad-slot__body {
+		width: 100%;
+		overflow-x: clip;
+	}
+
+	.ad-slot ins.adsbygoogle {
+		max-width: 100%;
+	}
+
+	.ad-slot ins.adsbygoogle[data-ad-status='unfilled'] {
+		display: none !important;
+	}
+
+	.ad-slot:has(ins.adsbygoogle[data-ad-status='unfilled']),
+	.ad-slot[data-ad-state='unfilled'] {
+		display: none;
+	}
+
 	@media (width < 40rem) {
 		.post__meta {
 			display: grid;
@@ -356,6 +398,7 @@
 		.toc,
 		.post__foot,
 		.post-nav,
+		.ad-slot,
 		.comments,
 		.code__copy {
 			display: none !important;
