@@ -30,6 +30,9 @@ restating what the diff does, and anything under
 For each finding give `path:line`, the failure (input or state, then the wrong
 result) and a suggested fix. Tag a priority from P1 to P5:
 
+Start each finding with its level alone in bold, for example `**P4** title`. Do
+not put the title inside the bold span: `**P4: title**` reads as blocking.
+
 | Priority | Level                              | Meaning in this repository                                                                                                                                                                                                              |
 | -------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | P1       | Critical                           | Immediate action required: the build, static export or deploy fails, or the site does not work. Security holes, leaked secrets, any data loss or corruption, and any weakening of a guard are always P1, whatever the size of the diff. |
