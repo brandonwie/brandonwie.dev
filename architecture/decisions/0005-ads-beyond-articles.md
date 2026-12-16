@@ -71,10 +71,12 @@ body because the post has no translation.
    routes. A route that is not on the list renders no ad code, so a new route is
    ad-free until a line is added. A click from an ad route to an ad-free route
    loads a full document, so the ad script does not carry over.
-2. **Density.** Ad height stays at or under 25% of the mobile main content
-   height (`maxMobileDensity` in `next/src/ads/ad-budget.json`), with the anchor
-   ad counted once. Google sets no fixed number of units. Two units always have
-   at least one full content section between them.
+2. **Density.** The units of a page stay at or under 25% of the mobile main
+   content height, and the units with Google's anchor ad at or under 30%, the
+   [Better Ads](https://www.betterads.org/mobile-ad-density-higher-than-30/)
+   limit (`next/src/ads/ad-budget.json`). The layout check measures both. Google
+   sets no fixed number of units. Two units always have at least one full content
+   section between them.
 3. **Placement.**
    - The label is "Advertisements" in English and "광고" in Korean. Google
      allows "Advertisements" or "Sponsored Links"

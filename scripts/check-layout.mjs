@@ -331,7 +331,7 @@ function noSideScroll() {
  * density cap on a phone, sit apart from each other and from controls, and
  * take no space when they do not fill.
  */
-async function adUnitsHold({ units, heights, maxDensity, controls: pageControls }) {
+async function adUnitsHold({ units, heights, maxDensity, anchor, controls: pageControls }) {
 	const failures = [];
 	const settle = () =>
 		new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
@@ -445,6 +445,12 @@ async function adUnitsHold({ units, heights, maxDensity, controls: pageControls 
 		if (density > maxDensity)
 			failures.push(
 				`ads take ${(density * 100).toFixed(1)}% of the content (${Math.round(ads)} of ${Math.round(content + ads)}px), above ${maxDensity * 100}%`,
+			);
+		// Better Ads counts Google's anchor ad once; the units alone leave it out.
+		const withAnchor = (ads + anchor.height) / (content + ads);
+		if (units > 0 && withAnchor > anchor.maxDensity)
+			failures.push(
+				`ads and the anchor take ${(withAnchor * 100).toFixed(1)}% of the content, above ${anchor.maxDensity * 100}%`,
 			);
 	}
 
@@ -601,6 +607,10 @@ const PAGES = [
 						controls,
 						heights: AD_BUDGET.mobileUnitHeightPx,
 						maxDensity: viewport === PHONE ? AD_BUDGET.maxMobileDensity : null,
+						anchor: {
+							height: AD_BUDGET.anchorHeightPx,
+							maxDensity: AD_BUDGET.maxMobileDensityWithAnchor,
+						},
 					},
 				],
 			],
