@@ -157,7 +157,7 @@ path="/.well-known/acme-challenge/probe-$(date +%s)"
 for host in "$@"; do
   curl -s -o "body-$host.html" -w "%{http_code} %{content_type}  $host\n" "https://$host$path"
 done
-sha256sum body-*.html
+sha256sum body-*.html # stock macOS: shasum -a 256 body-*.html
 ```
 
 If the custom domain matches the `pages.dev` answer and not the `workers.dev` answer, Pages owns the path. I ran this script with curl 8.24 against three unrelated public hosts to confirm that it runs and prints status, content type and body hashes. The host names in the usage line are placeholders, so substitute your own.

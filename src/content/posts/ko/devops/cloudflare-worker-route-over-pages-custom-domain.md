@@ -148,7 +148,7 @@ path="/.well-known/acme-challenge/probe-$(date +%s)"
 for host in "$@"; do
   curl -s -o "body-$host.html" -w "%{http_code} %{content_type}  $host\n" "https://$host$path"
 done
-sha256sum body-*.html
+sha256sum body-*.html # stock macOS: shasum -a 256 body-*.html
 ```
 
 custom domain 응답이 `pages.dev` 응답과 같고 `workers.dev` 응답과 다르면 그 경로는 Pages가 맡고 있는 거예요. 이 script는 curl 8.24로 서로 관련 없는 공개 host 세 곳에 돌려서, 제대로 실행되고 status, content type, body hash를 출력하는지 확인했어요. 사용법 줄의 host 이름은 예시이니 각자 환경에 맞게 바꿔 쓰면 돼요.
