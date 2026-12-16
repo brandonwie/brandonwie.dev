@@ -341,7 +341,7 @@ test('PageAds and PageAdUnit render the loader, the lifecycle and one unit on ad
 			assert.ok(unit.includes('data-pagefind-ignore="true"'), unit);
 			assert.ok(unit.includes(`data-ad-client="${clientId}"`), unit);
 			assert.ok(unit.includes(`data-ad-slot="${slot}"`), unit);
-			assert.ok(unit.includes(locale === 'ko' ? '광고' : 'Advertisement'), unit);
+			assert.ok(unit.includes(locale === 'ko' ? '>광고<' : '>Advertisements<'), unit);
 			assert.equal(unit.includes('data-full-width-responsive="true"'), false, unit);
 			if (variant === 'display') assert.ok(unit.includes('data-full-width-responsive="false"'));
 		}

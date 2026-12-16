@@ -90,10 +90,10 @@ const AD_PAGES = [
 	{ path: '/about', units: 3 },
 	{ path: '/system/b3', units: 3, controls: '.s3b__graph, .s3b__adrscroll' },
 	{ path: '/wire', units: 1, controls: '.wire-nav a, .wire-field__svg, .wire__list a' },
-	{ path: '/wire/archive', units: 2, controls: '.wire-nav a, .archive-day a, .wire-notes a' },
+	{ path: '/wire/archive', units: 1, controls: '.wire-nav a, .archive-day a, .wire-notes a' },
 	{
 		path: '/wire/models',
-		units: 2,
+		units: 1,
 		controls: '.wire-nav a, .rank-table, .wire-case a, .wire-notes a',
 	},
 	{ path: '/study', units: 1 },
@@ -547,11 +547,24 @@ function noAdCode() {
 	return { checked: 1, failures };
 }
 
-/** A filtered list, and a visit to the search box, must request no list units. */
+/**
+ * A filtered list, and a visit to the search box, must request no list units.
+ * The ad script is blocked, so `window.adsbygoogle` stays the plain queue that
+ * holds every push, also one of a unit that left again.
+ */
 async function noListUnits() {
+	const input = document.getElementById('search');
+	const hydrated = () => Object.keys(input ?? {}).some((key) => key.startsWith('__reactFiber$'));
+	for (let frame = 0; frame < 600 && !hydrated(); frame += 1)
+		await new Promise(requestAnimationFrame);
+	if (!hydrated()) return { checked: 0, failures: ['the search box did not hydrate'] };
 	for (let frame = 0; frame < 60; frame += 1) await new Promise(requestAnimationFrame);
+	const failures = [];
 	const count = document.querySelectorAll('.ad-slot').length;
-	return { checked: 1, failures: count ? [`found ${count} ad units on a filtered list`] : [] };
+	if (count) failures.push(`found ${count} ad units on a filtered list`);
+	const pushes = (window.adsbygoogle ?? []).length;
+	if (pushes) failures.push(`${pushes} ad units were requested on a filtered list`);
+	return { checked: 1, failures };
 }
 
 const AD_VIEWPORTS = [PHONE, TABLET, DESKTOP];
@@ -711,7 +724,27 @@ const FLOWS = [
 			{ back: true, to: '/' },
 		],
 	},
+	{
+		name: 'Back from an ad page to an ad-free page loads a new document',
+		start: '/privacy',
+		steps: [
+			{ click: '.site-header a[href="/"]', to: '/' },
+			{ back: true, to: '/privacy' },
+		],
+	},
+	{
+		name: 'links between ad pages of different sections stay in one document',
+		start: '/study',
+		steps: [
+			{ click: 'main a[href="/study/dsa-i"]', to: '/study/dsa-i' },
+			{ click: '.site-header a[href="/about"]', to: '/about' },
+			{ back: true, to: '/study/dsa-i' },
+		],
+	},
 ];
+
+/** Ad pages on which a client error must show the error page and not reload. */
+const CRASH_PAGES = ['/', '/about'];
 
 // --- Browser, server and DevTools protocol. ---
 
@@ -1043,6 +1076,45 @@ async function checkFlow(devtools, sessionId, origin, flow) {
 	return [];
 }
 
+/**
+ * Throws in a client component of an ad page. The error boundary unmounts the
+ * page at the same address; a reload there would repeat the error and request
+ * ads without end.
+ */
+async function checkCrash(devtools, sessionId, origin, path) {
+	const loaded = devtools.next('Page.loadEventFired', sessionId);
+	await devtools.send('Page.navigate', { url: origin + path }, sessionId);
+	await loaded;
+	const control = '.site-header button';
+	const token = `${Date.now()}-${Math.random()}`;
+	const ready = await waitFlow(devtools, sessionId, token, control, (state) => state.hydrated);
+	if (!ready?.hydrated) return [`${path}: the header did not hydrate`];
+	await evaluate(devtools, sessionId, `window.__layoutCheckDocument = ${JSON.stringify(token)}`);
+	const title = `document.querySelector('h1')?.textContent ?? ''`;
+	const before = await evaluate(devtools, sessionId, title);
+	const thrown = await evaluate(
+		devtools,
+		sessionId,
+		`(() => {
+			const element = document.querySelector(${JSON.stringify(control)});
+			const key = Object.keys(element).find((name) => name.startsWith('__reactFiber$'));
+			for (let fiber = element[key]; fiber; fiber = fiber.return) {
+				const dispatch = typeof fiber.type === 'function' && fiber.memoizedState?.queue?.dispatch;
+				if (!dispatch) continue;
+				dispatch(() => { throw new Error('layout check: forced render error'); });
+				return true;
+			}
+			return false;
+		})()`,
+	);
+	if (!thrown) return [`${path}: found no component to throw in`];
+	await sleep(1500);
+	const state = await waitFlow(devtools, sessionId, token, null, (now) => now.ready);
+	if (!state?.sameDocument) return [`${path}: the page reloaded after a client error`];
+	const after = await evaluate(devtools, sessionId, title);
+	return after === before ? [`${path}: the forced error did not reach the error page`] : [];
+}
+
 /** Starts Chrome with every ad host cut off. `open` proves the block before any check. */
 function launchBrowser(browserPath) {
 	const profile = mkdtempSync(join(tmpdir(), 'layout-check-'));
@@ -1127,6 +1199,7 @@ async function main() {
 		},
 	);
 	let session = null;
+	let stopping = false;
 	const cleanUp = () => Promise.all([session?.close(), stop(server)]);
 	// Node's default action for SIGINT, SIGTERM and SIGHUP ends the process at
 	// once and skips the finally block below, so an interrupted run left the
@@ -1135,6 +1208,7 @@ async function main() {
 	// same kind, like SIGKILL, ends the process without the clean-up.
 	const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 	const onSignal = (signal) => {
+		stopping = true;
 		cleanUp().finally(() => process.exit(128 + constants.signals[signal]));
 	};
 	for (const signal of signals) process.once(signal, onSignal);
@@ -1150,6 +1224,8 @@ async function main() {
 		const ready = async () => {
 			if (session && Date.now() - session.startedAt < BROWSER_LIFE_MS) return session;
 			await session?.close();
+			// A signal can arrive during the close; its clean-up knows only the old browser.
+			if (stopping) throw new SetupError('stopped');
 			session = launchBrowser(browserPath);
 			await session.open(origin);
 			return session;
@@ -1192,8 +1268,22 @@ async function main() {
 			console.log(`FAIL  ${flow.start}  ${flow.name}`);
 			for (const failure of failures) console.log(`        ${failure}`);
 		}
+		for (const path of CRASH_PAGES) {
+			const name = 'a client error shows the error page and does not reload';
+			const failures = await run((devtools, sessionId) =>
+				checkCrash(devtools, sessionId, origin, path),
+			);
+			if (failures.length === 0) {
+				console.log(`ok    ${path}  ${name}`);
+				continue;
+			}
+			failed += 1;
+			console.log(`FAIL  ${path}  ${name}`);
+			for (const failure of failures) console.log(`        ${failure}`);
+		}
 		console.log(`ok    ${blockedAds} ad requests blocked, none answered`);
-		const total = PAGES.reduce((sum, page) => sum + page.checks.length, 0) + FLOWS.length;
+		const total =
+			PAGES.reduce((sum, page) => sum + page.checks.length, 0) + FLOWS.length + CRASH_PAGES.length;
 		console.log(
 			failed ? `layout: ${failed} of ${total} checks failed` : `layout: all ${total} checks passed`,
 		);

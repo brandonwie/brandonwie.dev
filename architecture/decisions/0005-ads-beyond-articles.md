@@ -42,7 +42,9 @@ disclosures"
     disable ad serving on pages with low value content".
   - [Ads on screens with replicated content](https://support.google.com/publisherpolicies/answer/11190248):
     no ads on content copied from other sites "without additional commentary,
-    curation, or otherwise adding value".
+    curation, or otherwise adding value". Google also writes: "Don't place ads
+    on automatically generated content without manual review or curation"
+    (answer 11112688).
 
   The research judged the home page (a post index), the study index (a hub of
   links) and the live wire (third-party titles) higher risk under these
@@ -71,10 +73,14 @@ body because the post has no translation.
    routes. A route that is not on the list renders no ad code, so a new route is
    ad-free until a line is added. A click from an ad route to an ad-free route
    loads a full document, so the ad script does not carry over.
+   A client error on an ad page shows the error page without a reload, so an
+   error that repeats cannot request ads in a loop.
 2. **Density.** The units of a page stay at or under 25% of the mobile main
    content height, and the units with Google's anchor ad at or under 30%, the
    [Better Ads](https://www.betterads.org/mobile-ad-density-higher-than-30/)
-   limit (`next/src/ads/ad-budget.json`). The layout check measures both. Google
+   limit (`next/src/ads/ad-budget.json`). The layout check measures both. On the
+   home page the measured height is the post list, which Google does not count as
+   publisher-content. Google
    sets no fixed number of units. Two units always have at least one full content
    section between them.
 3. **Placement.**
@@ -84,14 +90,17 @@ body because the post has no translation.
      The English label changes on articles too.
    - A unit keeps its framed, labelled box. It sits at least 24 px, and
      normally a whole block of prose, away from a search box, filter, tab,
-     button, input, quiz toggle, visualizer, pager or date picker.
+     button, input, quiz toggle, visualizer, pager or date picker. Units on the
+     DSA courses have no prose on one side: one stands before the visual lab, one
+     after the recall questions and, on DSA IV, one after the last visualizer.
    - No unit inside a list of links, no unit that looks like a row, and no unit
      directly under a heading such as "Read more" or "Links".
    - The home page is the one exception. It is a single long list, so two framed
      units stand between blocks of rows, each outside the `<ol>`. They mount
      only on the unfiltered list, and a filter or a visit to the search box ends
      them for that page view (`next/src/components/IndexAds.tsx`).
-   - No unit on a loading, empty or zero-result state. A unit that must go
+   - No unit inside a loading, empty or zero-result area. On `/wire` the unit
+     stands in the notes, which show in every state of the list. A unit that must go
      leaves the DOM; CSS never hides a served ad. It is not requested again on
      the same page view.
    - One push per `<ins>`: no new request on a poll, timer, filter change or
@@ -104,7 +113,7 @@ body because the post has no translation.
    navigation. Nobody clicks an ad.
 5. **Consent in the EEA, the UK and Switzerland.** Google's certified TCF
    message runs on each page that loads the ad tag. AdSense adds its own
-   consent revocation link, "Privacy and cookie settings", at the bottom of
+   consent revocation link at the bottom of
    pages that contain the AdSense code
    ([consent revocation](https://support.google.com/adsense/answer/10959060)).
    The site therefore adds no consent control of its own. `/privacy` loads no
@@ -118,7 +127,13 @@ body because the post has no translation.
   2026-12-16.
 - **Accepted risk.** The home page, the study index and the live wire are the
   pages the research judged higher risk under the three policies above. Brandon
-  named them, so they carry ads under the strictest placement rules. Google may
+  named them, so they carry ads under the strictest placement rules. The live
+  wire and the archive show titles that code selects; no person reads them
+  first. They rely on the hand-picked sources and word lists, the spiral and the
+  notes as curation and added value, and Google may judge that too little. On
+  the home page, Google's in-feed guidance allows ads
+  [inside a home page feed](https://support.google.com/adsense/answer/9189559),
+  but the rows are links. Google may
   limit or disable ad serving on a page it judges low in publisher-content.
 - **Undo.** Remove the route from `AD_ROUTES` in `next/src/ads/ad-routes.ts`.
   Its page then renders no ad code, its units render nothing, and a click from
