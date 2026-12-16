@@ -743,8 +743,29 @@ const FLOWS = [
 	},
 ];
 
-/** Ad pages on which a client error must show the error page and not reload. */
-const CRASH_PAGES = ['/', '/about'];
+/**
+ * Ad pages on which a client error must show the error page without reloading,
+ * and leaving that error screen for an ad-free page must load a new document
+ * without the ad script.
+ */
+const CRASH_FLOWS = [
+	{
+		name: 'a client error shows the error page without reloading and a footer privacy link loads a new document',
+		start: '/',
+		leave: { click: '.site-footer a[href="/privacy"]', to: '/privacy' },
+	},
+	{
+		name: 'a client error shows the error page without reloading and a footer privacy link loads a new document',
+		start: '/about',
+		leave: { click: '.site-footer a[href="/privacy"]', to: '/privacy' },
+	},
+	{
+		name: 'a client error after client navigation shows the error page without reloading and Back loads a new document',
+		start: '/privacy',
+		enter: { click: '.site-header a[href="/"]', to: '/' },
+		leave: { back: true, to: '/privacy' },
+	},
+];
 
 // --- Browser, server and DevTools protocol. ---
 
@@ -1001,6 +1022,7 @@ async function flowState(devtools, sessionId, token, selector) {
 					ready: document.readyState === 'complete',
 					sameDocument: window.__layoutCheckDocument === ${JSON.stringify(token)},
 					adScript: Boolean(document.querySelector('script[src*="/pagead/js/adsbygoogle.js"]')),
+					adScriptActive: document.documentElement.dataset.adScriptActive === '1',
 					hydrated: Boolean(target) && Object.keys(target).some((key) => key.startsWith('__reactProps$')),
 				};
 			})()`,
@@ -1079,16 +1101,65 @@ async function checkFlow(devtools, sessionId, origin, flow) {
 /**
  * Throws in a client component of an ad page. The error boundary unmounts the
  * page at the same address; a reload there would repeat the error and request
- * ads without end.
+ * ads without end, and leaving the error screen for an ad-free page must load
+ * a new document without the ad script.
  */
-async function checkCrash(devtools, sessionId, origin, path) {
+async function checkCrash(devtools, sessionId, origin, crash) {
+	await devtools.send(
+		'Emulation.setDeviceMetricsOverride',
+		{ width: DESKTOP.width, height: DESKTOP.height, deviceScaleFactor: 1, mobile: false },
+		sessionId,
+	);
 	const loaded = devtools.next('Page.loadEventFired', sessionId);
-	await devtools.send('Page.navigate', { url: origin + path }, sessionId);
+	await devtools.send('Page.navigate', { url: origin + crash.start }, sessionId);
 	await loaded;
+	if (crash.enter) {
+		const enterToken = `${Date.now()}-${Math.random()}`;
+		const enterReady = await waitFlow(
+			devtools,
+			sessionId,
+			enterToken,
+			crash.enter.click,
+			(state) => state.hydrated,
+		);
+		if (!enterReady?.hydrated)
+			return [`${crash.start}: no hydrated link matches ${crash.enter.click}`];
+		await evaluate(
+			devtools,
+			sessionId,
+			`window.__layoutCheckDocument = ${JSON.stringify(enterToken)}`,
+		);
+		await evaluate(
+			devtools,
+			sessionId,
+			`document.querySelector(${JSON.stringify(crash.enter.click)}).click()`,
+		);
+		const entered = await waitFlow(
+			devtools,
+			sessionId,
+			enterToken,
+			null,
+			(now) => now.path === crash.enter.to && now.ready && now.adScript && now.adScriptActive,
+		);
+		if (!entered || entered.path !== crash.enter.to)
+			return [`${crash.start} -> ${crash.enter.click}: ended on ${entered?.path ?? 'no page'}`];
+		if (!entered.sameDocument)
+			return [`${crash.start} -> ${crash.enter.click}: loaded a new document`];
+		if (!entered.adScript || !entered.adScriptActive)
+			return [`${crash.start} -> ${crash.enter.click}: the ad lifecycle did not activate`];
+	}
+	const path = crash.enter?.to ?? crash.start;
 	const control = '.site-header button';
 	const token = `${Date.now()}-${Math.random()}`;
-	const ready = await waitFlow(devtools, sessionId, token, control, (state) => state.hydrated);
+	const ready = await waitFlow(
+		devtools,
+		sessionId,
+		token,
+		control,
+		(state) => state.hydrated && state.adScriptActive,
+	);
 	if (!ready?.hydrated) return [`${path}: the header did not hydrate`];
+	if (!ready?.adScriptActive) return [`${path}: the ad lifecycle did not activate`];
 	await evaluate(devtools, sessionId, `window.__layoutCheckDocument = ${JSON.stringify(token)}`);
 	const title = `document.querySelector('h1')?.textContent ?? ''`;
 	const before = await evaluate(devtools, sessionId, title);
@@ -1112,7 +1183,42 @@ async function checkCrash(devtools, sessionId, origin, path) {
 	const state = await waitFlow(devtools, sessionId, token, null, (now) => now.ready);
 	if (!state?.sameDocument) return [`${path}: the page reloaded after a client error`];
 	const after = await evaluate(devtools, sessionId, title);
-	return after === before ? [`${path}: the forced error did not reach the error page`] : [];
+	if (after === before) return [`${path}: the forced error did not reach the error page`];
+
+	const what = `${path} (after error) -> ${crash.leave.back ? 'Back' : crash.leave.click}`;
+	if (crash.leave.click) {
+		const leaveReady = await waitFlow(
+			devtools,
+			sessionId,
+			token,
+			crash.leave.click,
+			(now) => now.hydrated,
+		);
+		if (!leaveReady?.hydrated)
+			return [`${what}: no hydrated link matches ${crash.leave.click} on the error page`];
+	}
+	await evaluate(
+		devtools,
+		sessionId,
+		crash.leave.back
+			? 'history.back()'
+			: `document.querySelector(${JSON.stringify(crash.leave.click)}).click()`,
+	);
+	const left = await waitFlow(
+		devtools,
+		sessionId,
+		token,
+		null,
+		(now) => now.path === crash.leave.to && now.ready && !now.sameDocument,
+		5_000,
+	);
+	if (!left || left.path !== crash.leave.to)
+		return [`${what}: ended on ${left?.path ?? 'no page'}`];
+	const failures = [];
+	if (left.sameDocument) failures.push(`${what}: stayed in the same document`);
+	if (left.adScript) failures.push(`${what}: the ad script came along`);
+	if (left.adScriptActive) failures.push(`${what}: data-ad-script-active remained set`);
+	return failures;
 }
 
 /** Starts Chrome with every ad host cut off. `open` proves the block before any check. */
@@ -1268,22 +1374,21 @@ async function main() {
 			console.log(`FAIL  ${flow.start}  ${flow.name}`);
 			for (const failure of failures) console.log(`        ${failure}`);
 		}
-		for (const path of CRASH_PAGES) {
-			const name = 'a client error shows the error page and does not reload';
+		for (const crash of CRASH_FLOWS) {
 			const failures = await run((devtools, sessionId) =>
-				checkCrash(devtools, sessionId, origin, path),
+				checkCrash(devtools, sessionId, origin, crash),
 			);
 			if (failures.length === 0) {
-				console.log(`ok    ${path}  ${name}`);
+				console.log(`ok    ${crash.start}  ${crash.name}`);
 				continue;
 			}
 			failed += 1;
-			console.log(`FAIL  ${path}  ${name}`);
+			console.log(`FAIL  ${crash.start}  ${crash.name}`);
 			for (const failure of failures) console.log(`        ${failure}`);
 		}
 		console.log(`ok    ${blockedAds} ad requests blocked, none answered`);
 		const total =
-			PAGES.reduce((sum, page) => sum + page.checks.length, 0) + FLOWS.length + CRASH_PAGES.length;
+			PAGES.reduce((sum, page) => sum + page.checks.length, 0) + FLOWS.length + CRASH_FLOWS.length;
 		console.log(
 			failed ? `layout: ${failed} of ${total} checks failed` : `layout: all ${total} checks passed`,
 		);

@@ -65,16 +65,20 @@ Ads run on these routes, each in English and under `/ko`:
 | `/about`                                                        | About                         |
 
 These stay ad-free: `/system` (a hub of four links), `/feed` (outbound links,
-noindex), `/privacy`, `/talks/*` (an unlisted deck), the not-found and error
-routes, the `.md` copies of posts, and a Korean post URL that serves the English
-body because the post has no translation.
+noindex), `/privacy`, `/talks/*` (an unlisted deck), the not-found route, the
+`.md` copies of posts, and a Korean post URL that serves the English body
+because the post has no translation. The error route renders no ad units of its
+own, though a client error on an ad page stays inside that document (see item 1).
 
 1. **Allowlist.** `AD_ROUTES` in `next/src/ads/ad-routes.ts` lists the ad
    routes. A route that is not on the list renders no ad code, so a new route is
    ad-free until a line is added. A click from an ad route to an ad-free route
-   loads a full document, so the ad script does not carry over.
-   A client error on an ad page shows the error page without a reload, so an
-   error that repeats cannot request ads in a loop.
+   loads a full document, so the ad script does not carry over. A client error
+   on an ad page at the same address shows the error page without a reload, so
+   an error that repeats cannot request ads in a loop. Because that error screen
+   stays inside the ad document, the ad script keeps running there until leaving
+   for an ad-free page loads a new document without it; a client navigation from
+   an ad page into a page that fails reloads once.
 2. **Density.** The units of a page stay at or under 25% of the mobile main
    content height, and the units with Google's anchor ad at or under 30%, the
    [Better Ads](https://www.betterads.org/mobile-ad-density-higher-than-30/)

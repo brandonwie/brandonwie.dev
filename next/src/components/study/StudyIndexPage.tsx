@@ -10,8 +10,8 @@ import { getStudyIndexContent, type StudyLocale } from '../../data/study';
  * `getStudyIndexContent(locale)`. Each course title is a `data-row` link, so
  * the site's `j` / `k` shortcut walks the list.
  *
- * One ad unit closes the course list, inside its section: a unit in the
- * `.study` grid would add a row gap before it loads, and a unit between the
+ * One ad unit closes the approach section, inside it: a unit in the `.study`
+ * grid would add a row gap before it loads, and a unit between the course
  * entries would sit in a list of links.
  */
 export default function StudyIndexPage({ locale = 'en' }: { locale?: StudyLocale }) {

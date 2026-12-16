@@ -19,6 +19,11 @@ function leaveAdDocument() {
 	if (hasAdScriptLoaded()) window.location.replace(window.location.href);
 }
 
+/** Single shared handler so restoring it after an error boundary never duplicates listeners. */
+function onPopState() {
+	if (!isAdEligibleRoute(window.location.pathname)) leaveAdDocument();
+}
+
 /**
  * Keeps the ad script of an ad page off every page that shows no ads.
  *
@@ -33,20 +38,25 @@ export function AdPageLifecycle() {
 		const page = window.location.pathname;
 		mountedAdPages += 1;
 		document.documentElement.dataset.adScriptActive = '1';
-
-		const onPopState = () => {
-			if (!isAdEligibleRoute(window.location.pathname)) leaveAdDocument();
-		};
-
 		window.addEventListener('popstate', onPopState);
+
 		return () => {
 			mountedAdPages -= 1;
-			window.removeEventListener('popstate', onPopState);
+			if (mountedAdPages === 0) window.removeEventListener('popstate', onPopState);
 			// The next page's effects run in the same commit, after this clean-up.
 			// An error boundary also unmounts the page, at the same address: a reload
-			// there would repeat the error and request ads again without end.
+			// there would repeat the error and request ads again without end. Because
+			// the error page replaces `<html>` and clears its attributes, restore
+			// `data-ad-script-active` and the `popstate` listener so leaving that
+			// error screen for an ad-free page still loads a fresh document.
 			window.setTimeout(() => {
-				if (mountedAdPages === 0 && window.location.pathname !== page) leaveAdDocument();
+				if (mountedAdPages > 0) return;
+				if (window.location.pathname !== page) {
+					leaveAdDocument();
+				} else {
+					document.documentElement.dataset.adScriptActive = '1';
+					window.addEventListener('popstate', onPopState);
+				}
 			}, 0);
 		};
 	}, []);
