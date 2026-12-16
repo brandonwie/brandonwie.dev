@@ -1,8 +1,25 @@
 /* /system/b3: the B3 snapshot as plain sections around the interactive graph. */
 @layer components {
 	.s3b {
+		--s3b-space: clamp(2.5rem, 6vw, 3.5rem);
 		display: grid;
-		gap: clamp(2.5rem, 6vw, 3.5rem);
+	}
+
+	/*
+	  Margins, not a grid gap: a pending or unfilled ad slot has no height and
+	  must add no space. Only a filled one takes the section space above it.
+	*/
+	.s3b > * + * {
+		margin-block-start: var(--s3b-space);
+	}
+
+	.s3b > .ad-slot {
+		min-width: 0;
+		margin-block: 0;
+	}
+
+	.s3b > .ad-slot[data-ad-state='filled'] {
+		margin-block: var(--s3b-space) 0;
 	}
 
 	.s3b__head {

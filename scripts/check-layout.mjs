@@ -55,6 +55,9 @@ const AD_BUDGET = JSON.parse(
 	readFileSync(new URL('../next/src/ads/ad-budget.json', import.meta.url), 'utf8'),
 );
 
+/** The in-page links and the visualizers' scrollable diagrams of a DSA course. */
+const COURSE_CONTROLS = '.study__toc a, [role="group"][tabindex="0"]';
+
 /*
   Pages that render manual ad units. A page type that gets units adds a row:
     path   the English path; the Korean twin under /ko is checked too
@@ -70,6 +73,15 @@ const AD_PAGES = [
 	{ path: '/posts/traefik-keycloak-forwardauth', units: 4 },
 	{ path: '/posts/security-groups-fundamentals', units: { en: 4, ko: 3 } },
 	{ path: '/posts/amplitude-export-api-format', units: 1 },
+	{ path: '/', units: 3 },
+	{ path: '/about', units: 3 },
+	{ path: '/system/b3', units: 3, controls: '.s3b__graph, .s3b__adrscroll' },
+	{ path: '/study', units: 1 },
+	{ path: '/study/dsa-i', units: 3, controls: COURSE_CONTROLS },
+	{ path: '/study/dsa-ii', units: 3, controls: COURSE_CONTROLS },
+	{ path: '/study/dsa-iii', units: 3, controls: COURSE_CONTROLS },
+	{ path: '/study/dsa-iv', units: 4, controls: COURSE_CONTROLS },
+	{ path: '/study/aws-ai-practitioner', units: 6, controls: '.study__toc a' },
 ];
 
 /** Routes that never render ads (next/src/ads/ad-routes.ts). */
@@ -515,6 +527,13 @@ function noAdCode() {
 	return { checked: 1, failures };
 }
 
+/** A filtered list, and a visit to the search box, must request no list units. */
+async function noListUnits() {
+	for (let frame = 0; frame < 60; frame += 1) await new Promise(requestAnimationFrame);
+	const count = document.querySelectorAll('.ad-slot').length;
+	return { checked: 1, failures: count ? [`found ${count} ad units on a filtered list`] : [] };
+}
+
 const AD_VIEWPORTS = [PHONE, TABLET, DESKTOP];
 
 /** Each AD_PAGES row in each of its locales: `{ path, units, controls }`. */
@@ -616,6 +635,11 @@ const PAGES = [
 			],
 		})),
 	),
+	...['/?category=process', '/ko?category=process', '/?q=layout-check', '/#search'].map((path) => ({
+		path,
+		viewport: PHONE,
+		checks: [['a filtered list mounts no ad units', noListUnits]],
+	})),
 	...AD_FREE_PAGES.map((path) => ({
 		path,
 		viewport: PHONE,

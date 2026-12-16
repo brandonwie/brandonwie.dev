@@ -26,7 +26,7 @@ const SLOT_KEY_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export interface PageAdSettings {
 	/** `ca-pub-<digits>` from `public/ads.txt`. */
 	client: string;
-	/** The localized "Advertisement" label. */
+	/** The localized ad label: "Advertisements" in English. */
 	label: string;
 	/** Key prefix for units placed inside rendered Markdown (`body-display`, ...). */
 	keyPrefix: string;

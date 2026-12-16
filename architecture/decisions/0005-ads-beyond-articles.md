@@ -87,6 +87,10 @@ body because the post has no translation.
      button, input, quiz toggle, visualizer, pager or date picker.
    - No unit inside a list of links, no unit that looks like a row, and no unit
      directly under a heading such as "Read more" or "Links".
+   - The home page is the one exception. It is a single long list, so two framed
+     units stand between blocks of rows, each outside the `<ol>`. They mount
+     only on the unfiltered list, and a filter or a visit to the search box ends
+     them for that page view (`next/src/components/IndexAds.tsx`).
    - No unit on a loading, empty or zero-result state. A unit that must go
      leaves the DOM; CSS never hides a served ad. It is not requested again on
      the same page view.

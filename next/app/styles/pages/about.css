@@ -1,9 +1,26 @@
 /* About: one text column of short sections. */
 @layer components {
 	.about {
+		--about-space: clamp(2.5rem, 6vw, 3.5rem);
 		display: grid;
-		gap: clamp(2.5rem, 6vw, 3.5rem);
 		max-width: var(--measure);
+	}
+
+	/*
+	  Margins, not a grid gap: a pending or unfilled ad slot has no height and
+	  must add no space. Only a filled one takes the section space above it.
+	*/
+	.about > * + * {
+		margin-block-start: var(--about-space);
+	}
+
+	.about > .ad-slot {
+		min-width: 0;
+		margin-block: 0;
+	}
+
+	.about > .ad-slot[data-ad-state='filled'] {
+		margin-block: var(--about-space) 0;
 	}
 
 	.about__head {

@@ -5,7 +5,7 @@ import { ADSENSE_SLOTS } from './adsense-config';
 
 /**
  * Conservative mobile (375px viewport) vertical height budgets per manual ad unit,
- * including the subtle container padding and localized "Advertisement" label.
+ * including the subtle container padding and localized ad label.
  *
  * The values live in `ad-budget.json` because `scripts/check-layout.mjs` fills
  * every slot of a built page with a unit of exactly this height.
