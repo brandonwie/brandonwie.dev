@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
 import { readdirSync } from 'fs';
 import { join, dirname } from 'path';
 import matter from 'gray-matter';
+import { kstDate } from './lib/kst-date';
 
 const EN_DIR = './src/content/posts/en';
 const KO_DIR = './src/content/posts/ko';
@@ -78,7 +79,7 @@ function main() {
 	const { data: enFrontmatter, content: enBody } = matter(enContent);
 
 	// Create Korean frontmatter
-	const today = new Date().toISOString().split('T')[0];
+	const today = kstDate();
 	const koFrontmatter = {
 		title: `[번역 필요] ${enFrontmatter.title}`,
 		description: `[번역 필요] ${enFrontmatter.description}`,

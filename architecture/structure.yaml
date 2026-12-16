@@ -43,7 +43,7 @@ stack:
   package_manager: pnpm 12.14.0 (Corepack-pinned)
   script_runtimes: { deno: '2.x (content pipeline)', tsx: 'node (translation/og/validate)' }
   node: '24 (.node-version)'
-  testing: 'node:test via tsx (scripts/audit-posts.test.ts, scripts/validate-dates.test.ts; pnpm test:scripts) + Deno test (scripts/sync-from-3b.test.ts; deno task test); no vitest/jest/playwright — see improvements TEST-1'
+  testing: 'node:test via tsx (pnpm test:scripts; package.json lists the files) + Deno test (scripts/sync-from-3b.test.ts; deno task test); no vitest/jest/playwright — see improvements TEST-1'
 
 # -----------------------------------------------------------------------------
 # ENTRY POINTS — where the app boots and global behavior is wired
