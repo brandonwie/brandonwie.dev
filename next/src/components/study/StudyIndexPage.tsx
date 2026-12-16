@@ -58,7 +58,6 @@ export default function StudyIndexPage({ locale = 'en' }: { locale?: StudyLocale
 								</li>
 							))}
 						</ul>
-						<PageAdUnit locale={locale} path={path} slotkey="after-courses" variant="display" />
 					</section>
 				) : null}
 
@@ -73,6 +72,7 @@ export default function StudyIndexPage({ locale = 'en' }: { locale?: StudyLocale
 							<li key={item}>{item}</li>
 						))}
 					</ul>
+					<PageAdUnit locale={locale} path={path} slotkey="after-approach" variant="display" />
 				</section>
 			</StudyPageShell>
 		</>

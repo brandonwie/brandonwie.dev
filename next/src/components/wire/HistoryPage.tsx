@@ -50,79 +50,76 @@ export function HistoryPage({
 			) : (
 				<ModelChanges saved={editions} checked={data.checked} copy={copy} />
 			)}
-			<div className="wire-history__notes">
-				<section className="wire-notes">
-					<h2>{news ? copy.methods : copy.explain}</h2>
-					{news ? (
-						<>
-							<p>{copy.limits}</p>
-							<p>{copy.matching}</p>
-							{notesAd}
-							<p>{copy.privacy}</p>
-						</>
-					) : (
-						<>
-							<p>{copy.logic}</p>
-							{notesAd}
-							<p>{copy.scoreNote}</p>
-							<p>
-								<a className="text-link" href="https://arena.ai/how-it-works">
-									{copy.methodLink}
-								</a>
-								{' · '}
-								<a className="text-link" href="https://cscu.cornell.edu/wp-content/uploads/ci.pdf">
-									{copy.statistics}
-								</a>
-							</p>
-							<p>
-								<a
-									className="text-link"
-									href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"
-								>
-									{copy.dataSource}
-								</a>
-								{' · '}
-								<a className="text-link" href="https://creativecommons.org/licenses/by/4.0/">
-									{copy.dataLicense}
-								</a>
-								{' · '}
-								<a
-									className="text-link"
-									href={
-										'https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/' +
-										data.revision
-									}
-								>
-									{copy.snapshotDate}
-								</a>
-								. {copy.adapted}
-							</p>
-						</>
-					)}
-				</section>
-				<section className="wire-notes">
-					<h2>{copy.readMore}</h2>
-					<ul>
-						{(news
-							? [
-									['dont-retry-retrieval-diagnose-it', copy.retrieval],
-									['rag-hybrid-search-architecture', copy.hybrid],
-								]
-							: [
-									['psi-model-drift-detection', copy.eval],
-									['dont-retry-retrieval-diagnose-it', copy.retrieval],
-								]
-						).map(([slug, title]) => (
-							<li key={slug}>
-								<AppLink className="text-link" href={postHref(slug, locale)}>
-									{title}
-								</AppLink>
-							</li>
-						))}
-					</ul>
-				</section>
-				<PageAdUnit locale={locale} path={path} slotkey="end" variant="display" />
-			</div>
+			<section className="wire-notes">
+				<h2>{news ? copy.methods : copy.explain}</h2>
+				{news ? (
+					<>
+						<p>{copy.limits}</p>
+						<p>{copy.matching}</p>
+						{notesAd}
+						<p>{copy.privacy}</p>
+					</>
+				) : (
+					<>
+						<p>{copy.logic}</p>
+						{notesAd}
+						<p>{copy.scoreNote}</p>
+						<p>
+							<a className="text-link" href="https://arena.ai/how-it-works">
+								{copy.methodLink}
+							</a>
+							{' · '}
+							<a className="text-link" href="https://cscu.cornell.edu/wp-content/uploads/ci.pdf">
+								{copy.statistics}
+							</a>
+						</p>
+						<p>
+							<a
+								className="text-link"
+								href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset"
+							>
+								{copy.dataSource}
+							</a>
+							{' · '}
+							<a className="text-link" href="https://creativecommons.org/licenses/by/4.0/">
+								{copy.dataLicense}
+							</a>
+							{' · '}
+							<a
+								className="text-link"
+								href={
+									'https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/tree/' +
+									data.revision
+								}
+							>
+								{copy.snapshotDate}
+							</a>
+							. {copy.adapted}
+						</p>
+					</>
+				)}
+			</section>
+			<section className="wire-notes">
+				<h2>{copy.readMore}</h2>
+				<ul>
+					{(news
+						? [
+								['dont-retry-retrieval-diagnose-it', copy.retrieval],
+								['rag-hybrid-search-architecture', copy.hybrid],
+							]
+						: [
+								['psi-model-drift-detection', copy.eval],
+								['dont-retry-retrieval-diagnose-it', copy.retrieval],
+							]
+					).map(([slug, title]) => (
+						<li key={slug}>
+							<AppLink className="text-link" href={postHref(slug, locale)}>
+								{title}
+							</AppLink>
+						</li>
+					))}
+				</ul>
+			</section>
 		</div>
 	);
 }

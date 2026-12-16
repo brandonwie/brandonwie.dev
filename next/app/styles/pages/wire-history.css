@@ -436,15 +436,8 @@
 	.wire-notes > * + :not(.ad-slot) {
 		margin-top: 0.85rem;
 	}
-	.wire-history__notes > * + :not(.ad-slot) {
-		margin-top: clamp(1rem, 2vw, 1.5rem);
-	}
 	.wire-notes li + li {
 		margin-top: 0.5rem;
-	}
-	/* The last unit keeps clear of the list of links above it. */
-	.wire-history__notes > .ad-slot[data-ad-state='filled'] {
-		margin-block: 3rem 0;
 	}
 	@media (max-width: 47.99rem) {
 		.wire-controls,
