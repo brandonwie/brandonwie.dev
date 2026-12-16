@@ -2,15 +2,9 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 
-import {
-	ADSENSE_SLOTS,
-	adSenseScriptUrl,
-	isAdEligibleRoute,
-	readAdSenseClientId,
-} from '@/ads/adsense-config';
+import { PageAdUnit, PageAds, pageAdSettings } from '@/ads/PageAds';
 import { AdSenseUnit } from '@/components/AdSenseUnit';
 import { AppLink } from '@/components/AppLink';
-import { ArticleAdLifecycle } from '@/components/ArticleAdLifecycle';
 import { CodeCopy } from '@/components/CodeCopy';
 import { CopyButton } from '@/components/CopyButton';
 import { Giscus } from '@/components/Giscus';
@@ -64,13 +58,12 @@ function contentLocaleOf(locale: Locale, isFallback: boolean): Locale {
 
 /** Loads a post with ad injection for non-fallback article routes only. */
 const loadArticlePost = cache((slug: string, locale: Locale) => {
-	const routePath = articlePath(slug, locale);
-	if (!isAdEligibleRoute(routePath)) return loadPostWithAds(slug, locale);
-	const clientId = readAdSenseClientId();
+	const ads = pageAdSettings(locale, articlePath(slug, locale));
+	if (!ads) return loadPostWithAds(slug, locale);
 	return loadPostWithAds(slug, locale, {
-		slug: `${locale}-${slug}`,
-		clientId,
-		label: articleCopy(locale).advertisement,
+		slug: ads.keyPrefix,
+		clientId: ads.client,
+		label: ads.label,
 		component: AdSenseUnit,
 	});
 });
@@ -193,7 +186,6 @@ export async function Article({ slug, locale }: { slug: string; locale: Locale }
 	const copy = articleCopy(locale);
 	const contentLocale = contentLocaleOf(locale, isFallback);
 	const routePath = articlePath(slug, locale);
-	const adClientId = !isFallback && isAdEligibleRoute(routePath) ? readAdSenseClientId() : null;
 	const home = homeHref(locale);
 	const pageUrl = absoluteUrl(articlePath(slug, isFallback ? 'en' : locale));
 	const socialLinks = socialLinksBySlug[slug] ?? [];
@@ -235,12 +227,7 @@ export async function Article({ slug, locale }: { slug: string; locale: Locale }
 
 	return (
 		<>
-			{adClientId ? (
-				<>
-					<script async src={adSenseScriptUrl(adClientId)} crossOrigin="anonymous" />
-					<ArticleAdLifecycle />
-				</>
-			) : null}
+			{isFallback ? null : <PageAds locale={locale} path={routePath} />}
 			<ReadingProgress label={copy.readingProgress} />
 			{/* The search facet follows the CONTENT: a Korean URL serving the English
 			   body is indexed as English. */}
@@ -404,14 +391,8 @@ export async function Article({ slug, locale }: { slug: string; locale: Locale }
 				) : null}
 			</nav>
 
-			{adClientId && post.adPlan?.includeMultiplex ? (
-				<AdSenseUnit
-					variant="multiplex"
-					client={adClientId}
-					slot={ADSENSE_SLOTS.multiplex}
-					slotkey={`${locale}-${slug}-multiplex`}
-					label={copy.advertisement}
-				/>
+			{!isFallback && post.adPlan?.includeMultiplex ? (
+				<PageAdUnit locale={locale} path={routePath} slotkey="multiplex" variant="multiplex" />
 			) : null}
 
 			<Giscus key={slug} slug={slug} locale={locale} title={copy.comments} />

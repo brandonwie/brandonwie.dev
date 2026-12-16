@@ -3,7 +3,7 @@
 import Link, { type LinkProps } from 'next/link';
 import { type AnchorHTMLAttributes, type MouseEvent, type ReactNode, useState } from 'react';
 
-import { shouldUseFullNavigation } from '@/content/article-contract';
+import { shouldUseFullNavigation } from '@/ads/ad-routes';
 
 export type AppLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof LinkProps> &
 	LinkProps & {
@@ -18,8 +18,8 @@ export type AppLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof L
  *   preventing link-flooding on routes with many links (e.g. the home post index).
  * - On `onMouseEnter` or `onFocus`, `prefetch={null}` restores Next.js smart prefetch
  *   for the hovered/focused target ahead of the click.
- * - When leaving an article route for a non-article route, triggers a full document
- *   navigation so article-only scripts cannot persist onto ad-free pages.
+ * - When the ad script is loaded and the link leaves an ad page for an ad-free one,
+ *   loads a full document so the script cannot persist onto the ad-free page.
  */
 export function AppLink({
 	href,
@@ -49,8 +49,12 @@ export function AppLink({
 		const targetHref = event.currentTarget.getAttribute('href');
 		if (
 			targetHref &&
-			document.documentElement.dataset.articleScriptActive === '1' &&
-			shouldUseFullNavigation(window.location.pathname, targetHref)
+			document.documentElement.dataset.adScriptActive === '1' &&
+			shouldUseFullNavigation(
+				window.location.pathname,
+				targetHref,
+				event.currentTarget.getAttribute('lang'),
+			)
 		) {
 			event.preventDefault();
 			window.location.assign(targetHref);

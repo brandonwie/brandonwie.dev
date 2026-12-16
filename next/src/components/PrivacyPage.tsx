@@ -39,6 +39,9 @@ export function PrivacyPage({ locale }: { locale: Locale }) {
 				<li>
 					<a href="https://myadcenter.google.com/">{m.privacy_ads_settings({}, { locale })}</a>
 				</li>
+				<li>
+					<a href="https://www.aboutads.info/choices/">{m.privacy_ads_choices({}, { locale })}</a>
+				</li>
 			</ul>
 			<p>
 				{m.privacy_contact({}, { locale })} <a href={'mailto:' + SOCIAL.email}>{SOCIAL.email}</a>

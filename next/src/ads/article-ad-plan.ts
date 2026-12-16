@@ -1,22 +1,27 @@
 import type { Element, ElementContent, Root as HastRoot } from 'hast';
 
+import budget from './ad-budget.json';
 import { ADSENSE_SLOTS } from './adsense-config';
 
 /**
  * Conservative mobile (375px viewport) vertical height budgets per manual ad unit,
  * including the subtle container padding and localized "Advertisement" label.
+ *
+ * The values live in `ad-budget.json` because `scripts/check-layout.mjs` fills
+ * every slot of a built page with a unit of exactly this height.
  */
 export const AD_MOBILE_HEIGHT_PX = {
-	display: 300,
-	inArticle: 280,
-	multiplex: 520,
+	display: budget.mobileUnitHeightPx.display,
+	inArticle: budget.mobileUnitHeightPx['in-article'],
+	multiplex: budget.mobileUnitHeightPx.multiplex,
 } as const;
 
 /**
  * Safety ceiling below the Coalition for Better Ads 30% mobile ad-density limit,
- * leaving headroom for article-only anchor overlays.
+ * leaving headroom for anchor overlays. Density is ad height divided by the
+ * height of the content plus the ads (`maxAdHeightForMobileContent`).
  */
-export const MAX_MOBILE_AD_DENSITY = 0.25;
+export const MAX_MOBILE_AD_DENSITY = budget.maxMobileDensity;
 
 /** Minimum equivalent-word thresholds for each manual slot type. */
 export const DISPLAY_MIN_WORDS = 550;

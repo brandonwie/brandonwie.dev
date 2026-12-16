@@ -33,10 +33,13 @@ const pushedSlots = new WeakSet<HTMLElement>();
  *
  * Renders exact AdSense markup for display (`auto`), in-article (`fluid`), and
  * multiplex (`autorelaxed`) units, keeps the slot in normal layout flow with zero
- * visual chrome while pending so AdSense always measures `availableWidth > 0`
+ * visible chrome while pending so AdSense always measures `availableWidth > 0`
  * (even on slow connections) while ad-blocked readers see no empty frame, reveals
  * the framed container and label once `data-ad-status="filled"` is reported, and
  * collapses via `hidden` when `data-ad-status="unfilled"` is reported.
+ *
+ * Pages place units through `PageAdUnit` (`@/ads/PageAds`), which supplies the
+ * client, slot, key and label.
  */
 export function AdSenseUnit({ variant, client, slot, slotkey, label }: AdSenseUnitProps) {
 	const insRef = useRef<HTMLModElement>(null);
@@ -81,7 +84,11 @@ export function AdSenseUnit({ variant, client, slot, slotkey, label }: AdSenseUn
 			? {
 					style: { display: 'block' } as const,
 					'data-ad-format': 'auto',
-					'data-full-width-responsive': 'true',
+					// "true" widens the ad past its <ins> to the screen edges on phones,
+					// beyond the slot that clips it. Even without the attribute the ad may
+					// widen; "false" keeps it inside the measured width:
+					// https://support.google.com/adsense/answer/9183460
+					'data-full-width-responsive': 'false',
 				}
 			: variant === 'in-article'
 				? {
@@ -100,8 +107,10 @@ export function AdSenseUnit({ variant, client, slot, slotkey, label }: AdSenseUn
 		<div
 			className={`ad-slot ad-slot--${variant}`}
 			data-ad-unit={variant}
+			data-ad-key={slotkey}
 			data-ad-state={status}
 			data-pagefind-ignore
+			data-print-hide
 			hidden={isUnfilled || undefined}
 		>
 			<p className="ad-slot__label eyebrow">{label}</p>

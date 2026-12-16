@@ -1,0 +1,8 @@
+{
+	"mobileUnitHeightPx": {
+		"display": 300,
+		"in-article": 280,
+		"multiplex": 520
+	},
+	"maxMobileDensity": 0.25
+}

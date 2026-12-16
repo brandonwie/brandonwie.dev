@@ -13,5 +13,6 @@
 */
 @import '../../src/app.css';
 @import './styles/shell.css';
+@import './styles/ads.css';
 
 /* Page styles load with their routes, usually through the shared EN/KO component. */

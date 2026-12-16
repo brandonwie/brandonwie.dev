@@ -1,8 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { isArticleRoute } from '../content/article-contract';
-
 /** Live-verified Google AdSense manual ad unit slot IDs (ACTIVE in AdSense). */
 export const ADSENSE_SLOTS = {
 	display: '3945481726',
@@ -85,14 +83,5 @@ export function adSenseScriptUrl(clientId: string): string {
 	return `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${clientId}`;
 }
 
-/**
- * Strict article-only route gate.
- *
- * Returns true ONLY for original article HTML routes (`/posts/[slug]` and
- * `/ko/posts/[slug]`). Every non-article route (home, wire, archive, models,
- * about, privacy, study, system, feed, talks, `.md` exports, 404/error routes)
- * returns false.
- */
-export function isAdEligibleRoute(pathname: string): boolean {
-	return isArticleRoute(pathname);
-}
+/** The route gate lives in `ad-routes.ts`, which client code can import. */
+export { isAdEligibleRoute } from './ad-routes';

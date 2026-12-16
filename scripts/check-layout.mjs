@@ -8,6 +8,13 @@
  * phone and the ADR rows. Every key page must also fit a phone without
  * scrolling sideways.
  *
+ * Ads: the browser never requests one. Requests to the ad hosts are blocked
+ * before the first navigation, and a test request per host must be reported
+ * blocked before any site page loads. Each page in AD_PAGES is then filled
+ * with placeholder units the way AdSense fills them and measured at 375, 768
+ * and 1280 px; each page in AD_FREE_PAGES must hold no ad code; and the
+ * navigation flows in FLOWS keep the ad script off ad-free pages.
+ *
  *   node scripts/check-layout.mjs <build-dir> [--skip-without-browser]
  *
  * The browser is CHROME_PATH, else Google Chrome or Chromium where they
@@ -16,14 +23,66 @@
  * failed (no build, no browser, a page that did not load).
  */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { constants, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DESKTOP = { width: 1280, height: 900, label: '1280' };
+const TABLET = { width: 768, height: 1024, label: '768' };
 const PHONE = { width: 375, height: 812, label: '375' };
 const WAIT_MS = 30_000;
+
+/*
+  Hosts that serve ads, consent messages or ad measurement. No request may
+  reach them. Chrome's resolver answers "not found" for each, and
+  Network.setBlockedURLs blocks each before the first navigation. The
+  `layout-check-canary` subdomain of each host resolves to 127.0.0.1 instead,
+  so the blocking can be proven without leaving the machine.
+*/
+const AD_HOSTS = [
+	'googlesyndication.com',
+	'doubleclick.net',
+	'googleadservices.com',
+	'adtrafficquality.google',
+	'fundingchoicesmessages.google.com',
+	'googletagservices.com',
+];
+const CANARY = 'layout-check-canary';
+
+/** The unit heights and the density cap the ad planner uses. */
+const AD_BUDGET = JSON.parse(
+	readFileSync(new URL('../next/src/ads/ad-budget.json', import.meta.url), 'utf8'),
+);
+
+/*
+  Pages that render manual ad units. A page type that gets units adds a row:
+    path   the English path; the Korean twin under /ko is checked too
+    units  the number of units the page renders, or { en, ko } when they differ
+    ko     false for a page with no Korean twin
+    controls  optional selector for the page's own controls that a unit must
+              keep 24 px from, beyond buttons, fields, summaries and tabs
+  An article's count follows its ad plan (next/src/ads/article-ad-plan.ts), so
+  its row changes when the post does.
+*/
+const AD_PAGES = [
+	{ path: '/posts/ai-code-review-confusion-patterns', units: 7 },
+	{ path: '/posts/traefik-keycloak-forwardauth', units: 4 },
+	{ path: '/posts/security-groups-fundamentals', units: { en: 4, ko: 3 } },
+	{ path: '/posts/amplitude-export-api-format', units: 1 },
+];
+
+/** Routes that never render ads (next/src/ads/ad-routes.ts). */
+const AD_FREE_PAGES = [
+	'/system',
+	'/ko/system',
+	'/privacy',
+	'/ko/privacy',
+	'/feed',
+	'/ko/feed',
+	'/talks/my-career',
+	'/layout-check-missing-page',
+];
 
 // --- Checks. Each runs inside the page and returns { checked, failures }. ---
 
@@ -262,6 +321,207 @@ function noSideScroll() {
 	return { checked: 1, failures: [`the page scrolls ${extra}px sideways (${wide.join(', ')})`] };
 }
 
+/**
+ * Fills every ad slot of the page the way AdSense does, then measures it.
+ *
+ * AdSense reads the width of each pending <ins> when the unit is pushed and
+ * renders the ad at that width; each unit here gets a frame of that width and
+ * of its planned height, frame and label included. Then the unit must not be
+ * cut off, the page must not scroll sideways, the units must stay within the
+ * density cap on a phone, sit apart from each other and from controls, and
+ * take no space when they do not fill.
+ */
+async function adUnitsHold({ units, heights, maxDensity, controls: pageControls }) {
+	const failures = [];
+	const settle = () =>
+		new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+	const until = async (test) => {
+		const deadline = Date.now() + 5000;
+		while (!test()) {
+			if (Date.now() > deadline) return false;
+			await settle();
+		}
+		return true;
+	};
+	const height = (element) => element.getBoundingClientRect().height;
+	const main = document.querySelector('main');
+	if (!main) return { checked: 0, failures: ['the page has no main element'] };
+	const slots = [...document.querySelectorAll('.ad-slot')];
+	const name = (slot) => slot.dataset.adKey ?? slot.dataset.adUnit;
+	// The height the page has without its units, measured at the same moment.
+	const withoutSlots = () => {
+		for (const slot of slots) slot.style.display = 'none';
+		const value = height(main);
+		for (const slot of slots) slot.style.removeProperty('display');
+		return value;
+	};
+
+	// Late content (diagrams, comments) moves the page; wait until it rests.
+	let last = -1;
+	for (let still = 0, frames = 0; still < 10 && frames < 300; frames += 1) {
+		await settle();
+		const now = height(main);
+		still = now === last ? still + 1 : 0;
+		last = now;
+	}
+
+	if (slots.length !== units) failures.push(`expected ${units} ad units, found ${slots.length}`);
+	if (new Set(slots.map(name)).size !== slots.length) failures.push('two ad units share a key');
+	if (slots.length && !document.querySelector('script[src*="/pagead/js/adsbygoogle.js"]'))
+		failures.push('the page renders ad units but not the ad script');
+
+	for (const slot of slots) {
+		const style = getComputedStyle(slot);
+		if (height(slot) > 0) failures.push(`pending unit ${name(slot)} is ${height(slot)}px tall`);
+		if (
+			style.backgroundColor !== 'rgba(0, 0, 0, 0)' ||
+			style.borderLeftColor !== 'rgba(0, 0, 0, 0)' ||
+			style.borderRightColor !== 'rgba(0, 0, 0, 0)'
+		)
+			failures.push(`pending unit ${name(slot)} shows a frame`);
+	}
+	const content = withoutSlots();
+	const pending = height(main) - content;
+	if (Math.abs(pending) > 0.5) failures.push(`pending units add ${pending.toFixed(1)}px`);
+
+	const setHeight = (fill, value) => {
+		fill.ins.style.height = `${value}px`;
+		fill.host.style.height = fill.frame.style.height = `${value}px`;
+		fill.frame.height = String(Math.round(value));
+	};
+	const fills = [];
+	for (const slot of slots) {
+		const ins = slot.querySelector('ins.adsbygoogle');
+		const planned = heights[slot.dataset.adUnit];
+		if (!ins || !planned) {
+			failures.push(`${name(slot)} has no <ins> or no planned height`);
+			continue;
+		}
+		const width = ins.getBoundingClientRect().width;
+		if (width <= 0) failures.push(`AdSense would measure ${width}px for ${name(slot)}`);
+		const host = document.createElement('div');
+		const frame = document.createElement('iframe');
+		host.style.cssText = `display:inline-block;position:relative;overflow:hidden;margin:0;padding:0;border:0;width:${width}px`;
+		frame.style.cssText = `position:absolute;top:0;left:0;border:0;width:${width}px`;
+		frame.width = String(Math.round(width));
+		frame.title = 'layout check placeholder';
+		host.append(frame);
+		ins.append(host);
+		const fill = { slot, ins, host, frame, planned };
+		setHeight(fill, planned);
+		ins.setAttribute('data-adsbygoogle-status', 'done');
+		ins.setAttribute('data-ad-status', 'filled');
+		fills.push(fill);
+	}
+	if (!(await until(() => fills.every(({ slot }) => slot.dataset.adState === 'filled'))))
+		failures.push('a filled unit did not show its frame');
+	await settle();
+	// The planned height is the whole unit: frame, label and ad.
+	for (const fill of fills) setHeight(fill, Math.max(50, 2 * fill.planned - height(fill.slot)));
+	await settle();
+
+	const viewport = document.documentElement.clientWidth;
+	for (const { slot, frame } of fills) {
+		const box = frame.getBoundingClientRect();
+		let left = Math.max(box.left, 0);
+		let right = Math.min(box.right, viewport);
+		for (let node = frame.parentElement; node; node = node.parentElement) {
+			const style = getComputedStyle(node);
+			if (style.overflowX === 'visible') continue;
+			const edge = node.getBoundingClientRect();
+			left = Math.max(left, edge.left + parseFloat(style.borderLeftWidth));
+			right = Math.min(right, edge.right - parseFloat(style.borderRightWidth));
+		}
+		const clipped = box.width - Math.max(0, right - left);
+		if (clipped > 0.5) failures.push(`${name(slot)}: ${clipped.toFixed(1)}px of the ad is cut off`);
+	}
+
+	const extra = document.documentElement.scrollWidth - viewport;
+	if (extra > 0) failures.push(`with filled units the page scrolls ${extra}px sideways`);
+
+	if (maxDensity !== null) {
+		const ads = fills.reduce((sum, { slot }) => sum + height(slot), 0);
+		const density = ads / (content + ads);
+		if (density > maxDensity)
+			failures.push(
+				`ads take ${(density * 100).toFixed(1)}% of the content (${Math.round(ads)} of ${Math.round(content + ads)}px), above ${maxDensity * 100}%`,
+			);
+	}
+
+	for (let i = 1; i < slots.length; i += 1) {
+		const between = document.createRange();
+		between.setStartAfter(slots[i - 1]);
+		between.setEndBefore(slots[i]);
+		if (!between.toString().trim())
+			failures.push(`${name(slots[i - 1])} and ${name(slots[i])} have no content between them`);
+	}
+
+	const controls = [
+		...document.querySelectorAll(
+			['button, input, select, textarea, summary, [role="tab"]', pageControls]
+				.filter(Boolean)
+				.join(', '),
+		),
+	].filter((control) => {
+		const box = control.getBoundingClientRect();
+		if (control.closest('.ad-slot') || box.width === 0 || box.height === 0) return false;
+		if (getComputedStyle(control).visibility === 'hidden') return false;
+		for (let node = control; node; node = node.parentElement)
+			if (getComputedStyle(node).position === 'fixed') return false;
+		return true;
+	});
+	for (const { slot } of fills) {
+		const unit = slot.getBoundingClientRect();
+		for (const control of controls) {
+			const box = control.getBoundingClientRect();
+			const dx = Math.max(0, box.left - unit.right, unit.left - box.right);
+			const dy = Math.max(0, box.top - unit.bottom, unit.top - box.bottom);
+			const gap = Math.hypot(dx, dy);
+			if (gap < 24) {
+				const label = control.getAttribute('aria-label') ?? control.textContent.trim().slice(0, 30);
+				failures.push(
+					`${name(slot)} sits ${gap.toFixed(1)}px from ${control.localName} "${label}"`,
+				);
+			}
+		}
+	}
+
+	for (const { ins } of fills) ins.setAttribute('data-ad-status', 'unfilled');
+	if (!(await until(() => fills.every(({ slot }) => slot.hidden))))
+		failures.push('an unfilled unit did not collapse');
+	await settle();
+	for (const { slot } of fills)
+		if (height(slot) > 0) failures.push(`unfilled unit ${name(slot)} is ${height(slot)}px tall`);
+	const unfilled = height(main) - withoutSlots();
+	if (Math.abs(unfilled) > 0.5) failures.push(`unfilled units add ${unfilled.toFixed(1)}px`);
+
+	return { checked: slots.length, failures };
+}
+
+function noAdCode() {
+	const failures = [];
+	const units = document.querySelectorAll('.ad-slot, ins.adsbygoogle').length;
+	if (units) failures.push(`${units} ad units on an ad-free page`);
+	if (document.querySelector('script[src*="/pagead/js/adsbygoogle.js"]'))
+		failures.push('the ad script is on an ad-free page');
+	if (document.documentElement.dataset.adScriptActive)
+		failures.push('the ad lifecycle runs on an ad-free page');
+	return { checked: 1, failures };
+}
+
+const AD_VIEWPORTS = [PHONE, TABLET, DESKTOP];
+
+/** Each AD_PAGES row in each of its locales: `{ path, units, controls }`. */
+function adPageVariants() {
+	return AD_PAGES.flatMap(({ path, units, ko = true, controls = null }) => {
+		const count = (locale) => (typeof units === 'number' ? units : units[locale]);
+		const variants = [{ path, units: count('en'), controls }];
+		if (ko)
+			variants.push({ path: path === '/' ? '/ko' : `/ko${path}`, units: count('ko'), controls });
+		return variants;
+	});
+}
+
 const PAGES = [
 	...['/wire/archive', '/ko/wire/archive', '/wire/models', '/ko/wire/models'].map((path) => ({
 		path,
@@ -328,6 +588,75 @@ const PAGES = [
 			...(path === '/study/dsa-i' ? [['the charts fit the phone', studyChartsFit]] : []),
 		],
 	})),
+	...adPageVariants().flatMap(({ path, units, controls }) =>
+		AD_VIEWPORTS.map((viewport) => ({
+			path,
+			viewport,
+			checks: [
+				[
+					'filled ad units fit, stay apart and collapse when unfilled',
+					adUnitsHold,
+					{
+						units,
+						controls,
+						heights: AD_BUDGET.mobileUnitHeightPx,
+						maxDensity: viewport === PHONE ? AD_BUDGET.maxMobileDensity : null,
+					},
+				],
+			],
+		})),
+	),
+	...AD_FREE_PAGES.map((path) => ({
+		path,
+		viewport: PHONE,
+		checks: [['the page holds no ad code', noAdCode]],
+	})),
+];
+
+/** True when a path renders ad units: an article, or a row of AD_PAGES. */
+function hasAds(path) {
+	const route = path.replace(/^\/ko(?=\/|$)/, '') || '/';
+	return /^\/posts\/[^/]+$/.test(route) || AD_PAGES.some((row) => row.path === route);
+}
+
+/*
+  Navigation flows. Each step clicks a link or goes Back, then waits for the
+  address. A step that leaves an ad page for an ad-free page must load a new
+  document without the ad script; every other step stays in the same document.
+*/
+const FLOWS = [
+	{
+		name: 'a link between two articles stays a client navigation',
+		start: '/posts/traefik-keycloak-forwardauth',
+		steps: [
+			{
+				click: 'main a[href="/posts/websocket-architecture"]',
+				to: '/posts/websocket-architecture',
+			},
+		],
+	},
+	{
+		name: 'the footer link from an article to the privacy page loads a new document',
+		start: '/posts/traefik-keycloak-forwardauth',
+		steps: [{ click: '.site-footer a[href="/privacy"]', to: '/privacy' }],
+	},
+	{
+		name: 'the footer link from a Korean article to the feed loads a new document',
+		start: '/ko/posts/traefik-keycloak-forwardauth',
+		steps: [{ click: '.site-footer a[href="/ko/feed"]', to: '/ko/feed' }],
+	},
+	{
+		name: 'Back from an article to the index keeps the ad script only if the index has ads',
+		start: '/privacy',
+		steps: [
+			{ click: '.site-header a[href="/"]', to: '/' },
+			{
+				click: 'main a[href="/posts/traefik-keycloak-forwardauth"]',
+				to: '/posts/traefik-keycloak-forwardauth',
+			},
+			{ back: true, to: '/' },
+		],
+	},
 ];
 
 // --- Browser, server and DevTools protocol. ---
@@ -431,6 +760,11 @@ class DevTools {
 		);
 	}
 
+	/** Calls `listener` with every event until the connection closes. */
+	on(listener) {
+		this.#listeners.add(listener);
+	}
+
 	next(method, sessionId) {
 		return within(
 			new Promise((resolve) => {
@@ -461,6 +795,74 @@ async function evaluate(devtools, sessionId, expression) {
 	return result.value;
 }
 
+const isAdHost = (url) => {
+	try {
+		const { hostname } = new URL(url);
+		return AD_HOSTS.some((host) => hostname === host || hostname.endsWith(`.${host}`));
+	} catch {
+		return false;
+	}
+};
+
+/**
+ * Blocks every ad host for the session, then proves it: a page from the local
+ * server (the build's 404 page, which holds no ad code) loads one script from
+ * the canary subdomain of each host, and Chrome must report each one blocked.
+ * Returns a counter of the ad requests blocked since.
+ */
+async function blockAdRequests(devtools, sessionId, origin) {
+	const requests = new Map();
+	const blocked = { canaries: new Set(), ads: 0, leak: null };
+	devtools.on((message) => {
+		if (message.sessionId !== sessionId) return;
+		const { method, params } = message;
+		if (method === 'Network.requestWillBeSent') requests.set(params.requestId, params.request.url);
+		if (method === 'Network.loadingFailed' && params.blockedReason === 'inspector') {
+			const url = requests.get(params.requestId) ?? '';
+			if (new URL(url, origin).hostname.startsWith(`${CANARY}.`)) blocked.canaries.add(url);
+			else if (isAdHost(url)) blocked.ads += 1;
+		}
+		if (method === 'Network.responseReceived' && isAdHost(params.response.url))
+			blocked.leak ??= params.response.url;
+	});
+	await devtools.send('Network.enable', {}, sessionId);
+	// `urls` is deprecated and `urlPatterns` is newer than some Chromium builds;
+	// each browser applies the one it knows, and the canaries prove which works.
+	await devtools.send(
+		'Network.setBlockedURLs',
+		{
+			urls: AD_HOSTS.map((host) => `*${host}*`),
+			urlPatterns: AD_HOSTS.flatMap((host) => [
+				{ urlPattern: `*://${host}:*/*`, block: true },
+				{ urlPattern: `*://*.${host}:*/*`, block: true },
+			]),
+		},
+		sessionId,
+	);
+
+	const loaded = devtools.next('Page.loadEventFired', sessionId);
+	await devtools.send('Page.navigate', { url: `${origin}/${CANARY}` }, sessionId);
+	await loaded;
+	const { port } = new URL(origin);
+	const canaries = AD_HOSTS.map((host) => `http://${CANARY}.${host}:${port}/${CANARY}.js`);
+	await evaluate(
+		devtools,
+		sessionId,
+		`Promise.all(${JSON.stringify(canaries)}.map((src) => new Promise((done) => {
+			const script = document.createElement('script');
+			script.src = src;
+			script.onload = script.onerror = done;
+			document.head.append(script);
+		})))`,
+	);
+	const missing = canaries.filter((url) => !blocked.canaries.has(url));
+	if (missing.length)
+		throw new SetupError(
+			`ad requests are not blocked; Chrome let these test requests through: ${missing.join(', ')}`,
+		);
+	return blocked;
+}
+
 async function checkPage(devtools, sessionId, origin, page) {
 	const { width, height } = page.viewport;
 	await devtools.send(
@@ -482,8 +884,12 @@ async function checkPage(devtools, sessionId, origin, page) {
 		'document.fonts.ready.then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))',
 	);
 	const results = [];
-	for (const [name, run] of page.checks) {
-		const { checked, failures } = await evaluate(devtools, sessionId, `(${run})()`);
+	for (const [name, run, input = null] of page.checks) {
+		const { checked, failures } = await evaluate(
+			devtools,
+			sessionId,
+			`(${run})(${JSON.stringify(input)})`,
+		);
 		results.push({
 			name,
 			checked,
@@ -491,6 +897,96 @@ async function checkPage(devtools, sessionId, origin, page) {
 		});
 	}
 	return results;
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The page state a flow step waits on, or null while a document is replaced. */
+async function flowState(devtools, sessionId, token, selector) {
+	try {
+		return await evaluate(
+			devtools,
+			sessionId,
+			`(() => {
+				const target = ${JSON.stringify(selector)} && document.querySelector(${JSON.stringify(selector)});
+				return {
+					path: location.pathname,
+					ready: document.readyState === 'complete',
+					sameDocument: window.__layoutCheckDocument === ${JSON.stringify(token)},
+					adScript: Boolean(document.querySelector('script[src*="/pagead/js/adsbygoogle.js"]')),
+					hydrated: Boolean(target) && Object.keys(target).some((key) => key.startsWith('__reactProps$')),
+				};
+			})()`,
+		);
+	} catch (error) {
+		if (error instanceof SetupError) return null;
+		throw error;
+	}
+}
+
+async function waitFlow(devtools, sessionId, token, selector, test, ms = 10_000) {
+	const deadline = Date.now() + ms;
+	let state = null;
+	while (Date.now() < deadline) {
+		state = await flowState(devtools, sessionId, token, selector);
+		if (state && test(state)) return state;
+		await sleep(100);
+	}
+	return state;
+}
+
+async function checkFlow(devtools, sessionId, origin, flow) {
+	await devtools.send(
+		'Emulation.setDeviceMetricsOverride',
+		{ width: DESKTOP.width, height: DESKTOP.height, deviceScaleFactor: 1, mobile: false },
+		sessionId,
+	);
+	const loaded = devtools.next('Page.loadEventFired', sessionId);
+	await devtools.send('Page.navigate', { url: origin + flow.start }, sessionId);
+	await loaded;
+	let from = flow.start;
+	for (const step of flow.steps) {
+		const token = `${Date.now()}-${Math.random()}`;
+		if (step.click) {
+			const ready = await waitFlow(
+				devtools,
+				sessionId,
+				token,
+				step.click,
+				(state) => state.hydrated,
+			);
+			if (!ready?.hydrated) return [`${from}: no hydrated link matches ${step.click}`];
+		}
+		await evaluate(devtools, sessionId, `window.__layoutCheckDocument = ${JSON.stringify(token)}`);
+		await evaluate(
+			devtools,
+			sessionId,
+			step.back
+				? 'history.back()'
+				: `document.querySelector(${JSON.stringify(step.click)}).click()`,
+		);
+		const newDocument = hasAds(from) && !hasAds(step.to);
+		let state = await waitFlow(
+			devtools,
+			sessionId,
+			token,
+			null,
+			(now) => now.path === step.to && now.ready && (!newDocument || !now.sameDocument),
+		);
+		// A reload that keeps an ad-free page clean starts after the address changes.
+		if (state && !newDocument) {
+			await sleep(1500);
+			state = await waitFlow(devtools, sessionId, token, null, (now) => now.ready);
+		}
+		const what = `${from} -> ${step.back ? 'Back' : step.click}`;
+		if (!state || state.path !== step.to) return [`${what}: ended on ${state?.path ?? 'no page'}`];
+		if (newDocument && state.sameDocument) return [`${what}: stayed in the same document`];
+		if (!newDocument && !state.sameDocument) return [`${what}: loaded a new document`];
+		if (newDocument && state.adScript) return [`${what}: the ad script came along`];
+		if (hasAds(step.to) && !state.adScript) return [`${what}: the ad script is missing`];
+		from = step.to;
+	}
+	return [];
 }
 
 async function main() {
@@ -530,6 +1026,10 @@ async function main() {
 			'--no-default-browser-check',
 			'--hide-scrollbars',
 			'--mute-audio',
+			`--host-resolver-rules=${[
+				...AD_HOSTS.map((host) => `MAP ${CANARY}.${host} 127.0.0.1`),
+				...AD_HOSTS.flatMap((host) => [`MAP ${host} ~NOTFOUND`, `MAP *.${host} ~NOTFOUND`]),
+			].join(', ')}`,
 			// Ubuntu 23.10+ blocks the unprivileged user namespaces Chrome's sandbox
 			// needs, so a stock CI runner cannot start it sandboxed. The pages are
 			// this site's own build, served from 127.0.0.1.
@@ -563,15 +1063,17 @@ async function main() {
 		const { targetId } = await devtools.send('Target.createTarget', { url: 'about:blank' });
 		const { sessionId } = await devtools.send('Target.attachToTarget', { targetId, flatten: true });
 		await devtools.send('Page.enable', {}, sessionId);
+		const blocked = await blockAdRequests(devtools, sessionId, origin);
+		console.log(`ok    ad hosts blocked (${blocked.canaries.size} test requests)`);
+		const noLeak = () => {
+			if (blocked.leak) throw new SetupError(`an ad request got a response: ${blocked.leak}`);
+		};
 
 		let failed = 0;
 		for (const page of PAGES) {
-			for (const { name, checked, failures } of await checkPage(
-				devtools,
-				sessionId,
-				origin,
-				page,
-			)) {
+			const results = await checkPage(devtools, sessionId, origin, page);
+			noLeak();
+			for (const { name, checked, failures } of results) {
 				const where = `${page.path} @${page.viewport.label}`;
 				if (failures.length === 0) {
 					console.log(`ok    ${where}  ${name} (${checked})`);
@@ -583,7 +1085,19 @@ async function main() {
 				if (failures.length > 10) console.log(`        and ${failures.length - 10} more`);
 			}
 		}
-		const total = PAGES.reduce((sum, page) => sum + page.checks.length, 0);
+		for (const flow of FLOWS) {
+			const failures = await checkFlow(devtools, sessionId, origin, flow);
+			noLeak();
+			if (failures.length === 0) {
+				console.log(`ok    ${flow.start}  ${flow.name}`);
+				continue;
+			}
+			failed += 1;
+			console.log(`FAIL  ${flow.start}  ${flow.name}`);
+			for (const failure of failures) console.log(`        ${failure}`);
+		}
+		console.log(`ok    ${blocked.ads} ad requests blocked, none answered`);
+		const total = PAGES.reduce((sum, page) => sum + page.checks.length, 0) + FLOWS.length;
 		console.log(
 			failed ? `layout: ${failed} of ${total} checks failed` : `layout: all ${total} checks passed`,
 		);
