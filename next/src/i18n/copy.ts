@@ -144,6 +144,16 @@ export function wireCopy(locale: Locale) {
 		title: m.wire_title({}, { locale }),
 		lede: m.wire_lede({}, { locale }),
 		noscript: m.wire_noscript({}, { locale }),
+		/** `sources` keeps a `{count}` slot for the number of Bluesky accounts. */
+		about: {
+			title: m.wire_about_title({}, { locale }),
+			sources: m.wire_about_sources({ count: '{count}' }, { locale }),
+			timing: m.wire_about_timing({}, { locale }),
+			order: m.wire_about_order({}, { locale }),
+			spiral: m.wire_about_spiral({}, { locale }),
+			limits: m.wire_about_limits({}, { locale }),
+			history: m.wire_about_history({}, { locale }),
+		},
 		live: {
 			loading: m.wire_loading({}, { locale }),
 			spiralLabel: m.wire_spiral_label({}, { locale }),

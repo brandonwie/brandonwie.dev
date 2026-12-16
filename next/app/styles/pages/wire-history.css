@@ -414,23 +414,37 @@
 	.wire-case,
 	.wire-notes {
 		max-width: var(--measure);
-		display: grid;
-		gap: 0.85rem;
 		line-height: 1.7;
 		text-wrap: pretty;
 	}
 	.wire-case {
+		display: grid;
+		gap: 0.85rem;
 		padding: 1.35rem;
 		margin-top: 2rem;
 		border-radius: 8px;
 		background: var(--surface);
 	}
+	/*
+	  The notes hold ad units, so they use margins and not a grid gap: a unit
+	  that has not filled has no height, but a gap beside it would still take room.
+	*/
 	.wire-notes {
 		border-top: 1px solid var(--line);
 		padding-top: 1.4rem;
 	}
+	.wire-notes > * + :not(.ad-slot) {
+		margin-top: 0.85rem;
+	}
+	.wire-history__notes > * + :not(.ad-slot) {
+		margin-top: clamp(1rem, 2vw, 1.5rem);
+	}
 	.wire-notes li + li {
 		margin-top: 0.5rem;
+	}
+	/* The last unit keeps clear of the list of links above it. */
+	.wire-history__notes > .ad-slot[data-ad-state='filled'] {
+		margin-block: 3rem 0;
 	}
 	@media (max-width: 47.99rem) {
 		.wire-controls,
