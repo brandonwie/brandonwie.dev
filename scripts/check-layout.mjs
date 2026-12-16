@@ -32,6 +32,12 @@ const DESKTOP = { width: 1280, height: 900, label: '1280' };
 const TABLET = { width: 768, height: 1024, label: '768' };
 const PHONE = { width: 375, height: 812, label: '375' };
 const WAIT_MS = 30_000;
+/*
+  Chrome 159 on macOS ends a headless run by itself about 30 seconds after the
+  start (exit code 0, also on about:blank), and the checks take longer than
+  that. A new browser takes over before then.
+*/
+const BROWSER_LIFE_MS = 20_000;
 
 /*
   Hosts that serve ads, consent messages or ad measurement. No request may
@@ -49,6 +55,13 @@ const AD_HOSTS = [
 	'googletagservices.com',
 ];
 const CANARY = 'layout-check-canary';
+
+/*
+  The sources `/wire` reads in the browser (next/src/wire/sources/). A check must
+  not depend on them, and without their titles the ad density of that page counts
+  only the site's own text.
+*/
+const WIRE_HOSTS = ['hn.algolia.com', 'huggingface.co', 'public.api.bsky.app', 'bsky.network'];
 
 /** The unit heights and the density cap the ad planner uses. */
 const AD_BUDGET = JSON.parse(
@@ -76,6 +89,13 @@ const AD_PAGES = [
 	{ path: '/', units: 3 },
 	{ path: '/about', units: 3 },
 	{ path: '/system/b3', units: 3, controls: '.s3b__graph, .s3b__adrscroll' },
+	{ path: '/wire', units: 1, controls: '.wire-nav a, .wire-field__svg, .wire__list a' },
+	{ path: '/wire/archive', units: 2, controls: '.wire-nav a, .archive-day a, .wire-notes a' },
+	{
+		path: '/wire/models',
+		units: 2,
+		controls: '.wire-nav a, .rank-table, .wire-case a, .wire-notes a',
+	},
 	{ path: '/study', units: 1 },
 	{ path: '/study/dsa-i', units: 3, controls: COURSE_CONTROLS },
 	{ path: '/study/dsa-ii', units: 3, controls: COURSE_CONTROLS },
@@ -1023,6 +1043,63 @@ async function checkFlow(devtools, sessionId, origin, flow) {
 	return [];
 }
 
+/** Starts Chrome with every ad host cut off. `open` proves the block before any check. */
+function launchBrowser(browserPath) {
+	const profile = mkdtempSync(join(tmpdir(), 'layout-check-'));
+	const browser = spawn(
+		browserPath,
+		[
+			'--headless',
+			'--remote-debugging-port=0',
+			`--user-data-dir=${profile}`,
+			'--no-first-run',
+			'--no-default-browser-check',
+			'--hide-scrollbars',
+			'--mute-audio',
+			`--host-resolver-rules=${[
+				...AD_HOSTS.map((host) => `MAP ${CANARY}.${host} 127.0.0.1`),
+				...[...AD_HOSTS, ...WIRE_HOSTS].flatMap((host) => [
+					`MAP ${host} ~NOTFOUND`,
+					`MAP *.${host} ~NOTFOUND`,
+				]),
+			].join(', ')}`,
+			// Ubuntu 23.10+ blocks the unprivileged user namespaces Chrome's sandbox
+			// needs, so a stock CI runner cannot start it sandboxed. The pages are
+			// this site's own build, served from 127.0.0.1.
+			...(process.platform === 'linux' ? ['--no-sandbox'] : []),
+			'about:blank',
+		],
+		{ stdio: ['ignore', 'ignore', 'pipe'] },
+	);
+	return {
+		startedAt: Date.now(),
+		async open(origin) {
+			const socketUrl = await readLine(
+				browser,
+				'stderr',
+				/DevTools listening on (ws:\/\/\S+)/,
+				'the browser',
+			);
+			const devtools = await DevTools.open(socketUrl);
+			this.devtools = devtools;
+			const { targetId } = await devtools.send('Target.createTarget', { url: 'about:blank' });
+			const { sessionId } = await devtools.send('Target.attachToTarget', {
+				targetId,
+				flatten: true,
+			});
+			this.sessionId = sessionId;
+			await devtools.send('Page.enable', {}, sessionId);
+			this.blocked = await blockAdRequests(devtools, sessionId, origin);
+			console.log(`ok    ad hosts blocked (${this.blocked.canaries.size} test requests)`);
+		},
+		async close() {
+			this.devtools?.close();
+			await stop(browser);
+			rmSync(profile, { recursive: true, force: true });
+		},
+	};
+}
+
 async function main() {
 	const args = process.argv.slice(2);
 	const buildDir = args.find((arg) => !arg.startsWith('--'));
@@ -1042,7 +1119,6 @@ async function main() {
 		return 2;
 	}
 
-	const profile = mkdtempSync(join(tmpdir(), 'layout-check-'));
 	const server = spawn(
 		process.execPath,
 		[fileURLToPath(new URL('./serve-build.mjs', import.meta.url)), buildDir, '0'],
@@ -1050,34 +1126,8 @@ async function main() {
 			stdio: ['ignore', 'pipe', 'pipe'],
 		},
 	);
-	const browser = spawn(
-		browserPath,
-		[
-			'--headless',
-			'--remote-debugging-port=0',
-			`--user-data-dir=${profile}`,
-			'--no-first-run',
-			'--no-default-browser-check',
-			'--hide-scrollbars',
-			'--mute-audio',
-			`--host-resolver-rules=${[
-				...AD_HOSTS.map((host) => `MAP ${CANARY}.${host} 127.0.0.1`),
-				...AD_HOSTS.flatMap((host) => [`MAP ${host} ~NOTFOUND`, `MAP *.${host} ~NOTFOUND`]),
-			].join(', ')}`,
-			// Ubuntu 23.10+ blocks the unprivileged user namespaces Chrome's sandbox
-			// needs, so a stock CI runner cannot start it sandboxed. The pages are
-			// this site's own build, served from 127.0.0.1.
-			...(process.platform === 'linux' ? ['--no-sandbox'] : []),
-			'about:blank',
-		],
-		{ stdio: ['ignore', 'ignore', 'pipe'] },
-	);
-	let devtools;
-	const cleanUp = async () => {
-		devtools?.close();
-		await Promise.all([stop(browser), stop(server)]);
-		rmSync(profile, { recursive: true, force: true });
-	};
+	let session = null;
+	const cleanUp = () => Promise.all([session?.close(), stop(server)]);
 	// Node's default action for SIGINT, SIGTERM and SIGHUP ends the process at
 	// once and skips the finally block below, so an interrupted run left the
 	// server and Chrome running (issue #110). Clean up first, then exit with the
@@ -1089,24 +1139,35 @@ async function main() {
 	};
 	for (const signal of signals) process.once(signal, onSignal);
 	try {
-		const [origin, socketUrl] = await Promise.all([
-			readLine(server, 'stdout', /on (http:\/\/127\.0\.0\.1:\d+)/, 'serve-build.mjs'),
-			readLine(browser, 'stderr', /DevTools listening on (ws:\/\/\S+)/, 'the browser'),
-		]);
-		devtools = await DevTools.open(socketUrl);
-		const { targetId } = await devtools.send('Target.createTarget', { url: 'about:blank' });
-		const { sessionId } = await devtools.send('Target.attachToTarget', { targetId, flatten: true });
-		await devtools.send('Page.enable', {}, sessionId);
-		const blocked = await blockAdRequests(devtools, sessionId, origin);
-		console.log(`ok    ad hosts blocked (${blocked.canaries.size} test requests)`);
-		const noLeak = () => {
+		const origin = await readLine(
+			server,
+			'stdout',
+			/on (http:\/\/127\.0\.0\.1:\d+)/,
+			'serve-build.mjs',
+		);
+		let blockedAds = 0;
+		/** The running browser, or a new one when its time is nearly up. */
+		const ready = async () => {
+			if (session && Date.now() - session.startedAt < BROWSER_LIFE_MS) return session;
+			await session?.close();
+			session = launchBrowser(browserPath);
+			await session.open(origin);
+			return session;
+		};
+		const run = async (check) => {
+			const { devtools, sessionId, blocked } = await ready();
+			const before = blocked.ads;
+			const result = await check(devtools, sessionId);
 			if (blocked.leak) throw new SetupError(`an ad request got a response: ${blocked.leak}`);
+			blockedAds += blocked.ads - before;
+			return result;
 		};
 
 		let failed = 0;
 		for (const page of PAGES) {
-			const results = await checkPage(devtools, sessionId, origin, page);
-			noLeak();
+			const results = await run((devtools, sessionId) =>
+				checkPage(devtools, sessionId, origin, page),
+			);
 			for (const { name, checked, failures } of results) {
 				const where = `${page.path} @${page.viewport.label}`;
 				if (failures.length === 0) {
@@ -1120,8 +1181,9 @@ async function main() {
 			}
 		}
 		for (const flow of FLOWS) {
-			const failures = await checkFlow(devtools, sessionId, origin, flow);
-			noLeak();
+			const failures = await run((devtools, sessionId) =>
+				checkFlow(devtools, sessionId, origin, flow),
+			);
 			if (failures.length === 0) {
 				console.log(`ok    ${flow.start}  ${flow.name}`);
 				continue;
@@ -1130,7 +1192,7 @@ async function main() {
 			console.log(`FAIL  ${flow.start}  ${flow.name}`);
 			for (const failure of failures) console.log(`        ${failure}`);
 		}
-		console.log(`ok    ${blocked.ads} ad requests blocked, none answered`);
+		console.log(`ok    ${blockedAds} ad requests blocked, none answered`);
 		const total = PAGES.reduce((sum, page) => sum + page.checks.length, 0) + FLOWS.length;
 		console.log(
 			failed ? `layout: ${failed} of ${total} checks failed` : `layout: all ${total} checks passed`,
