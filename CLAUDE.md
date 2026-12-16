@@ -1,1 +1,1 @@
-/Users/brandonwie/.b3/.claude/project-claude/brandonwie.dev.md
+../../b3/.agent-ssot/project-claude/brandonwie.dev.md
