@@ -1,6 +1,8 @@
 import { Fragment, type ReactNode } from 'react';
 
+import { PageAdUnit, PageAds } from '@/ads/PageAds';
 import { AppLink } from '@/components/AppLink';
+import { base } from '@/data/nav';
 import { shellCopy } from '@/i18n/copy';
 import StudyPageShell from './StudyPageShell';
 import StudyPrintButton from './StudyPrintButton';
@@ -158,86 +160,102 @@ function Block({ block }: { block: AwsBlock }) {
  * `data-aws-study` is the hook for the print token sheet in
  * talk-deck-slides.css. A server component; only the print button is client
  * (`StudyPrintButton`).
+ *
+ * Ads: a unit closes each card section, and a multiplex closes the page. The
+ * units sit inside the sections because a unit in the `.aws__page` grid would
+ * add a row gap before it loads. No unit sits between cards, which share the
+ * unit's frame, or between the exam traps and the short sources section.
  */
 export default function AwsAiPractitionerStudyPage({ locale = 'en' }: { locale?: StudyLocale }) {
 	const content = getAwsAiPractitionerContent(locale);
-	const basePath = locale === 'ko' ? '/ko' : '';
+	const basePath = base(locale);
+	const path = `${basePath}/study/aws-ai-practitioner`;
 	const insideLinks = [...content.sections, content.traps].map((section) => ({
 		href: `#${section.id}`,
 		label: section.kicker,
 	}));
 
 	return (
-		<StudyPageShell className="aws">
-			<div className="aws__page" data-aws-study>
-				<header className="study__head">
-					<p className="study__crumbs" data-pagefind-ignore>
-						<AppLink href={`${basePath}/study`}>
-							<span aria-hidden="true">←</span> {shellCopy(locale).nav.study}
-						</AppLink>
-					</p>
-					<p className="eyebrow">{content.eyebrow}</p>
-					<h1>{content.title}</h1>
-					<p className="study__lede">{content.subtitle}</p>
-					<p className="aws__pass">{content.passNote}</p>
-					<div className="aws__tools" data-print-hide>
-						<nav className="study__toc" aria-label={content.labels.inside}>
-							{insideLinks.map((link) => (
-								<a key={link.href} href={link.href} className="text-link">
-									{link.label}
-								</a>
-							))}
-						</nav>
-						<StudyPrintButton label={content.labels.print} />
-					</div>
-				</header>
-
-				{content.sections.map((section) => (
-					<section key={section.id} id={section.id} className="study__section">
-						<SecHead kicker={section.kicker} title={section.title} note={section.note} />
-						<div className="aws__cards">
-							{section.cards.map((card) => (
-								<article
-									key={card.title}
-									className={`aws__card ${span[card.span]}${toneOf(card.tone)}`}
-								>
-									<h3 className="aws__card-title">{card.title}</h3>
-									{card.subtitle && <p className="aws__card-sub">{card.subtitle}</p>}
-									{card.definition && <p className="aws__card-def">{card.definition}</p>}
-									{card.blocks.map((block, blockIndex) => (
-										<div key={blockIndex} className="aws__block">
-											<Block block={block} />
-										</div>
-									))}
-								</article>
-							))}
+		<>
+			<PageAds locale={locale} path={path} />
+			<StudyPageShell className="aws">
+				<div className="aws__page" data-aws-study>
+					<header className="study__head">
+						<p className="study__crumbs" data-pagefind-ignore>
+							<AppLink href={`${basePath}/study`}>
+								<span aria-hidden="true">←</span> {shellCopy(locale).nav.study}
+							</AppLink>
+						</p>
+						<p className="eyebrow">{content.eyebrow}</p>
+						<h1>{content.title}</h1>
+						<p className="study__lede">{content.subtitle}</p>
+						<p className="aws__pass">{content.passNote}</p>
+						<div className="aws__tools" data-print-hide>
+							<nav className="study__toc" aria-label={content.labels.inside}>
+								{insideLinks.map((link) => (
+									<a key={link.href} href={link.href} className="text-link">
+										{link.label}
+									</a>
+								))}
+							</nav>
+							<StudyPrintButton label={content.labels.print} />
 						</div>
-					</section>
-				))}
+					</header>
 
-				<section id={content.traps.id} className="study__section">
-					<SecHead
-						kicker={content.traps.kicker}
-						title={content.traps.title}
-						note={content.traps.note}
-					/>
-					<dl className="aws__traps">
-						{content.traps.items.map((trap) => (
-							<div key={trap.signal}>
-								<dt>{breakAfterSlash(trap.signal)}</dt>
-								<dd>{breakAfterSlash(trap.pick)}</dd>
+					{content.sections.map((section, sectionIndex) => (
+						<section key={section.id} id={section.id} className="study__section">
+							<SecHead kicker={section.kicker} title={section.title} note={section.note} />
+							<div className="aws__cards">
+								{section.cards.map((card) => (
+									<article
+										key={card.title}
+										className={`aws__card ${span[card.span]}${toneOf(card.tone)}`}
+									>
+										<h3 className="aws__card-title">{card.title}</h3>
+										{card.subtitle && <p className="aws__card-sub">{card.subtitle}</p>}
+										{card.definition && <p className="aws__card-def">{card.definition}</p>}
+										{card.blocks.map((block, blockIndex) => (
+											<div key={blockIndex} className="aws__block">
+												<Block block={block} />
+											</div>
+										))}
+									</article>
+								))}
 							</div>
-						))}
-					</dl>
-				</section>
+							<PageAdUnit
+								locale={locale}
+								path={path}
+								slotkey={`after-${section.id}`}
+								variant={sectionIndex === 0 ? 'display' : 'in-article'}
+							/>
+						</section>
+					))}
 
-				<section className="study__section" aria-labelledby="aws-sources">
-					<h2 id="aws-sources" className="study__h2">
-						{content.labels.sources}
-					</h2>
-					<p className="aws__sources">{content.sourceNote}</p>
-				</section>
-			</div>
-		</StudyPageShell>
+					<section id={content.traps.id} className="study__section">
+						<SecHead
+							kicker={content.traps.kicker}
+							title={content.traps.title}
+							note={content.traps.note}
+						/>
+						<dl className="aws__traps">
+							{content.traps.items.map((trap) => (
+								<div key={trap.signal}>
+									<dt>{breakAfterSlash(trap.signal)}</dt>
+									<dd>{breakAfterSlash(trap.pick)}</dd>
+								</div>
+							))}
+						</dl>
+					</section>
+
+					<section className="study__section" aria-labelledby="aws-sources">
+						<h2 id="aws-sources" className="study__h2">
+							{content.labels.sources}
+						</h2>
+						<p className="aws__sources">{content.sourceNote}</p>
+						<PageAdUnit locale={locale} path={path} slotkey="multiplex" variant="multiplex" />
+					</section>
+				</div>
+			</StudyPageShell>
+		</>
 	);
 }

@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 
+import { PageAdUnit, PageAds } from '../ads/PageAds';
 import { AppLink } from '../components/AppLink';
 import System3bGraph from '../components/System3bGraph';
+import { base } from '../data/nav';
 import snapshot from '../data/system-snapshot';
 import * as m from '../paraglide/messages.js';
 import type { Locale } from '../i18n/locale';
@@ -53,7 +55,8 @@ export function System3bPage({ locale }: { locale: Locale }) {
 	const localized = snapshotFor(locale);
 	const series = localized.blog_series;
 	const publishedCount = series.filter((entry) => entry.status === 'published').length;
-	const basePath = locale === 'ko' ? '/ko' : '';
+	const basePath = base(locale);
+	const path = `${basePath}/system/b3`;
 
 	// Node count per layer, derived from the snapshot so the diagram + badges
 	// stay accurate across snapshot regenerations.
@@ -76,6 +79,8 @@ export function System3bPage({ locale }: { locale: Locale }) {
 				<h1>{m.system_3b_title({}, { locale })}</h1>
 				<p className="s3b__lede">{m.system_3b_intro({}, { locale })}</p>
 			</header>
+
+			<PageAdUnit locale={locale} path={path} slotkey="after-intro" variant="display" />
 
 			<section aria-labelledby="s3b-overview">
 				<SectionHeading id="s3b-overview" label={m.system_3b_overview_heading({}, { locale })} />
@@ -121,6 +126,8 @@ export function System3bPage({ locale }: { locale: Locale }) {
 					))}
 				</ol>
 			</section>
+
+			<PageAdUnit locale={locale} path={path} slotkey="after-layers" variant="in-article" />
 
 			<section aria-labelledby="s3b-subsystems">
 				<SectionHeading
@@ -218,6 +225,10 @@ export function System3bPage({ locale }: { locale: Locale }) {
 				</dl>
 				<p className="s3b__note">{m.system_3b_status_note({}, { locale })}</p>
 			</section>
+
+			<PageAdUnit locale={locale} path={path} slotkey="after-status" variant="multiplex" />
+
+			<PageAds locale={locale} path={path} />
 		</div>
 	);
 }

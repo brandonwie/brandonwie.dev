@@ -1,5 +1,6 @@
+import { PageAdUnit, PageAds } from '@/ads/PageAds';
 import { AppLink } from '@/components/AppLink';
-import { postHref } from '@/data/nav';
+import { base, postHref } from '@/data/nav';
 import { historyCopy } from '@/i18n/history-copy';
 import type { Locale } from '@/i18n/locale';
 import data from '../../../../src/lib/data/wire-edition.json';
@@ -29,8 +30,12 @@ export function HistoryPage({
 	if (!isArchive(saved) || editions.length !== data.editions.length)
 		throw new Error('Invalid AI Wire reference data');
 	const news = section === 'archive';
+	const path = `${base(locale)}/wire/${section}`;
+	// Ads sit in the notes, away from the filters, pickers, table and lists.
+	const notesAd = <PageAdUnit locale={locale} path={path} slotkey="notes" variant="display" />;
 	return (
 		<div className="wire-history">
+			<PageAds locale={locale} path={path} />
 			<header>
 				<p className="eyebrow">{copy.wire}</p>
 				<h1>{news ? copy.archiveTitle : copy.modelTitle}</h1>
@@ -47,12 +52,18 @@ export function HistoryPage({
 			)}
 			<section className="wire-notes">
 				<h2>{news ? copy.methods : copy.explain}</h2>
-				<p>{news ? copy.limits : copy.logic}</p>
-				<p>{news ? copy.matching : copy.scoreNote}</p>
 				{news ? (
-					<p>{copy.privacy}</p>
+					<>
+						<p>{copy.limits}</p>
+						<p>{copy.matching}</p>
+						{notesAd}
+						<p>{copy.privacy}</p>
+					</>
 				) : (
 					<>
+						<p>{copy.logic}</p>
+						{notesAd}
+						<p>{copy.scoreNote}</p>
 						<p>
 							<a className="text-link" href="https://arena.ai/how-it-works">
 								{copy.methodLink}

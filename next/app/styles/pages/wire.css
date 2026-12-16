@@ -550,6 +550,29 @@
 		color: var(--muted);
 	}
 
+	/* The notes after the live part, in the form of the notes on the archive
+	   pages. They hold an ad unit, so they use margins and not a grid gap: a
+	   unit that has not filled has no height, but a gap beside it would still
+	   take room. */
+	.wire__about {
+		max-inline-size: var(--measure);
+		padding-block-start: 1.4rem;
+		border-block-start: 1px solid var(--line);
+		line-height: 1.7;
+		text-wrap: pretty;
+	}
+
+	.wire__about > * + :not(.ad-slot) {
+		margin-block-start: 0.85rem;
+	}
+
+	.wire__about h2 {
+		font-size: clamp(1.32rem, 1.12rem + 0.6vw, 1.65rem);
+		font-weight: 650;
+		line-height: 1.3;
+		letter-spacing: -0.025em;
+	}
+
 	@media (width >= 60rem) {
 		.wire__body {
 			grid-template-columns: minmax(0, 27.5rem) minmax(0, 1fr);

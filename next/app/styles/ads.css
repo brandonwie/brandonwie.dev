@@ -1,0 +1,76 @@
+/* Manual AdSense units (`AdSenseUnit.tsx`) on every route that may carry ads. */
+@layer components {
+	/*
+	  A pending slot is in normal block flow with no visible chrome and no height,
+	  so AdSense measures a width above 0 and an ad-blocked reader sees no empty
+	  frame. AdSense sizes the ad from the width of the <ins> when the unit is
+	  pushed and does not resize it on fill, so the inline padding and border stay
+	  the same in every state: only their colour and the block spacing change.
+	*/
+	.ad-slot {
+		max-width: var(--measure);
+		margin-block: 0;
+		padding-block: 0;
+		padding-inline: 1rem;
+		border-style: solid;
+		border-color: transparent;
+		border-width: 0 1px;
+		border-radius: var(--radius);
+		background-color: transparent;
+		overflow-x: clip;
+	}
+
+	.prose .ad-slot {
+		margin-block: 0;
+	}
+
+	.ad-slot__label {
+		display: none;
+		margin: 0 0 0.5rem;
+	}
+
+	.ad-slot[data-ad-state='filled'] {
+		margin-block: 2rem;
+		padding-block: 0.75rem 1rem;
+		border-width: 1px;
+		border-color: var(--line);
+		background-color: var(--surface);
+		contain: style;
+	}
+
+	.prose .ad-slot[data-ad-state='filled'] {
+		margin-block: 2rem;
+	}
+
+	.ad-slot--multiplex[data-ad-state='filled'] {
+		margin-top: 3rem;
+		margin-bottom: 0;
+	}
+
+	.ad-slot[data-ad-state='filled'] .ad-slot__label {
+		display: block;
+	}
+
+	.ad-slot__body {
+		width: 100%;
+		overflow-x: clip;
+	}
+
+	.ad-slot ins.adsbygoogle {
+		max-width: 100%;
+	}
+
+	.ad-slot ins.adsbygoogle[data-ad-status='unfilled'] {
+		display: none !important;
+	}
+
+	.ad-slot[data-ad-state='unfilled'] {
+		display: none;
+	}
+
+	@media print {
+		.ad-slot {
+			display: none !important;
+		}
+	}
+}

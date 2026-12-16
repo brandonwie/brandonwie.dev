@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 
+import { useIndexAdReport } from '@/components/IndexAds';
 import type { IndexCopy } from '@/i18n/copy';
 import type { Locale } from '@/i18n/locale';
 
@@ -132,11 +133,13 @@ export function PostFilter({
 	const text = query.trim();
 	const fullText = result?.text === text ? result.hits : undefined;
 	const hits = fullText ?? NO_HITS;
+	const filtered = text !== '' || category !== '' || tag !== '';
 	const [shown, setShown] = useState(total);
 	// False until the address has been read, so the first paint never rewrites it.
 	const [restored, setRestored] = useState(false);
 	const input = useRef<HTMLInputElement>(null);
 	const tabs = useRef<HTMLDivElement>(null);
+	const reportFilter = useIndexAdReport();
 
 	useEffect(() => {
 		function read(search: string) {
@@ -148,7 +151,11 @@ export function PostFilter({
 		read(window.location.search);
 		setRestored(true);
 		// The header's search control links to `#search` from every other page.
-		if (window.location.hash === '#search') input.current?.focus();
+		// That reader is about to filter, so the list requests no ads for them.
+		if (window.location.hash === '#search') {
+			input.current?.focus();
+			reportFilter(true);
+		}
 
 		// A link to this same page with another filter (the brand or "Posts" from
 		// a filtered list) does not mount the filter again, so the filter takes
@@ -178,7 +185,7 @@ export function PostFilter({
 			document.removeEventListener('click', onClick, true);
 			window.removeEventListener('popstate', onPopState);
 		};
-	}, []);
+	}, [reportFilter]);
 
 	useEffect(() => {
 		// A shared filter or Back can select a tab outside the phone's scroll strip.
@@ -232,6 +239,12 @@ export function PostFilter({
 			window.clearTimeout(timer);
 		};
 	}, [text, locale]);
+
+	// A layout effect, so the list units leave the DOM in the same task as the
+	// filter change and no served unit stands in a year the next effect hides.
+	useLayoutEffect(() => {
+		if (restored) reportFilter(filtered);
+	}, [restored, filtered, reportFilter]);
 
 	useEffect(() => {
 		if (!restored) return;
@@ -300,7 +313,6 @@ export function PostFilter({
 		}
 	}
 
-	const filtered = text !== '' || category !== '' || tag !== '';
 	const emptyStatus = text.length >= 2 && fullText === undefined ? copy.searching : copy.none;
 	const status = !filtered
 		? copy.count.replace('{count}', String(total))

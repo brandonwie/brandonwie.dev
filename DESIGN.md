@@ -329,6 +329,13 @@ are pills.
   that floats at the bottom of the screen, so a note never moves a row. The
   button stays while the focus is on it. With no story on the page the notes
   show in full under the controls.
+- **ad-slot:** a Google ad unit. Until Google fills it, it has no height and no
+  frame, so a reader who blocks ads sees no empty box. A filled unit is a box
+  with a `--line` border on `--surface`, with the eyebrow label
+  "Advertisements" ("광고") above the ad. An unfilled unit is hidden. A unit
+  never sticks to the screen and never prints. The pages and places that may
+  hold one are in
+  [ADR-0005](./architecture/decisions/0005-ads-beyond-articles.md).
 
 Focus is a 2px accent outline, offset by 2px, on every focusable element.
 

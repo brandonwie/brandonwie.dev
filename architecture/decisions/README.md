@@ -21,6 +21,8 @@ consequences. Numbered sequentially; never renumbered.
 | [0001](./0001-terminal-vs-command-palette.md) | Terminal view vs Cmd+P command palette as primary surface | Superseded by 0002 |
 | [0002](./0002-v2-text-first-blog.md)          | V2: text-first blog, one index, two themes, no images     | Accepted (B)       |
 | [0003](./0003-live-ai-wire-page.md)           | A live AI news page that reads its sources in the browser | Accepted (D, B)    |
+| [0004](./0004-ai-wire-history.md)             | Keep public AI history alongside the live Wire            | Accepted           |
+| [0005](./0005-ads-beyond-articles.md)         | Ads on a listed set of pages beyond the articles          | Accepted           |
 
 ## Conventions
 

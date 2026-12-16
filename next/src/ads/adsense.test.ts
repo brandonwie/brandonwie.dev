@@ -1,11 +1,12 @@
 /**
- * Unit tests for Google AdSense publisher-ID derivation, strict article-only
- * route eligibility, EN/KO ad-density scaling (<= 25% mobile safety margin),
- * and AST block protection (code blocks, Mermaid diagrams, tables, blockquotes,
- * lists, headings, and colon lead-ins).
+ * Unit tests for Google AdSense publisher-ID derivation, the ad route allowlist
+ * and its navigation rule, the page ad components, EN/KO ad-density scaling
+ * (<= 25% mobile safety margin), and AST block protection (code blocks, Mermaid
+ * diagrams, tables, blockquotes, lists, headings, and colon lead-ins).
  *
  * Run: pnpm exec tsx --test next/src/ads/adsense.test.ts. `pnpm test:scripts`
- * runs this suite in CI and `.husky/pre-push`.
+ * runs this suite in CI and `.husky/pre-push`, after the build has compiled the
+ * Paraglide messages that the component tests import.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -14,27 +15,35 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
 import type { Element, Root as HastRoot } from 'hast';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
 import { SKIP, visit } from 'unist-util-visit';
 
-import { shouldUseFullNavigation } from '../content/article-contract';
 import { remarkMermaidNode } from '../markdown/plugins/remark-mermaid-node';
+import budget from './ad-budget.json';
+import { adSlotKey, isAdEligibleRoute, routeLocale, shouldUseFullNavigation } from './ad-routes';
 import {
 	ADSENSE_SLOTS,
 	adSenseScriptUrl,
-	isAdEligibleRoute,
+	isAdEligibleRoute as configRouteGate,
 	parseAdSenseClientId,
 	readAdSenseClientId,
 } from './adsense-config';
 import {
+	AD_MOBILE_HEIGHT_PX,
 	MAX_IN_ARTICLE_SLOTS,
 	MAX_MOBILE_AD_DENSITY,
 	injectArticleAds,
 	planArticleAds,
 } from './article-ad-plan';
+
+// tsx compiles the components with the root tsconfig, which sets no JSX
+// runtime, so their JSX calls the global `React.createElement`.
+Object.assign(globalThis, { React });
 
 /** Mirror the production remark/rehype structure (minus Shiki highlighting) for fast AST tests. */
 async function markdownToHast(markdown: string): Promise<HastRoot> {
@@ -150,75 +159,224 @@ test('parseAdSenseClientId rejects missing, reseller-only, malformed, or conflic
 	);
 });
 
-// --- 2. Strict article-only route eligibility ---
+// --- 2. Ad route allowlist, navigation rule and page components ---
 
-test('isAdEligibleRoute allows ONLY /posts/[slug] and /ko/posts/[slug]', () => {
-	for (const allowed of [
-		'/posts/redis-caching-patterns',
-		'/ko/posts/redis-caching-patterns',
-		'/posts/ai-code-review-confusion-patterns?utm=test#section',
-		'/ko/posts/uv-lock-best-practice#top',
-	]) {
-		assert.equal(isAdEligibleRoute(allowed), true, `expected eligible: ${allowed}`);
+/** Every route the shared brief lists, by whether it may carry ads. */
+const AD_PAGES = [
+	'/',
+	'/posts/redis-caching-patterns',
+	'/wire',
+	'/wire/archive',
+	'/wire/models',
+	'/study',
+	'/study/dsa-i',
+	'/study/dsa-ii',
+	'/study/dsa-iii',
+	'/study/dsa-iv',
+	'/study/aws-ai-practitioner',
+	'/system/b3',
+	'/about',
+];
+const AD_FREE_PAGES = [
+	'/system',
+	'/privacy',
+	'/feed',
+	'/talks',
+	'/talks/my-career',
+	'/posts',
+	'/posts/redis-caching-patterns.md',
+	'/posts/a/b',
+	'/study/unknown-course',
+	'/system/b3/adr',
+	'/wire/archive/2026',
+	'/rss.xml',
+	'/llms.txt',
+	'/sitemap.xml',
+	'/404',
+	'/_not-found',
+	'/not-found',
+	'/new-route',
+	'/koala',
+];
+
+function inLocale(path: string, locale: 'en' | 'ko'): string {
+	if (locale === 'en') return path;
+	return path === '/' ? '/ko' : `/ko${path}`;
+}
+
+test('isAdEligibleRoute allows exactly the listed routes in both locales', () => {
+	for (const locale of ['en', 'ko'] as const) {
+		for (const page of AD_PAGES) {
+			const path = inLocale(page, locale);
+			assert.equal(isAdEligibleRoute(path), true, `expected eligible: ${path}`);
+		}
+		for (const page of AD_FREE_PAGES) {
+			const path = inLocale(page, locale);
+			assert.equal(isAdEligibleRoute(path), false, `expected ad-free: ${path}`);
+		}
 	}
+	assert.equal(configRouteGate, isAdEligibleRoute, 'adsense-config re-exports the one gate');
+});
 
-	for (const blocked of [
-		'/',
-		'/ko',
-		'/posts',
-		'/ko/posts',
+test('isAdEligibleRoute ignores query, hash and a trailing slash, and rejects other sites', () => {
+	for (const path of [
+		'/?tag=ai',
+		'/ko?category=process#search',
+		'/ko/',
+		'/wire/',
+		'/ko/wire/models/',
+		'/posts/redis-caching-patterns?utm=test#section',
+		'/ko/posts/uv-lock-best-practice/#top',
+		'/about#projects',
+	]) {
+		assert.equal(isAdEligibleRoute(path), true, `expected eligible: ${path}`);
+	}
+	for (const path of [
+		'',
+		'wire',
+		'https://brandonwie.dev/wire',
+		'//brandonwie.dev/wire',
+		'mailto:someone@example.com',
+		'/privacy?from=/wire',
+		'/feed/',
+		'/ko/privacy#ads',
 		'/posts/',
 		'/ko/posts/',
-		'/posts/redis-caching-patterns.md',
-		'/ko/posts/redis-caching-patterns.md',
-		'/posts/a/b',
-		'/ko/posts/a/b',
-		'/wire',
-		'/ko/wire',
-		'/wire/archive',
-		'/ko/wire/archive',
-		'/wire/models',
-		'/ko/wire/models',
-		'/about',
-		'/ko/about',
-		'/privacy',
-		'/ko/privacy',
-		'/study',
-		'/ko/study',
-		'/study/dsa-i',
-		'/system',
-		'/ko/system',
-		'/system/b3',
-		'/feed',
-		'/ko/feed',
-		'/talks',
-		'/ko/talks',
-		'/talks/my-career',
-		'/404',
-		'/not-found',
 	]) {
-		assert.equal(isAdEligibleRoute(blocked), false, `expected ineligible: ${blocked}`);
+		assert.equal(isAdEligibleRoute(path), false, `expected ad-free: ${path}`);
 	}
 });
 
-test('shouldUseFullNavigation forces document reload only when leaving an article for a non-article route', () => {
-	assert.equal(shouldUseFullNavigation('/posts/redis-caching-patterns', '/'), true);
-	assert.equal(shouldUseFullNavigation('/posts/redis-caching-patterns', '/privacy'), true);
-	assert.equal(shouldUseFullNavigation('/posts/redis-caching-patterns', '/wire'), true);
-	assert.equal(shouldUseFullNavigation('/ko/posts/redis-caching-patterns', '/ko/privacy'), true);
-	assert.equal(shouldUseFullNavigation('/ko/posts/redis-caching-patterns', '/ko?tag=ai'), true);
+test('shouldUseFullNavigation reloads only from an ad page to an ad-free page', () => {
+	for (const locale of ['en', 'ko'] as const) {
+		for (const from of AD_PAGES) {
+			for (const to of AD_FREE_PAGES) {
+				assert.equal(
+					shouldUseFullNavigation(inLocale(from, locale), inLocale(to, locale)),
+					true,
+					`${from} -> ${to} (${locale})`,
+				);
+			}
+			for (const to of AD_PAGES) {
+				assert.equal(
+					shouldUseFullNavigation(inLocale(from, locale), inLocale(to, locale)),
+					false,
+					`${from} -> ${to} (${locale}) stays a client navigation`,
+				);
+			}
+		}
+		for (const from of AD_FREE_PAGES) {
+			for (const to of [...AD_PAGES, ...AD_FREE_PAGES]) {
+				assert.equal(
+					shouldUseFullNavigation(inLocale(from, locale), inLocale(to, locale)),
+					false,
+					`${from} -> ${to} (${locale}) loads no script to leave behind`,
+				);
+			}
+		}
+	}
+	assert.equal(shouldUseFullNavigation('/ko/wire', '/ko/privacy?x=1'), true);
+	assert.equal(shouldUseFullNavigation('/ko/wire/', '/ko?tag=ai'), false);
+	assert.equal(shouldUseFullNavigation('/wire', 'https://example.com/'), true);
+});
 
-	assert.equal(
-		shouldUseFullNavigation('/posts/redis-caching-patterns', '/posts/uv-lock-best-practice'),
-		false,
+test('a Korean post link marked lang="en" serves the English body, so it reloads', () => {
+	const from = '/ko';
+	assert.equal(shouldUseFullNavigation(from, '/ko/posts/untranslated', 'en'), true);
+	assert.equal(shouldUseFullNavigation(from, '/ko/posts/translated', 'ko'), false);
+	assert.equal(shouldUseFullNavigation(from, '/ko/posts/translated', null), false);
+	assert.equal(shouldUseFullNavigation('/posts/a', '/posts/b', 'en'), false);
+	assert.equal(shouldUseFullNavigation('/ko/privacy', '/ko/posts/untranslated', 'en'), false);
+});
+
+test('adSlotKey names one unit per page and locale', () => {
+	assert.equal(routeLocale('/ko/wire?x=1'), 'ko');
+	assert.equal(routeLocale('/wire'), 'en');
+	assert.equal(routeLocale('https://example.com/'), null);
+	const keys = new Set<string>();
+	for (const locale of ['en', 'ko'] as const) {
+		for (const page of AD_PAGES) keys.add(adSlotKey(inLocale(page, locale), 'top'));
+	}
+	assert.equal(keys.size, AD_PAGES.length * 2, 'no two pages share a key');
+	assert.equal(adSlotKey('/', 'top'), '/#top');
+	assert.equal(adSlotKey('/ko', 'top'), '/ko#top');
+	assert.equal(adSlotKey('/ko/', 'top'), '/ko#top');
+	assert.equal(adSlotKey('/ko/wire/?q=1', 'after-list'), '/ko/wire#after-list');
+	assert.throws(() => adSlotKey('wire', 'top'), /Not a site path/);
+});
+
+test('the layout check and the planner read one height budget', () => {
+	assert.equal(AD_MOBILE_HEIGHT_PX.display, budget.mobileUnitHeightPx.display);
+	assert.equal(AD_MOBILE_HEIGHT_PX.inArticle, budget.mobileUnitHeightPx['in-article']);
+	assert.equal(AD_MOBILE_HEIGHT_PX.multiplex, budget.mobileUnitHeightPx.multiplex);
+	assert.equal(MAX_MOBILE_AD_DENSITY, budget.maxMobileDensity);
+});
+
+test('PageAds and PageAdUnit render the loader, the lifecycle and one unit on ad routes only', async () => {
+	const { PageAdUnit, PageAds } = await import('./PageAds');
+	const clientId = readAdSenseClientId();
+	const render = (element: React.ReactElement) => renderToStaticMarkup(element);
+
+	for (const locale of ['en', 'ko'] as const) {
+		const path = inLocale('/wire', locale);
+		const loader = render(React.createElement(PageAds, { locale, path }));
+		assert.equal(loader.match(/<script/g)?.length, 1, loader);
+		assert.match(loader, /async=""/);
+		assert.ok(loader.includes(`src="${adSenseScriptUrl(clientId)}"`), loader);
+		assert.match(loader, /crossorigin="anonymous"/i);
+
+		for (const [variant, slot] of [
+			['display', ADSENSE_SLOTS.display],
+			['in-article', ADSENSE_SLOTS.inArticle],
+			['multiplex', ADSENSE_SLOTS.multiplex],
+		] as const) {
+			const unit = render(
+				React.createElement(PageAdUnit, { locale, path, slotkey: 'after-list', variant }),
+			);
+			assert.equal(unit.match(/class="ad-slot /g)?.length, 1, unit);
+			assert.ok(unit.includes(`data-ad-unit="${variant}"`), unit);
+			assert.ok(unit.includes(`data-ad-key="${path}#after-list"`), unit);
+			assert.ok(unit.includes('data-ad-state="pending"'), unit);
+			assert.ok(unit.includes('data-print-hide="true"'), unit);
+			assert.ok(unit.includes('data-pagefind-ignore="true"'), unit);
+			assert.ok(unit.includes(`data-ad-client="${clientId}"`), unit);
+			assert.ok(unit.includes(`data-ad-slot="${slot}"`), unit);
+			assert.ok(unit.includes(locale === 'ko' ? '>광고<' : '>Advertisements<'), unit);
+			assert.equal(unit.includes('data-full-width-responsive="true"'), false, unit);
+			if (variant === 'display') assert.ok(unit.includes('data-full-width-responsive="false"'));
+		}
+	}
+
+	for (const locale of ['en', 'ko'] as const) {
+		for (const page of AD_FREE_PAGES) {
+			const path = inLocale(page, locale);
+			assert.equal(render(React.createElement(PageAds, { locale, path })), '', path);
+			assert.equal(
+				render(
+					React.createElement(PageAdUnit, { locale, path, slotkey: 'top', variant: 'display' }),
+				),
+				'',
+				path,
+			);
+		}
+	}
+
+	assert.throws(
+		() => render(React.createElement(PageAds, { locale: 'ko', path: '/wire' })),
+		/not a page of the ko locale/,
 	);
-	assert.equal(
-		shouldUseFullNavigation('/ko/posts/redis-caching-patterns', '/ko/posts/uv-lock-best-practice'),
-		false,
+	assert.throws(
+		() =>
+			render(
+				React.createElement(PageAdUnit, {
+					locale: 'en',
+					path: '/wire',
+					slotkey: 'Top Slot',
+					variant: 'display',
+				}),
+			),
+		/lowercase words joined by hyphens/,
 	);
-	assert.equal(shouldUseFullNavigation('/', '/posts/redis-caching-patterns'), false);
-	assert.equal(shouldUseFullNavigation('/', '/privacy'), false);
-	assert.equal(shouldUseFullNavigation('/wire', '/about'), false);
 });
 
 // --- 3. EN and KO ad-density scaling & <= 25% mobile safety margin ---

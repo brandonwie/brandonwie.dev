@@ -1,4 +1,6 @@
+import { PageAdUnit, PageAds } from '@/ads/PageAds';
 import { AppLink } from '@/components/AppLink';
+import { base } from '@/data/nav';
 import type { Locale } from '@/i18n/locale';
 import { getAboutContent } from '../../../src/lib/data/about';
 
@@ -11,6 +13,7 @@ import '../../app/styles/pages/about.css';
  */
 export function AboutPage({ locale }: { locale: Locale }) {
 	const content = getAboutContent(locale);
+	const path = `${base(locale)}/about`;
 
 	return (
 		<div className="about">
@@ -35,6 +38,8 @@ export function AboutPage({ locale }: { locale: Locale }) {
 				))}
 			</dl>
 
+			<PageAdUnit locale={locale} path={path} slotkey="after-facts" variant="display" />
+
 			<section aria-labelledby="career">
 				<h2 id="career">{content.sections.arc}</h2>
 				<ol className="about__rows">
@@ -49,6 +54,8 @@ export function AboutPage({ locale }: { locale: Locale }) {
 					))}
 				</ol>
 			</section>
+
+			<PageAdUnit locale={locale} path={path} slotkey="after-career" variant="in-article" />
 
 			<section aria-labelledby="now">
 				<h2 id="now">{content.sections.now}</h2>
@@ -105,6 +112,8 @@ export function AboutPage({ locale }: { locale: Locale }) {
 				</ul>
 			</section>
 
+			<PageAdUnit locale={locale} path={path} slotkey="after-principles" variant="display" />
+
 			<section aria-labelledby="learning">
 				<h2 id="learning">{content.sections.learning}</h2>
 				<p className="eyebrow">{content.learning.kicker}</p>
@@ -137,6 +146,8 @@ export function AboutPage({ locale }: { locale: Locale }) {
 					))}
 				</ul>
 			</section>
+
+			<PageAds locale={locale} path={path} />
 		</div>
 	);
 }
