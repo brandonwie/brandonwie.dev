@@ -1,6 +1,6 @@
 {
-  "model_generated": "2026-12-03",
-  "snapshot_built_at": "2026-12-04T09:24:42.638Z",
+  "model_generated": "2026-12-18",
+  "snapshot_built_at": "2026-12-17T21:17:43.098Z",
   "layers": [
     {
       "id": "source-of-truth",
@@ -334,13 +334,6 @@
       "name": "Publish an owned change"
     },
     {
-      "id": "section-unit",
-      "kind": "generator",
-      "layer": "content-lifecycle",
-      "subsystem": "projects-tasks",
-      "name": "Publish a section change"
-    },
-    {
       "id": "canonical-main",
       "kind": "gate",
       "layer": "content-lifecycle",
@@ -555,12 +548,6 @@
     {
       "from": "sub-projects-tasks",
       "to": "land-main",
-      "kind": "dependency",
-      "label": "includes"
-    },
-    {
-      "from": "sub-projects-tasks",
-      "to": "section-unit",
       "kind": "dependency",
       "label": "includes"
     },
@@ -822,6 +809,12 @@
       "order": 10,
       "slug": "the-token-stack",
       "title": "Which index answers the question",
+      "status": "published"
+    },
+    {
+      "order": 11,
+      "slug": "artifacts-with-a-lifespan",
+      "title": "Which generated pages to keep",
       "status": "published"
     }
   ],
@@ -1500,6 +1493,31 @@
       "id": "ADR-136",
       "title": "Gate Tests Guard Lasting Damage, in TypeScript on Bun",
       "date": "2026-12-04"
+    },
+    {
+      "id": "ADR-137",
+      "title": "Run Pi Bash checks through the shared command policy",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "ADR-138",
+      "title": "Retire the local task HUD marketplace",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "ADR-139",
+      "title": "B3 Layered Architecture and Authoritative Capability Catalog",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "ADR-140",
+      "title": "B3 Priority Scale P0–P4 with a Fail-Closed Cutover",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "ADR-141",
+      "title": "B3 Artifacts Architecture, Management Plan, and Self-Improving Loop",
+      "date": "2026-12-18"
     }
   ],
   "stats": [
@@ -1521,23 +1539,23 @@
     },
     {
       "metric": "Blog series posts",
-      "value": "10"
+      "value": "11"
     },
     {
       "metric": "ADRs",
-      "value": "135"
+      "value": "140"
     },
     {
       "metric": "Rule files",
-      "value": "73"
+      "value": "71"
     },
     {
       "metric": "Skills",
-      "value": "82"
+      "value": "84"
     },
     {
       "metric": "Knowledge entries",
-      "value": "2178"
+      "value": "2262"
     },
     {
       "metric": "Knowledge categories",
