@@ -1,6 +1,6 @@
 {
   "model_generated": "2026-12-18",
-  "snapshot_built_at": "2026-12-17T21:17:43.098Z",
+  "snapshot_built_at": "2026-12-18T00:33:40.933Z",
   "layers": [
     {
       "id": "source-of-truth",
@@ -1572,16 +1572,36 @@
   ],
   "flows": [
     {
+      "id": "rule-edit",
+      "display_label": "One rule edit reaches multiple agents"
+    },
+    {
+      "id": "skill-delivery",
+      "display_label": "How a skill reaches an agent"
+    },
+    {
       "id": "command-policy-to-runtimes",
       "display_label": "One permission policy, every runtime"
+    },
+    {
+      "id": "task-publication",
+      "display_label": "From task setup to a merged change"
     },
     {
       "id": "knowledge-graduation",
       "display_label": "How a session becomes durable knowledge"
     },
     {
+      "id": "friction-feedback",
+      "display_label": "How recurring friction leads to fixes"
+    },
+    {
       "id": "privacy-single-source",
       "display_label": "One privacy rule gates every index"
+    },
+    {
+      "id": "retrieval-choice",
+      "display_label": "How agents choose a search tool"
     }
   ]
 }

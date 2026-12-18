@@ -147,15 +147,39 @@ const SUBSYSTEM_INFO: Record<string, { one_liner: string; public_safe: boolean }
 };
 // Flows emit ONLY {id, display_label} — raw flow.name/steps/blog_post_angle leak.
 const FLOW_LABELS: Record<string, string> = {
-	'rule-edit-to-three-agents': 'One rule edit reaches three agents',
-	'knowledge-graduation': 'How a session becomes durable knowledge',
-	'friction-self-improvement': 'The harness improves itself',
-	'task-starter-to-merge': 'From task setup to a merged change',
+	'rule-edit': 'One rule edit reaches multiple agents',
+	'skill-delivery': 'How a skill reaches an agent',
 	'command-policy-to-runtimes': 'One permission policy, every runtime',
-	'gate-b-self-reinforce': 'The governance gate guards itself',
-	'skill-three-transports': 'One skill, three transports',
+	'task-publication': 'From task setup to a merged change',
+	'knowledge-graduation': 'How a session becomes durable knowledge',
+	'friction-feedback': 'How recurring friction leads to fixes',
 	'privacy-single-source': 'One privacy rule gates every index',
+	'retrieval-choice': 'How agents choose a search tool',
 };
+
+function publicFlows(flows: { id: string }[]) {
+	const seen = new Set<string>();
+	const duplicates = new Set<string>();
+	for (const { id } of flows) {
+		if (typeof id === 'string') {
+			if (seen.has(id)) duplicates.add(id);
+			seen.add(id);
+		}
+	}
+	if (duplicates.size) {
+		throw new Error(`Duplicate flow IDs in model.json: ${JSON.stringify([...duplicates])}`);
+	}
+	const ids = new Set(flows.map(({ id }) => id));
+	const unmapped = [...ids].filter(
+		(id) => typeof id !== 'string' || !Object.hasOwn(FLOW_LABELS, id) || !FLOW_LABELS[id].trim(),
+	);
+	if (unmapped.length) {
+		throw new Error(`Unmapped flow IDs in model.json: ${JSON.stringify(unmapped)}`);
+	}
+	const stale = Object.keys(FLOW_LABELS).filter((id) => !ids.has(id));
+	if (stale.length) console.warn(`WARN: unused FLOW_LABELS keys: ${stale.join(', ')}`);
+	return flows.map(({ id }) => ({ id, display_label: FLOW_LABELS[id] }));
+}
 
 // ---------- privacy grep (final net; build self-assert + --check) ----------
 const DENY_PATTERNS: { re: RegExp; name: string }[] = [
@@ -280,6 +304,7 @@ function parseAdrIndex(md: string): { id: string; title: string; date: string }[
 }
 
 // ---------- assertions (privacy grep + schema + graph integrity) ----------
+const FLOW_COUNT_METRIC = 'Documented flows';
 const GRAPH_VALIDATION_METRIC = 'Graph validation (dangling / orphan / invalid)';
 
 // Real graph integrity over the SANITIZED snapshot — single source of truth for both
@@ -340,9 +365,33 @@ function assertClean(snapshot: any): string[] {
 		if (typeof snapshot[k] !== 'string') errs.push(`field ${k} must be a string`);
 	}
 
+	const seenFlowIds = new Set<string>();
 	for (const f of snapshot.flows ?? []) {
 		const ks = Object.keys(f).sort().join(',');
 		if (ks !== 'display_label,id') errs.push(`flow ${f.id} has unexpected keys: ${ks}`);
+		if (typeof f.id !== 'string' || !Object.hasOwn(FLOW_LABELS, f.id)) {
+			errs.push(`flow ${JSON.stringify(f.id)} is not in FLOW_LABELS`);
+		} else {
+			if (seenFlowIds.has(f.id)) errs.push(`duplicate flow id: ${f.id}`);
+			seenFlowIds.add(f.id);
+			if (f.display_label !== FLOW_LABELS[f.id]) {
+				errs.push(
+					`flow ${f.id} label mismatch: got ${JSON.stringify(f.display_label)}, expected ${JSON.stringify(FLOW_LABELS[f.id])}`,
+				);
+			}
+		}
+	}
+	const flowStats = (snapshot.stats ?? []).filter(
+		(s: { metric: string }) => s.metric === FLOW_COUNT_METRIC,
+	);
+	const flowCount = String(snapshot.flows?.length);
+	if (flowStats.length === 0) errs.push(`missing stat: ${FLOW_COUNT_METRIC}`);
+	else if (flowStats.length > 1) {
+		errs.push(`duplicate stat: ${FLOW_COUNT_METRIC} (${flowStats.length} rows)`);
+	} else if (flowStats[0].value !== flowCount) {
+		errs.push(
+			`${FLOW_COUNT_METRIC} mismatch: reported ${JSON.stringify(flowStats[0].value)}, actual ${JSON.stringify(flowCount)}`,
+		);
 	}
 
 	const blob = JSON.stringify(snapshot);
@@ -450,6 +499,7 @@ async function build(): Promise<void> {
 	]);
 	const KNOWLEDGE_DIR = join(THREEB, 'knowledge');
 	const model = JSON.parse(await Deno.readTextFile(MODEL));
+	const flows = publicFlows(model.flows);
 	await probeGetPrivacy();
 	if (!GET_PRIVACY_OK) {
 		console.warn(
@@ -518,10 +568,6 @@ async function build(): Promise<void> {
 			label: sanitizeForOutput(e.label ?? ''),
 		}));
 
-	const flows = model.flows
-		.filter((f: { id: string }) => FLOW_LABELS[f.id])
-		.map((f: { id: string }) => ({ id: f.id, display_label: FLOW_LABELS[f.id] }));
-
 	const publishedSlugs = new Set<string>();
 	try {
 		for await (const entry of walk(POSTS_EN, { exts: ['.md'], includeDirs: false })) {
@@ -555,7 +601,7 @@ async function build(): Promise<void> {
 		{ metric: 'Layers', value: String(model.layers.length) },
 		{ metric: 'Architecture nodes', value: String(model.nodes.length) },
 		{ metric: 'Architecture edges', value: String(model.edges.length) },
-		{ metric: 'Documented flows', value: String(model.flows.length) },
+		{ metric: FLOW_COUNT_METRIC, value: String(model.flows.length) },
 		{ metric: 'Blog series posts', value: String(model.blog_series.length) },
 		{ metric: 'ADRs', value: String(evolution.length) },
 		{ metric: 'Rule files', value: String(sourceStats.ruleFiles) },

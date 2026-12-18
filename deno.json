@@ -8,7 +8,7 @@
 		"study:check": "deno run --allow-read --allow-env scripts/validate-study-sources.ts",
 		"snapshot:3b": "deno run --allow-read --allow-write --allow-run --allow-env scripts/snapshot-3b-system.ts",
 		"snapshot:3b:check": "deno run --allow-read scripts/snapshot-3b-system.ts --check",
-		"test": "deno test --allow-read --allow-write --allow-env --allow-run scripts/sync-from-3b.test.ts"
+		"test": "deno test --allow-read --allow-write --allow-env --allow-run scripts/sync-from-3b.test.ts scripts/snapshot-3b-system.test.ts"
 	},
 	"compilerOptions": {
 		"lib": ["ESNext", "DOM", "DOM.Iterable", "deno.ns"],
