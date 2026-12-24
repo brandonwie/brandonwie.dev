@@ -117,7 +117,7 @@ fi
 
 - **`set -o pipefail`과 `||` 분기.** 이게 없으면 실패한 query(만료된 credential, 잘못된 filter)는 entry를 하나도 출력하지 않아요. `wc -l`은 0줄을 세고 성공하고요. 결국 오류가 0이라는 개수로 바뀌어요. 버그 query에서 이런 일이 생기고 baseline query는 정상이라면 script는 PASS를 출력해요. 검증 script 안에서 부재에 기댄 검증이 일어나는 거죠. `pipefail`이 있으면 실패한 query 때문에 변수 할당도 실패하고, script는 ERROR 줄과 exit code 2를 내며 멈춰요.
 - **Baseline query에는 `--limit`을 두지 않아요.** 개수가 곧 노출이라서 query가 개수에 상한을 걸면 안 돼요.
-- **`--freshness` 대신 절대 timestamp.** 이유는 [gcloud의 `--freshness` flag](/posts/gcloud-logging-freshness-flag-semantics)를 다룬 글에 정리해 뒀어요. 이 flag는 deploy 시점이 아니라 명령을 실행한 순간부터 거꾸로 계산해요.
+- **`--freshness` 대신 절대 timestamp.** 이유는 [gcloud의 `--freshness` flag](/ko/posts/gcloud-logging-freshness-flag-semantics)를 다룬 글에 정리해 뒀어요. 이 flag는 deploy 시점이 아니라 명령을 실행한 순간부터 거꾸로 계산해요.
 - **판정마다 exit code 하나.** PASS는 0, FAIL은 1, ERROR는 2, INCONCLUSIVE는 3으로 종료해요. 그래서 exit code를 보고 움직이는 pipeline이 INCONCLUSIVE를 PASS로 착각할 일이 없어요.
 
 이 script는 세 질문 중 첫 번째에만 답해요. 여기서 PASS는 path에 traffic이 들어왔고 버그 패턴은 나타나지 않았다는 의미예요. 버그를 일으키는 형태나 수정 전 비교를 확인하려면 그 버그에 맞춘 filter가 필요해서 이 sketch에서는 뺐어요.

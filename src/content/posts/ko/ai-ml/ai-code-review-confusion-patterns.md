@@ -65,7 +65,7 @@ NestJS PR에서 Copilot이 `@Headers()`로 custom request header에 바인딩된
 
 **예방.** flag된 위치에 decorator의 리턴 타입이나 NOT-NULL/default invariant를 명시적으로 알려 주는 보강용 inline NOTE를 달아 주세요. 다음 PR에서 reviewer의 행동이 바뀌진 않겠지만, 같은 패턴이 다시 나타났을 때 triage 시간을 단축해 줘요.
 
-이 케이스의 기술적인 deep-dive는 따로 정리해 뒀어요. Express의 normalize 동작까지 자세히 알고 싶다면 [NestJS @Headers decorator는 string | undefined를 리턴해요](/posts/nestjs-headers-decorator-typing) 글을 참고하세요.
+이 케이스의 기술적인 deep-dive는 따로 정리해 뒀어요. Express의 normalize 동작까지 자세히 알고 싶다면 [NestJS @Headers decorator는 string | undefined를 리턴해요](/ko/posts/nestjs-headers-decorator-typing) 글을 참고하세요.
 
 ## Pattern 2 — Intentional Design
 

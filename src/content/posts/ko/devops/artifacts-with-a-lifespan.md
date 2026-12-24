@@ -135,7 +135,7 @@ v1에서 이 CLI는 권고용이에요. B3는 wrap과 triage 때 이걸 돌리�
 
 ## harness를 고치던 고리가 이제 페이지도 거두고 솎아 내요
 
-[스스로 고치고, 그 고침마저 정리하는 harness](/posts/a-harness-that-fixes-itself)에서 agent friction을 다루는 B3의 고리를 설명했어요. friction을 붙잡고 고침을 제안하고 사람이 승인하게 한 다음, 비용만큼 값을 못 하는 건 가지치기하는 고리예요. 지금은 은퇴한 로컬 friction log 대신 GitHub issue 위에서 돌지만 모양은 그대로예요. ADR-141은 같은 고리를 생성된 페이지까지 넓혀요.
+[스스로 고치고, 그 고침마저 정리하는 harness](/ko/posts/a-harness-that-fixes-itself)에서 agent friction을 다루는 B3의 고리를 설명했어요. friction을 붙잡고 고침을 제안하고 사람이 승인하게 한 다음, 비용만큼 값을 못 하는 건 가지치기하는 고리예요. 지금은 은퇴한 로컬 friction log 대신 GitHub issue 위에서 돌지만 모양은 그대로예요. ADR-141은 같은 고리를 생성된 페이지까지 넓혀요.
 
 ```mermaid
 flowchart LR

@@ -86,7 +86,7 @@ rollout하면서 세 가지에 걸렸어요.
 
 - **pre-commit hook이 머지 commit을 평탄화했어요.** clean fast-forward 경로에 `--no-ff`를 줬을 때 일어났어요. Git 문서는 `--no-ff`를 [fast-forward로 처리할 수 있는 경우에도 항상 merge commit을 만든다](https://git-scm.com/docs/git-merge)고 설명하는데, hook이 그걸 다시 덮어썼어요. 효과는 외형적이에요. 선형 history vs branch 맥락이 빠졌다는 정도지만, 알고는 있어야 해요.
 - **`.me.md` 보호 hook이 수정뿐 아니라 새로 만드는 것까지 막아요.** 우회는 이렇게 했어요. AI가 쓴 task 요약은 그냥 `index.md`로 두고, `.me.md`는 사람이 손으로 쓴 seed doc 전용으로만 남겨요. 여기서 일반화할 수 있는 교훈이 하나 있어요. "이 파일은 건드리지 마"로 쓴 guard는 보통 "이 파일을 새로 만들지도 마"까지 같이 막아요. hook에 기대기 전에 그 hook이 실제로 어떤 동작을 막는지 확인해 보는 게 좋아요.
-- **Markdownlint [MD041](https://github.com/DavidAnson/markdownlint/blob/main/doc/md041.md)은 frontmatter 직후의 첫 줄을 검사해요.** H1 없이 H2가 먼저 나오면 실패해요. plan file은 frontmatter 다음에 H1을 바로 둬야 해요. frontmatter에 `title` 속성이 있으면 이 rule을 건너뛰기 때문에, blog 형식 문서는 통과하고 plan file은 걸려요. 이 rule은 [Markdownlint Pre-Commit: MD041 + MD001 Heading Gotchas](/posts/markdownlint-pre-commit-heading-rules)에 따로 정리해 뒀어요.
+- **Markdownlint [MD041](https://github.com/DavidAnson/markdownlint/blob/main/doc/md041.md)은 frontmatter 직후의 첫 줄을 검사해요.** H1 없이 H2가 먼저 나오면 실패해요. plan file은 frontmatter 다음에 H1을 바로 둬야 해요. frontmatter에 `title` 속성이 있으면 이 rule을 건너뛰기 때문에, blog 형식 문서는 통과하고 plan file은 걸려요. 이 rule은 [Markdownlint Pre-Commit: MD041 + MD001 Heading Gotchas](/ko/posts/markdownlint-pre-commit-heading-rules)에 따로 정리해 뒀어요.
 
 ## 이런 상황에 맞아요
 

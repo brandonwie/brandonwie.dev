@@ -165,7 +165,7 @@ promises"라고 적혀 있어요. 바깥쪽 `Promise.all()`이 안쪽 fan-out을
 없으면 모든 요청이 fan-out을 만들어요.
 
 같은 패턴이 N+1 탐지기도 혼란스럽게 만드는데, 그건
-[Sentry N+1 Detection](/posts/sentry-n-plus-one-detection)에 따로 적었어요.
+[Sentry N+1 Detection](/ko/posts/sentry-n-plus-one-detection)에 따로 적었어요.
 
 ## 트레이드오프는 코드 옆에 적어두기
 

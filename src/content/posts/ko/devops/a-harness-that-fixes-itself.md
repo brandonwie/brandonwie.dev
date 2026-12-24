@@ -75,7 +75,7 @@ friction 시스템에는 두 가지 lifecycle 설명이 있어요.
 
 이건 시스템을 지탱하는 핵심 rule이에요. friction 고침은 settings, rule, hook, skill instruction을 건드릴 때가 많아요. 전부 control-plane 영역이죠. 잘못된 고침은 앞으로의 session을 더 나쁘게 만들 수 있어요. 그래서 시스템은 선택지를 내놔요. 적용, 기각, 나중에, 강화, 되돌리기. 최종 판단에는 계속 사람이 참여해요.
 
-여기서 friction lifecycle이 거버넌스 gate와 만나요. [게이트 세 개와 감사 로그](/posts/three-gates-and-an-audit-log)에서 Gate B를 다뤘어요. rule, hook, skill, prompt, settings 같은 control-plane 영역이 바뀔 때 발동하고, 바꾸기 전에 설명하는 payload를 요구하는 사람 개입 gate예요. friction lifecycle은 바로 그런 종류의 변경을 제안하고요. 제안은 똑똑할 수 있지만, 적용은 여전히 gate를 거쳐요.
+여기서 friction lifecycle이 거버넌스 gate와 만나요. [게이트 세 개와 감사 로그](/ko/posts/three-gates-and-an-audit-log)에서 Gate B를 다뤘어요. rule, hook, skill, prompt, settings 같은 control-plane 영역이 바뀔 때 발동하고, 바꾸기 전에 설명하는 payload를 요구하는 사람 개입 gate예요. friction lifecycle은 바로 그런 종류의 변경을 제안하고요. 제안은 똑똑할 수 있지만, 적용은 여전히 gate를 거쳐요.
 
 ## 검증은 반복에 관한 거예요
 

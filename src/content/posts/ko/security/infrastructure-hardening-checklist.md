@@ -132,7 +132,7 @@ aws cloudwatch get-metric-statistics \
 - [ ] 차단 모드 활성화 전 모든 경로 테스트
 - [ ] 차단된 요청에 대한 CloudWatch 로깅 설정
 
-구현 세부사항은 [WAF Allowlist Patterns](/posts/waf-allowlist-patterns)를 참고하세요.
+구현 세부사항은 [WAF Allowlist Patterns](/ko/posts/waf-allowlist-patterns)를 참고하세요.
 
 ## 데이터베이스 백업 체크리스트
 
