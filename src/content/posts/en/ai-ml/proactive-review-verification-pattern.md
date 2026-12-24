@@ -32,7 +32,7 @@ references:
       https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/now
     title: Date.now() — MDN Web Docs
     type: authoritative
-source_content_hash: 54a6efbf99da5b267671df1dd85739cc660512eb0bd22252853310fc88b93107
+source_content_hash: c17e79d413732737c63493887ee24b2ae713c2cce450a7dd6a83f10536533450
 ---
 
 AI code-review agents read a diff and the project's rules, and they produce
