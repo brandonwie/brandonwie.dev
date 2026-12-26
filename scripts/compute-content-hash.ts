@@ -26,33 +26,43 @@
  * commit must contain the helper without dragging in lockfile churn.
  */
 
+function isDirectory(path: string): boolean {
+	try {
+		return Deno.statSync(path).isDirectory;
+	} catch {
+		return false;
+	}
+}
+
 // 3B was renamed to B3 and its checkout is anchored at ~/.b3 (brandonwie/b3#941).
 // Honor B3_PATH, then the legacy THREEB_PATH, then fall back to the first
-// existing root: ~/.b3, then ~/dev/b3.
+// existing candidate containing knowledge/: ~/.b3, sibling ../b3, ~/dev/b3.
+// Resolved lazily only for --slug so --path=<file> works without HOME or B3_PATH.
 function resolveThreeBRoot(): string {
 	const fromEnv = Deno.env.get('B3_PATH') || Deno.env.get('THREEB_PATH');
 	if (fromEnv) return fromEnv;
-	const home = Deno.env.get('HOME');
-	// Without HOME there is no candidate to build: interpolating an undefined
-	// value yields "undefined/.b3", which fails later as a missing-file error
-	// that says nothing about the real cause.
+
+	const home = Deno.env.get('HOME') ?? '';
+	const sibling = decodeURIComponent(new URL('../../b3', import.meta.url).pathname).replace(
+		/\/+$/,
+		'',
+	);
+	const candidates: string[] = [];
+	if (home) candidates.push(`${home}/.b3`);
+	candidates.push(sibling);
+	if (home) candidates.push(`${home}/dev/b3`);
+
+	for (const candidate of candidates) {
+		if (isDirectory(`${candidate}/knowledge`)) return candidate;
+	}
+
 	if (!home) {
 		throw new Error(
-			'Cannot locate the B3 root: neither B3_PATH nor HOME is set. Set B3_PATH=/absolute/path/to/b3.',
+			`Cannot locate the B3 root: neither B3_PATH nor HOME is set, and no sibling checkout with knowledge/ exists at ${sibling}. Set B3_PATH=/absolute/path/to/b3.`,
 		);
-	}
-	const candidates = [`${home}/.b3`, `${home}/dev/b3`];
-	for (const candidate of candidates) {
-		try {
-			if (Deno.statSync(candidate).isDirectory) return candidate;
-		} catch {
-			/* not this one */
-		}
 	}
 	return candidates[0];
 }
-
-const KNOWLEDGE_ROOT = `${resolveThreeBRoot()}/knowledge`;
 
 /**
  * Mirror of isPlainParagraphLine() in sync-from-3b.ts.
@@ -192,9 +202,10 @@ async function main() {
 	if (path) {
 		filePath = path;
 	} else {
-		const found = await findSlug(KNOWLEDGE_ROOT, `${slug}.md`);
+		const knowledgeRoot = `${resolveThreeBRoot()}/knowledge`;
+		const found = await findSlug(knowledgeRoot, `${slug}.md`);
 		if (!found) {
-			console.error(`No file matching ${slug}.md under ${KNOWLEDGE_ROOT}`);
+			console.error(`No file matching ${slug}.md under ${knowledgeRoot}`);
 			Deno.exit(3);
 		}
 		filePath = found;

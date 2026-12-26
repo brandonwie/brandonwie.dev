@@ -17,7 +17,38 @@ import { assert, assertEquals } from 'https://deno.land/std@0.220.0/assert/mod.t
 import { walk } from 'https://deno.land/std@0.220.0/fs/walk.ts';
 import { dirname, fromFileUrl, join } from 'https://deno.land/std@0.220.0/path/mod.ts';
 
-const SCRIPT = join(dirname(fromFileUrl(import.meta.url)), 'sync-from-3b.ts');
+const SCRIPTS_DIR = dirname(fromFileUrl(import.meta.url));
+const SCRIPT = join(SCRIPTS_DIR, 'sync-from-3b.ts');
+const G1_LIB = join(SCRIPTS_DIR, 'lib', 'g1.ts');
+const HASH_SCRIPT = join(SCRIPTS_DIR, 'compute-content-hash.ts');
+
+let cachedDenoDir: string | null = null;
+async function getDenoDir(): Promise<string> {
+	if (cachedDenoDir !== null) return cachedDenoDir;
+	const fromEnv = Deno.env.get('DENO_DIR');
+	if (fromEnv) {
+		cachedDenoDir = fromEnv;
+		return fromEnv;
+	}
+	const out = await new Deno.Command(Deno.execPath(), {
+		args: ['info', '--json'],
+		stdout: 'piped',
+		stderr: 'piped',
+	}).output();
+	const parsed = JSON.parse(new TextDecoder().decode(out.stdout)) as { denoDir?: string };
+	cachedDenoDir = parsed.denoDir ?? '';
+	return cachedDenoDir;
+}
+
+/** Build a clean env without HOME so unset-HOME paths are verified for real. */
+async function envWithoutHome(extra: Record<string, string> = {}): Promise<Record<string, string>> {
+	const env: Record<string, string> = {};
+	const path = Deno.env.get('PATH');
+	if (path) env.PATH = path;
+	const denoDir = await getDenoDir();
+	if (denoDir) env.DENO_DIR = denoDir;
+	return { ...env, ...extra };
+}
 
 // A publishable note in the shape of a real knowledge entry, legacy state
 // fields included: the sync must leave them exactly as written.
@@ -56,17 +87,30 @@ async function snapshot(root: string): Promise<Record<string, string>> {
 	return files;
 }
 
-async function runSync(threeB: string, blog: string, args: string[]) {
+async function runSync(
+	threeB: string,
+	blog: string,
+	args: string[],
+	opts: {
+		cwd?: string;
+		env?: Record<string, string>;
+		clearEnv?: boolean;
+		scriptPath?: string;
+	} = {},
+) {
 	const out = await new Deno.Command(Deno.execPath(), {
 		args: [
 			'run',
+			'--no-prompt',
 			'--allow-read',
-			`--allow-write=${join(blog, 'src', 'content', 'posts')}`,
+			'--allow-write=src/content/posts',
 			'--allow-env',
-			SCRIPT,
+			opts.scriptPath ?? SCRIPT,
 			...args,
 		],
-		env: { B3_PATH: threeB, BLOG_ROOT: blog },
+		cwd: opts.cwd ?? blog,
+		clearEnv: opts.clearEnv ?? false,
+		env: opts.env ?? { B3_PATH: threeB, BLOG_ROOT: blog },
 		stdout: 'piped',
 		stderr: 'piped',
 	}).output();
@@ -288,3 +332,177 @@ Deno.test('sync keeps the permission bits of a post it replaces', async () => {
 		await Deno.remove(f.tmp, { recursive: true });
 	}
 });
+
+// --- Cloud / portability path resolution & write-cwd guard -------------------
+
+/** Create a standalone temp repo layout with copied scripts and a sibling b3/. */
+async function portableFixture() {
+	const tmp = await Deno.makeTempDir({ prefix: 'sync-portable-' });
+	const threeB = join(tmp, 'b3');
+	const blog = join(tmp, 'brandonwie.dev');
+	const fakeHome = join(tmp, 'fake-home');
+	const notePath = join(threeB, 'knowledge', 'devops', 'sample-note.md');
+	const posts = join(blog, 'src', 'content', 'posts');
+	const scriptsDir = join(blog, 'scripts');
+	const libDir = join(scriptsDir, 'lib');
+	await Deno.mkdir(dirname(notePath), { recursive: true });
+	await Deno.mkdir(posts, { recursive: true });
+	await Deno.mkdir(libDir, { recursive: true });
+	await Deno.mkdir(fakeHome, { recursive: true });
+	await Deno.writeTextFile(notePath, NOTE);
+	await Deno.copyFile(SCRIPT, join(scriptsDir, 'sync-from-3b.ts'));
+	await Deno.copyFile(G1_LIB, join(libDir, 'g1.ts'));
+	await Deno.copyFile(HASH_SCRIPT, join(scriptsDir, 'compute-content-hash.ts'));
+	return {
+		tmp,
+		threeB,
+		blog,
+		fakeHome,
+		notePath,
+		posts,
+		syncScript: join(scriptsDir, 'sync-from-3b.ts'),
+		hashScript: join(scriptsDir, 'compute-content-hash.ts'),
+	};
+}
+
+Deno.test(
+	'sync defaults BLOG_ROOT to repo root and auto-discovers sibling ../b3 when HOME lacks ~/.b3',
+	async () => {
+		const f = await portableFixture();
+		try {
+			const env = await envWithoutHome({ HOME: f.fakeHome });
+			const run = await runSync(f.threeB, f.blog, ['--allow-missing-terms'], {
+				cwd: f.blog,
+				clearEnv: true,
+				env,
+				scriptPath: f.syncScript,
+			});
+			assertEquals(run.code, 0, run.text);
+			const postPath = join(f.posts, 'en', 'devops', 'sample-note.md');
+			const post = await Deno.readTextFile(postPath);
+			assert(/^source_content_hash: /m.test(post), 'post synced via repo-root + sibling b3');
+		} finally {
+			await Deno.remove(f.tmp, { recursive: true });
+		}
+	},
+);
+
+Deno.test('sync succeeds with unset HOME when B3_PATH is set or sibling ../b3 exists', async () => {
+	const f = await portableFixture();
+	try {
+		// 1. Unset HOME + sibling ../b3 + unset BLOG_ROOT
+		const siblingRun = await runSync(f.threeB, f.blog, ['--dry-run'], {
+			cwd: f.blog,
+			clearEnv: true,
+			env: await envWithoutHome(),
+			scriptPath: f.syncScript,
+		});
+		assertEquals(siblingRun.code, 0, siblingRun.text);
+		assert(siblingRun.text.includes('Would sync: devops/sample-note.md'), siblingRun.text);
+
+		// 2. Unset HOME + explicit B3_PATH + explicit BLOG_ROOT
+		const explicitRun = await runSync(f.threeB, f.blog, ['--allow-missing-terms'], {
+			cwd: f.blog,
+			clearEnv: true,
+			env: await envWithoutHome({ B3_PATH: f.threeB, BLOG_ROOT: f.blog }),
+		});
+		assertEquals(explicitRun.code, 0, explicitRun.text);
+		const postPath = join(f.posts, 'en', 'devops', 'sample-note.md');
+		assert(/^source_content_hash: /m.test(await Deno.readTextFile(postPath)));
+	} finally {
+		await Deno.remove(f.tmp, { recursive: true });
+	}
+});
+
+Deno.test(
+	'write modes fail fast when BLOG_ROOT differs from Deno.cwd() while read-only modes still run',
+	async () => {
+		const f = await fixture();
+		const otherCwd = join(f.tmp, 'elsewhere');
+		await Deno.mkdir(otherCwd, { recursive: true });
+		try {
+			// Apply sync from wrong cwd must fail fast without hanging or writing
+			const syncRun = await runSync(f.threeB, f.blog, ['--allow-missing-terms'], {
+				cwd: otherCwd,
+			});
+			assertEquals(syncRun.code, 1, syncRun.text);
+			assert(syncRun.text.includes('does not match the current working directory'), syncRun.text);
+			assertEquals(await snapshot(f.blog), {});
+
+			// Apply --rehash from wrong cwd must fail fast too
+			const allow = join(f.tmp, 'allow.txt');
+			await Deno.writeTextFile(allow, 'devops/sample-note.md\n');
+			const rehashRun = await runSync(f.threeB, f.blog, ['--rehash', `--allow=${allow}`], {
+				cwd: otherCwd,
+			});
+			assertEquals(rehashRun.code, 1, rehashRun.text);
+			assert(
+				rehashRun.text.includes('does not match the current working directory'),
+				rehashRun.text,
+			);
+
+			// Read-only --dry-run and --check still succeed from another cwd
+			const dryRun = await runSync(f.threeB, f.blog, ['--dry-run'], { cwd: otherCwd });
+			assertEquals(dryRun.code, 0, dryRun.text);
+			assert(dryRun.text.includes('Would sync: devops/sample-note.md'), dryRun.text);
+
+			const checkRun = await runSync(f.threeB, f.blog, ['--check'], { cwd: otherCwd });
+			assertEquals(checkRun.code, 0, checkRun.text);
+		} finally {
+			await Deno.remove(f.tmp, { recursive: true });
+		}
+	},
+);
+
+Deno.test(
+	'compute-content-hash supports --path without HOME/B3_PATH and --slug via sibling ../b3',
+	async () => {
+		const f = await portableFixture();
+		try {
+			const cleanEnv = await envWithoutHome();
+
+			// --path works with neither HOME nor B3_PATH set
+			const byPath = await new Deno.Command(Deno.execPath(), {
+				args: [
+					'run',
+					'--no-prompt',
+					'--allow-read',
+					'--allow-env',
+					HASH_SCRIPT,
+					`--path=${f.notePath}`,
+				],
+				clearEnv: true,
+				env: cleanEnv,
+				stdout: 'piped',
+				stderr: 'piped',
+			}).output();
+			const pathOut = new TextDecoder().decode(byPath.stdout).trim();
+			const pathErr = new TextDecoder().decode(byPath.stderr);
+			assertEquals(byPath.code, 0, pathErr);
+			assert(/^[0-9a-f]{64}$/.test(pathOut), `expected 64-char hex hash, got: ${pathOut}`);
+
+			// --slug auto-discovers sibling ../b3 with unset HOME and no B3_PATH
+			const bySlug = await new Deno.Command(Deno.execPath(), {
+				args: [
+					'run',
+					'--no-prompt',
+					'--allow-read',
+					'--allow-env',
+					f.hashScript,
+					'--slug=sample-note',
+				],
+				cwd: f.blog,
+				clearEnv: true,
+				env: cleanEnv,
+				stdout: 'piped',
+				stderr: 'piped',
+			}).output();
+			const slugOut = new TextDecoder().decode(bySlug.stdout).trim();
+			const slugErr = new TextDecoder().decode(bySlug.stderr);
+			assertEquals(bySlug.code, 0, slugErr);
+			assertEquals(slugOut, pathOut, 'hash from --slug matches --path');
+		} finally {
+			await Deno.remove(f.tmp, { recursive: true });
+		}
+	},
+);

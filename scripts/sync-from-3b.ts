@@ -38,8 +38,8 @@
  * Limits: the checks and the write are not one atomic step, so a parent folder
  * swapped for a symlink during a run is not caught; and --diff writes two
  * files in the system temp folder under an unscoped write grant.
- * Run them from the checkout that BLOG_ROOT names (in a worktree:
- * BLOG_ROOT="$PWD").
+ * Run them from the checkout that BLOG_ROOT names (by default, the repository
+ * root containing this script).
  *
  * G1 gate: every post is audited (scripts/lib/g1.ts) before any write. A post
  * with a finding is not written; exit code 1.
@@ -64,74 +64,129 @@ import {
 	parse as parseYaml,
 	stringify as stringifyYaml,
 } from 'https://deno.land/std@0.220.0/yaml/mod.ts';
-import { basename, dirname, join, relative } from 'https://deno.land/std@0.220.0/path/mod.ts';
+import {
+	basename,
+	dirname,
+	fromFileUrl,
+	join,
+	relative,
+	resolve,
+} from 'https://deno.land/std@0.220.0/path/mod.ts';
 import { auditG1, EMPTY_TERMS, parseTerms, type Terms } from './lib/g1.ts';
 
-// Configuration — all paths absolute so script works from any directory
-// Without HOME every default path below is meaningless, and join() would throw a
-// TypeError that names neither variable. Fail on the real cause instead. An
-// empty HOME counts as unset; `?? ''` keeps HOME a string in the functions below.
-const HOME = Deno.env.get('HOME') ?? '';
-if (!HOME) {
+// Configuration — all paths absolute so script works from any directory.
+// Resolved lazily in initConfig() so importing helpers never triggers exit(1)
+// and unset HOME works whenever BLOG_ROOT and B3_PATH (or sibling ../b3) resolve.
+const DEFAULT_BLOG_ROOT = resolve(dirname(fromFileUrl(import.meta.url)), '..');
+
+function isDirectory(path: string): boolean {
+	try {
+		return Deno.statSync(path).isDirectory;
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * The blog checkout this script reads/writes. BLOG_ROOT wins; otherwise default
+ * to the repository root containing this script so fresh clones and worktrees
+ * work without depending on HOME or a hardcoded checkout path.
+ */
+function resolveBlogRoot(): string {
+	const fromEnv = Deno.env.get('BLOG_ROOT');
+	const candidate = fromEnv ? resolve(fromEnv) : DEFAULT_BLOG_ROOT;
+	if (isDirectory(candidate)) {
+		try {
+			return Deno.realPathSync(candidate);
+		} catch {
+			return candidate;
+		}
+	}
+	const label = fromEnv ? `BLOG_ROOT (${fromEnv})` : `default blog checkout (${candidate})`;
 	console.error(
-		'Error: HOME is not set. Set B3_PATH and BLOG_ROOT to absolute paths, or run with HOME set.',
+		`Error: ${label} does not exist or is not a directory. Set BLOG_ROOT=/absolute/path/to/brandonwie.dev.`,
 	);
 	Deno.exit(1);
 }
+
 // 3B was renamed to B3 and its checkout is anchored at ~/.b3 (brandonwie/b3#941).
 // Honor B3_PATH, then the legacy THREEB_PATH, then fall back to the first
-// existing root: ~/.b3, then ~/dev/b3.
-function resolveThreeBRoot(): string {
+// existing candidate containing knowledge/: ~/.b3, sibling ../b3, ~/dev/b3.
+function resolveThreeBRoot(blogRoot: string): string {
 	const fromEnv = Deno.env.get('B3_PATH') || Deno.env.get('THREEB_PATH');
-	if (fromEnv) return fromEnv;
-	const candidates = [join(HOME, '.b3'), join(HOME, 'dev', 'b3')];
+	if (fromEnv) return resolve(fromEnv);
+
+	const home = Deno.env.get('HOME') ?? '';
+	const sibling = resolve(blogRoot, '..', 'b3');
+	const candidates: string[] = [];
+	if (home) candidates.push(join(home, '.b3'));
+	candidates.push(sibling);
+	if (home) candidates.push(join(home, 'dev', 'b3'));
+
 	for (const candidate of candidates) {
-		try {
-			if (Deno.statSync(candidate).isDirectory) return candidate;
-		} catch {
-			/* not this one */
-		}
+		if (isDirectory(join(candidate, 'knowledge'))) return candidate;
 	}
+
+	if (!home) {
+		console.error(
+			`Error: Cannot locate the B3 checkout: B3_PATH and HOME are not set, and no sibling checkout with knowledge/ exists at ${sibling}. Set B3_PATH=/absolute/path/to/b3, or run with HOME set.`,
+		);
+		Deno.exit(1);
+	}
+
 	return candidates[0];
 }
-const THREEB_ROOT = resolveThreeBRoot();
-const SOURCE_DIR = join(THREEB_ROOT, 'knowledge');
+
+let BLOG_ROOT = '';
+let THREEB_ROOT = '';
+let SOURCE_DIR = '';
 /**
  * The private G1 deny list, resolved like scripts/audit-posts.ts: BLOG_AUDIT_TERMS
  * wins, else the copy inside the 3B root this run reads from.
  */
-const TERMS_PATH =
-	Deno.env.get('BLOG_AUDIT_TERMS') ??
-	join(THREEB_ROOT, '.agent-ssot', 'config', 'blog-audit-terms.json');
-/**
- * The blog checkout this script writes into. BLOG_ROOT wins; the default is the
- * usual location. A default that no longer exists is the same class of bug as
- * the pre-move 3B path, so it is reported here rather than surfacing as a
- * confusing write into a directory nobody has.
- *
- * Deliberately asymmetric with resolveThreeBRoot(), which tries a second
- * candidate: 3B has actually moved and both locations are in use, so
- * auto-discovery earns its keep there. The blog has one known location, and
- * guessing a second would only delay a clear error. If it ever moves, set
- * BLOG_ROOT — the message names the path that was tried.
- */
-function resolveBlogRoot(): string {
-	const fromEnv = Deno.env.get('BLOG_ROOT');
-	if (fromEnv) return fromEnv;
-	const fallback = join(HOME, 'dev', 'personal', 'brandonwie.dev');
-	try {
-		if (Deno.statSync(fallback).isDirectory) return fallback;
-	} catch {
-		/* reported below */
-	}
-	console.error(
-		`Error: BLOG_ROOT is not set and the default blog checkout does not exist: ${fallback}. Set BLOG_ROOT=/absolute/path/to/brandonwie.dev.`,
-	);
-	Deno.exit(1);
+let TERMS_PATH = '';
+let POSTS_ROOT = '';
+let TARGET_DIR = '';
+
+function initConfig(): void {
+	BLOG_ROOT = resolveBlogRoot();
+	THREEB_ROOT = resolveThreeBRoot(BLOG_ROOT);
+	SOURCE_DIR = join(THREEB_ROOT, 'knowledge');
+	TERMS_PATH =
+		Deno.env.get('BLOG_AUDIT_TERMS') ||
+		join(THREEB_ROOT, '.agent-ssot', 'config', 'blog-audit-terms.json');
+	POSTS_ROOT = join(BLOG_ROOT, 'src', 'content', 'posts');
+	TARGET_DIR = join(POSTS_ROOT, 'en');
 }
-const BLOG_ROOT = resolveBlogRoot();
-const POSTS_ROOT = join(BLOG_ROOT, 'src', 'content', 'posts');
-const TARGET_DIR = join(POSTS_ROOT, 'en');
+
+/**
+ * Guard against Deno's interactive write-permission prompt/denial when
+ * BLOG_ROOT differs from Deno.cwd(). Write scripts grant Deno write access
+ * only to `src/content/posts` of the current directory, so fail fast with an
+ * actionable message before walking or writing.
+ */
+async function assertWriteCwdMatchesBlogRoot(): Promise<void> {
+	const [blogReal, cwdReal] = await Promise.all([
+		Deno.realPath(BLOG_ROOT),
+		Deno.realPath(Deno.cwd()),
+	]);
+	if (blogReal !== cwdReal) {
+		console.error(
+			`Error: BLOG_ROOT (${BLOG_ROOT}) does not match the current working directory (${Deno.cwd()}).\n` +
+				`   Write modes grant Deno write access only to src/content/posts of the current directory.\n` +
+				`   Run from that checkout instead: cd ${JSON.stringify(BLOG_ROOT)} && pnpm sync`,
+		);
+		Deno.exit(1);
+	}
+	const writePerm = await Deno.permissions.query({ name: 'write', path: POSTS_ROOT });
+	if (writePerm.state !== 'granted') {
+		console.error(
+			`Error: Deno write permission is not granted for ${POSTS_ROOT} (state: ${writePerm.state}).\n` +
+				`   Run via \`pnpm sync\` or \`pnpm sync:rehash\` from ${BLOG_ROOT}, or pass --allow-write=src/content/posts.`,
+		);
+		Deno.exit(1);
+	}
+}
 const EXCLUDED_CATEGORIES = ['moba']; // Company-specific content (backup filter)
 
 // ============================================================================
@@ -852,6 +907,8 @@ async function syncPosts() {
 		Deno.exit(1);
 	}
 
+	initConfig();
+
 	// --diff mode: early exit to dedicated function
 	if (diffMode) {
 		if (!slugArg) {
@@ -872,8 +929,16 @@ async function syncPosts() {
 			);
 			Deno.exit(1);
 		}
+		if (!dryRun) {
+			await assertWriteCwdMatchesBlogRoot();
+		}
 		await rehashFormatOnly(allowArg, dryRun, verbose);
 		return;
+	}
+
+	const writes = !dryRun && !checkOnly;
+	if (writes) {
+		await assertWriteCwdMatchesBlogRoot();
 	}
 
 	// G1 gate input. Fail closed like the audit: without the deny list, employer
@@ -886,7 +951,6 @@ async function syncPosts() {
 		Deno.exit(1);
 	}
 	const { terms, loaded: termsLoaded } = loadedTerms;
-	const writes = !dryRun && !checkOnly;
 	if (!termsLoaded && writes && !args.includes('--allow-missing-terms')) {
 		console.error(
 			`❌ Deny list not found at ${TERMS_PATH}.\n` +

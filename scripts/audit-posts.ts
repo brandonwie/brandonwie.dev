@@ -32,8 +32,7 @@
 
 import { readFileSync, readdirSync, existsSync, statSync } from 'fs';
 import { execFileSync } from 'child_process';
-import { join } from 'path';
-import { homedir } from 'os';
+import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import matter from 'gray-matter';
 import {
@@ -50,9 +49,35 @@ export { wordHit };
 
 const EN_DIR = './src/content/posts/en';
 const KO_DIR = './src/content/posts/ko';
+const RELATIVE_TERMS_PATH = join('.agent-ssot', 'config', 'blog-audit-terms.json');
+const DEFAULT_REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-const TERMS_PATH =
-	process.env.BLOG_AUDIT_TERMS ?? join(homedir(), '.b3/.agent-ssot/config/blog-audit-terms.json');
+export function resolveTermsPath(options?: {
+	env?: NodeJS.ProcessEnv;
+	repoRoot?: string;
+	exists?: (path: string) => boolean;
+}): string {
+	const env = options?.env ?? process.env;
+	const repoRoot = options?.repoRoot ?? DEFAULT_REPO_ROOT;
+	const exists = options?.exists ?? existsSync;
+
+	if (env.BLOG_AUDIT_TERMS) return env.BLOG_AUDIT_TERMS;
+
+	const rootFromEnv = env.B3_PATH || env.THREEB_PATH;
+	if (rootFromEnv) return join(resolve(rootFromEnv), RELATIVE_TERMS_PATH);
+
+	const home = env.HOME || '';
+	const sibling = resolve(repoRoot, '..', 'b3');
+	const candidates: string[] = [];
+	if (home) candidates.push(join(home, '.b3', RELATIVE_TERMS_PATH));
+	candidates.push(join(sibling, RELATIVE_TERMS_PATH));
+	if (home) candidates.push(join(home, 'dev', 'b3', RELATIVE_TERMS_PATH));
+
+	for (const candidate of candidates) {
+		if (exists(candidate)) return candidate;
+	}
+	return candidates[0];
+}
 
 const CREDIBLE_TYPES = new Set(['official', 'authoritative']);
 const CONCURRENCY = 12;
@@ -88,10 +113,10 @@ function validateWorkReference(fm: Record<string, unknown>): Finding[] | null {
 	return [];
 }
 
-function loadTerms(): { terms: Terms; loaded: boolean } {
-	if (!existsSync(TERMS_PATH)) return { terms: EMPTY_TERMS, loaded: false };
-	const raw = JSON.parse(readFileSync(TERMS_PATH, 'utf8'));
-	return { terms: parseTerms(raw, TERMS_PATH), loaded: true };
+function loadTerms(termsPath: string): { terms: Terms; loaded: boolean } {
+	if (!existsSync(termsPath)) return { terms: EMPTY_TERMS, loaded: false };
+	const raw = JSON.parse(readFileSync(termsPath, 'utf8'));
+	return { terms: parseTerms(raw, termsPath), loaded: true };
 }
 
 function walk(dir: string): string[] {
@@ -176,14 +201,6 @@ async function head(url: string): Promise<number | string> {
 	}
 	return 'ERR:retries-exhausted';
 }
-
-const hostOf = (url: string): string => {
-	try {
-		return new URL(url).host;
-	} catch {
-		return url;
-	}
-};
 
 /**
  * Checks every URL with CONCURRENCY workers, one request at a time per host:
@@ -315,9 +332,10 @@ async function main() {
 	const includeDrafts = args.includes('--include-drafts');
 	const asJson = args.includes('--json');
 
+	const termsPath = resolveTermsPath();
 	let loadedTerms: { terms: Terms; loaded: boolean };
 	try {
-		loadedTerms = loadTerms();
+		loadedTerms = loadTerms(termsPath);
 	} catch (err) {
 		console.error(`❌ ${err instanceof Error ? err.message : String(err)}`);
 		process.exit(1);
@@ -328,9 +346,9 @@ async function main() {
 	// a moved path did exactly that for weeks. Structural-only runs are opt-in.
 	if (!loaded && !args.includes('--allow-missing-terms')) {
 		console.error(
-			`❌ Deny list not found at ${TERMS_PATH}.\n` +
+			`❌ Deny list not found at ${termsPath}.\n` +
 				`   Employer/personal-framing detection would be OFF, so the audit refuses to run.\n` +
-				`   Set BLOG_AUDIT_TERMS to the private list, or pass --allow-missing-terms\n` +
+				`   Set BLOG_AUDIT_TERMS (or B3_PATH) to the private list, or pass --allow-missing-terms\n` +
 				`   for a structural-only run.`,
 		);
 		process.exit(1);
@@ -391,8 +409,8 @@ async function main() {
 
 	if (!loaded) {
 		console.log(
-			`⚠️  Deny list not found at ${TERMS_PATH} — running STRUCTURAL checks only.\n` +
-				`   Employer/personal-framing detection is OFF. Set BLOG_AUDIT_TERMS to the private list.\n`,
+			`⚠️  Deny list not found at ${termsPath} — running STRUCTURAL checks only.\n` +
+				`   Employer/personal-framing detection is OFF. Set BLOG_AUDIT_TERMS (or B3_PATH) to the private list.\n`,
 		);
 	}
 
