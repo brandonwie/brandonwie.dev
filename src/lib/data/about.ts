@@ -73,24 +73,24 @@ const content: Record<AboutLocale, AboutContent> = {
 	en: {
 		metaTitle: 'About Brandon Wie',
 		metaDescription:
-			'About Brandon Wie: Seoul-based full-stack AI engineer at Playtag, building on a backend and DevOps foundation.',
+			'Brandon Wie is a full-stack AI engineer at Playtag in Seoul. He builds web interfaces and backend services for AI video analysis.',
 		eyebrow: 'About Brandon',
-		title: 'I came from film, stayed for systems, and now build toward AI infrastructure.',
+		title: 'I studied film. Now I write software for video analysis.',
 		subtitle:
-			'Full-stack AI engineer at Playtag in Seoul, working on mono_xyz, AI video analytics for human behavior, across product, backend, and infrastructure.',
+			'I’m a full-stack AI engineer at Playtag in Seoul. I work on the tools people use to review what AI finds in a video.',
 		intro: [
-			'I started in film and theatre, moved into software in 2019, and grew through frontend, full-stack, backend, DevOps, and AI-native engineering work.',
-			'The through-line is not a title. It is the way I work: trace the system, name the tradeoffs, verify with tests and logs, then write down what changed my mind.',
+			'In 2019, I switched from film to software. I taught myself to program and got my start building for the web.',
+			'When something looks wrong, I follow it back through the code and logs. I use tests to check my assumptions and write down what changed my mind.',
 		],
 		metrics: [
-			{ value: 'Seoul', label: 'Korean / English' },
-			{ value: '7M', label: 'calendar events synced at MOBA' },
-			{ value: '5-20x', label: 'MOBA sync throughput gains' },
-			{ value: '2019', label: 'software switch from film' },
+			{ value: 'Seoul', label: 'Korean and English' },
+			{ value: 'Playtag', label: 'Current workplace' },
+			{ value: 'Full stack', label: 'Web and backend services' },
+			{ value: '2019', label: 'Switched to software' },
 		],
 		sections: {
 			arc: 'Career arc',
-			now: 'What I build now',
+			now: 'What I do at Playtag',
 			systems: 'Projects',
 			principles: 'Operating principles',
 			learning: 'Learning edge',
@@ -100,43 +100,38 @@ const content: Record<AboutLocale, AboutContent> = {
 		contactIntro: 'The best ways to reach me.',
 		timeline: [
 			{
-				year: '2004-2012',
+				year: '2004–2012',
 				title: 'Film and theatre at Hanyang',
 				body: 'Studied cinematography, film directing, sound, and editing before software became the craft.',
 			},
 			{
-				year: '2019-2021',
+				year: '2019–2021',
 				title: 'Self-study into engineering',
 				body: 'Built a foundation through JavaScript, Java, C, Nand2Tetris, algorithms, and production-oriented web work.',
 			},
 			{
-				year: '2021-2025',
-				title: 'Frontend to backend ownership',
-				body: 'Worked across MODULABS, Moviation, and Playtag, moving from product UI to full-stack delivery, service migration, and production operations.',
+				year: '2021–2026',
+				title: 'From the frontend to production',
+				body: 'Across several roles, I moved from building web interfaces to running backend services. At Playtag from 2023 to 2025, I also helped automate deployments.',
 			},
 			{
-				year: '2025-2026',
-				title: 'MOBA backend, DevOps, and AI data systems',
-				body: 'Sole-maintained calendar sync while owning billing surfaces, real-time updates, AWS/Terraform infrastructure, and Airflow-based data pipelines.',
-			},
-			{
-				year: '2026-now',
-				title: 'Back at Playtag as a full-stack AI engineer',
-				body: 'Returned to Playtag on August 31, 2026 to work on mono_xyz, AI video analytics for human behavior, across product, backend, and infrastructure.',
+				year: '2026–present',
+				title: 'Back at Playtag',
+				body: 'I returned in August 2026 to work on AI video analysis. I help build, release, and maintain the product.',
 			},
 		],
 		now: [
 			{
-				title: 'AI video analytics at Playtag',
-				body: 'mono_xyz turns everyday footage into person-level behavioral insight; I work on it full-stack, across product, backend, and infrastructure.',
+				title: 'Web interfaces',
+				body: 'I build the screens people use to review an analysis, paying close attention to how the results are laid out.',
 			},
 			{
-				title: 'Infrastructure that the team can operate',
-				body: 'Terraform, CI/CD, and AWS deployment paths that are reviewable, repeatable, and fail visibly instead of silently.',
+				title: 'Backend services',
+				body: 'I build and maintain the services that deliver results to the web app.',
 			},
 			{
-				title: 'Agent-native engineering',
-				body: 'B3, reviewer loops, and verification tooling that keep AI-assisted work auditable, from the first prompt to the merged diff.',
+				title: 'Releases and reliability',
+				body: 'I test changes before release and track down bugs that surface in production.',
 			},
 		],
 		systems: [
@@ -162,7 +157,7 @@ const content: Record<AboutLocale, AboutContent> = {
 		principles: [
 			{
 				title: 'Correctness before cleverness',
-				body: 'Timezones, recurrence rules, soft deletes, orphan rows, and race conditions deserve boring precision.',
+				body: 'I check what happens when an input is missing or the same request arrives twice.',
 			},
 			{
 				title: 'Evidence beats confidence',
@@ -189,24 +184,24 @@ const content: Record<AboutLocale, AboutContent> = {
 	ko: {
 		metaTitle: 'Brandon Wie 소개',
 		metaDescription:
-			'서울의 Playtag에서 풀스택 AI 엔지니어로 일하는 Brandon Wie 소개. 백엔드와 DevOps 경험을 바탕으로 AI 제품을 만듭니다.',
+			'서울에서 Playtag의 풀스택 AI 엔지니어로 일하는 Brandon Wie입니다. AI 영상 분석을 위한 웹 화면과 백엔드 서비스를 만듭니다.',
 		eyebrow: 'Brandon 소개',
-		title: '영화에서 시작했고, 시스템에 남았고, 지금은 AI 인프라 쪽으로 만들고 있습니다.',
+		title: '영화를 전공했고, 지금은 영상 분석 소프트웨어를 만듭니다.',
 		subtitle:
-			'서울 Playtag의 풀스택 AI 엔지니어입니다. 사람의 행동을 분석하는 AI 영상 분석 서비스 mono_xyz를 제품, 백엔드, 인프라 전반에서 만들고 있습니다.',
+			'서울에서 Playtag의 풀스택 AI 엔지니어로 일합니다. AI가 영상을 분석한 결과를 사람들이 살펴볼 수 있는 도구를 만듭니다.',
 		intro: [
-			'영화와 연극을 전공한 뒤 2019년에 소프트웨어로 방향을 바꿨습니다. 프론트엔드, 풀스택, 백엔드, DevOps, AI-native 워크플로를 지나 지금의 작업 방식이 만들어졌습니다.',
-			'저를 설명하는 중심은 직함보다 일하는 방식에 가깝습니다. 시스템을 추적하고, 트레이드오프를 이름 붙이고, 테스트와 로그로 확인한 뒤, 생각이 바뀐 지점을 기록합니다.',
+			'2019년에 영화에서 소프트웨어 개발로 진로를 바꿨습니다. 독학으로 프로그래밍을 배운 뒤 웹 개발자로 일을 시작했습니다.',
+			'이상한 점이 보이면 코드와 로그를 따라가며 원인을 찾습니다. 제 짐작이 맞는지 테스트로 확인하고, 생각이 바뀌면 그 이유를 적어 둡니다.',
 		],
 		metrics: [
-			{ value: 'Seoul', label: 'Korean / English' },
-			{ value: '700만', label: 'MOBA에서 동기화한 캘린더 이벤트' },
-			{ value: '5-20x', label: 'MOBA 동기화 처리량 개선' },
-			{ value: '2019', label: '영화에서 소프트웨어로 전환' },
+			{ value: '서울', label: '한국어와 영어' },
+			{ value: 'Playtag', label: '현재 직장' },
+			{ value: '풀스택', label: '웹과 백엔드 서비스' },
+			{ value: '2019', label: '소프트웨어 개발로 전환' },
 		],
 		sections: {
 			arc: '커리어 흐름',
-			now: '지금 만드는 것',
+			now: 'Playtag에서 하는 일',
 			systems: '프로젝트',
 			principles: '작업 원칙',
 			learning: '다음 학습 지점',
@@ -216,43 +211,38 @@ const content: Record<AboutLocale, AboutContent> = {
 		contactIntro: '가장 편한 연락 방법입니다.',
 		timeline: [
 			{
-				year: '2004-2012',
+				year: '2004–2012',
 				title: '한양대학교 영화와 연극',
 				body: '촬영, 연출, 사운드, 편집을 공부했습니다. 소프트웨어 이전의 첫 번째 제작 언어였습니다.',
 			},
 			{
-				year: '2019-2021',
+				year: '2019–2021',
 				title: '독학으로 엔지니어링 진입',
 				body: 'JavaScript, Java, C, Nand2Tetris, 알고리즘, 실무형 웹 개발로 기반을 만들었습니다.',
 			},
 			{
-				year: '2021-2025',
-				title: '프론트엔드에서 백엔드 오너십으로',
-				body: 'MODULABS, Moviation, Playtag를 거치며 UI, 풀스택 구현, 서비스 마이그레이션, 프로덕션 운영까지 확장했습니다.',
+				year: '2021–2026',
+				title: '웹 화면 개발에서 서비스 운영까지',
+				body: '여러 회사에서 웹 화면을 만들며 백엔드 개발과 서비스 운영까지 맡게 됐습니다. 2023년부터 2025년까지 Playtag에서 일하며 배포 자동화에도 참여했습니다.',
 			},
 			{
-				year: '2025-2026',
-				title: 'MOBA 백엔드, DevOps, AI 데이터 시스템',
-				body: '캘린더 동기화 시스템을 단독으로 유지보수하면서 결제, 실시간 업데이트, AWS/Terraform 인프라, Airflow 데이터 파이프라인까지 맡았습니다.',
-			},
-			{
-				year: '2026-now',
-				title: '풀스택 AI 엔지니어로 Playtag에 복귀',
-				body: '2026년 8월 31일 Playtag로 돌아와, 사람의 행동을 분석하는 AI 영상 분석 서비스 mono_xyz를 제품, 백엔드, 인프라 전반에서 만들고 있습니다.',
+				year: '2026–현재',
+				title: 'Playtag 복귀',
+				body: '2026년 8월에 다시 합류했습니다. 지금은 AI 영상 분석 제품의 개발과 배포, 운영에 참여합니다.',
 			},
 		],
 		now: [
 			{
-				title: 'Playtag의 AI 영상 분석',
-				body: 'mono_xyz는 일상의 영상을 사람 단위의 행동 인사이트로 바꿉니다. 저는 제품, 백엔드, 인프라를 오가며 풀스택으로 만들고 있습니다.',
+				title: '웹 화면 개발',
+				body: '분석 결과를 한눈에 파악할 수 있도록 정보를 정리하고 화면을 만듭니다.',
 			},
 			{
-				title: '팀이 운영할 수 있는 인프라',
-				body: 'Terraform, CI/CD, AWS 배포 경로를 리뷰 가능하고 반복 가능하게, 조용히 망가지지 않고 명확하게 실패하도록 만듭니다.',
+				title: '백엔드 개발',
+				body: '분석 결과를 웹 앱에 전달하는 서비스를 개발하고 유지보수합니다.',
 			},
 			{
-				title: 'Agent-native 엔지니어링',
-				body: 'B3, 리뷰 루프, 검증 도구로 AI와 함께 한 작업을 첫 프롬프트부터 머지된 diff까지 추적 가능하게 유지합니다.',
+				title: '배포와 운영',
+				body: '배포 전에 변경 사항을 테스트하고, 운영 중 문제가 생기면 원인을 찾아 고칩니다.',
 			},
 		],
 		systems: [
@@ -277,8 +267,8 @@ const content: Record<AboutLocale, AboutContent> = {
 		],
 		principles: [
 			{
-				title: '영리함보다 정확성',
-				body: '타임존, 반복 일정, soft delete, orphan row, race condition은 지루할 정도로 정확해야 합니다.',
+				title: '기교보다 정확성',
+				body: '입력값이 빠지거나 같은 요청이 두 번 들어오면 어떻게 되는지 확인합니다.',
 			},
 			{
 				title: '자신감보다 증거',
