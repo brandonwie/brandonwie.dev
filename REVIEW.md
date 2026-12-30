@@ -1,7 +1,7 @@
 ---
 tags: [personal, reference]
 created: 2026-10-09
-updated: 2026-12-11
+updated: 2026-12-30
 status: active
 ---
 
@@ -199,7 +199,7 @@ or Svelte config, or a Svelte package reappearing in a diff is a regression.
 - `deno.lock` and `pnpm-lock.yaml` coexist on purpose: deno runs the B3
   scripts, pnpm runs the app build. Not a "two package managers" mistake.
 
-`docs`, `CLAUDE.md`, `.hermes.md`, `opencode.json`, `.claude/prompts` and
+`docs`, `CLAUDE.md`, `opencode.json`, `.claude/prompts` and
 `.claude/skills` are committed symlinks into the B3 repo. A PR should not change
 them; if one does, that is the finding. `AGENTS.md` is a committed file
 holding only the review pointer to this file; the Codex profile is the
