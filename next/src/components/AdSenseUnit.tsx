@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { slotStatusOf, type SlotStatus } from '../ads/ad-status';
 import type { AdSenseSlotVariant } from '@/ads/adsense-config';
 
 type AdsByGoogleQueue = Array<Record<string, unknown>> & { loaded?: boolean };
@@ -20,8 +21,6 @@ export interface AdSenseUnitProps {
 	label: string;
 }
 
-type SlotStatus = 'pending' | 'filled' | 'unfilled';
-
 /**
  * Track initialized `<ins>` DOM elements in-memory so React StrictMode double-effects
  * never call `adsbygoogle.push({})` twice on the same element (avoiding `TagError`).
@@ -35,8 +34,9 @@ const pushedSlots = new WeakSet<HTMLElement>();
  * multiplex (`autorelaxed`) units, keeps the slot in normal layout flow with zero
  * visible chrome while pending so AdSense always measures `availableWidth > 0`
  * (even on slow connections) while ad-blocked readers see no empty frame, reveals
- * the framed container and label once `data-ad-status="filled"` is reported, and
- * collapses via `hidden` when `data-ad-status="unfilled"` is reported.
+ * the framed container and label once AdSense reports content (`filled`, or
+ * `unfill-optimized` for its "Discover more" suggestions), and collapses via
+ * `hidden` when `data-ad-status="unfilled"` is reported.
  *
  * Pages place units through `PageAdUnit` (`@/ads/PageAds`), which supplies the
  * client, slot, key and label.
@@ -54,10 +54,8 @@ export function AdSenseUnit({ variant, client, slot, slotkey, label }: AdSenseUn
 		if (!ins) return;
 
 		const syncStatus = () => {
-			const adStatus = ins.getAttribute('data-ad-status');
-			if (adStatus === 'filled' || adStatus === 'unfilled') {
-				setTracked({ key: slotkey, status: adStatus });
-			}
+			const next = slotStatusOf(ins.getAttribute('data-ad-status'));
+			if (next) setTracked({ key: slotkey, status: next });
 		};
 
 		syncStatus();

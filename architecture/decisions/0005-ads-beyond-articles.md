@@ -1,7 +1,7 @@
 ---
 tags: [architecture, adr, decision, adsense, privacy]
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2027-01-02
 status: completed
 related:
   - ./0002-v2-text-first-blog.md
@@ -111,6 +111,14 @@ own, though a client error on an ad page stays inside that document (see item 1)
      re-render.
    - No custom sticky units, and no clipping, overlay or resizing of a served
      ad. Ads do not print.
+   - `unfill-optimized`, the answer when Google fills an empty unit with its own
+     suggestions ("Discover more"), counts as filled: the unit gets the frame
+     and the label
+     ([data-ad-status](https://support.google.com/adsense/answer/10762946)).
+   - A unit reserves no space. Google gives it a height when it asks for an ad,
+     and an unfilled unit gives that height back, so a unit in view can move
+     the content below it. Keeping that space would leave an empty box, and
+     Google does not recommend loading a unit hidden.
 4. **No ad requests from automated checks.** No check or agent loads a page in
    a browser in a way that can request an ad, on the live site or on a local
    build. A browser check blocks Google's ad and consent hosts before its first
@@ -123,6 +131,19 @@ own, though a client error on an ad page stays inside that document (see item 1)
    The site therefore adds no consent control of its own. `/privacy` loads no
    ad script, so it shows neither the message nor the link; its text tells the
    reader where the link is.
+6. **Auto ads.** Anchor, side rail, vignette and automatically placed ads come
+   from the Auto ads settings in the AdSense console. Google documents no way
+   to switch them off in site code. Its script can ask for them after the first
+   manual unit too, so dropping `?client=` from the script address is no
+   reliable switch, and on a page without units that address is what starts
+   the consent message. The switch is in the console: Ads, By site, Edit for
+   `brandonwie.dev`
+   ([Auto ads settings](https://support.google.com/adsense/answer/9305577)).
+   On 2027-01-02 a large anchor ad covered the post list on a desktop screen,
+   and about 400 px of blank space stood above the header on a phone. Site code
+   puts nothing above the header. To keep only the manual units, turn off both
+   Auto ads and Auto optimize for the site; an Auto optimize experiment can
+   switch formats on by itself.
 
 ## Consequences
 

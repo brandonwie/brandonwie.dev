@@ -399,8 +399,13 @@ async function adUnitsHold({ units, heights, maxDensity, anchor, controls: pageC
 
 	if (slots.length !== units) failures.push(`expected ${units} ad units, found ${slots.length}`);
 	if (new Set(slots.map(name)).size !== slots.length) failures.push('two ad units share a key');
-	if (slots.length && !document.querySelector('script[src*="/pagead/js/adsbygoogle.js"]'))
-		failures.push('the page renders ad units but not the ad script');
+	const scripts = document.querySelectorAll('script[src*="/pagead/js/adsbygoogle.js"]').length;
+	if (slots.length && !scripts) failures.push('the page renders ad units but not the ad script');
+	if (scripts > 1) failures.push(`the page holds the ad script ${scripts} times`);
+	const header = document.querySelector('.site-header');
+	if (!header) failures.push('the page has no header');
+	const above = header ? header.getBoundingClientRect().top + window.scrollY : 0;
+	if (above > 0.5) failures.push(`${above.toFixed(1)}px of space above the header`);
 
 	for (const slot of slots) {
 		const style = getComputedStyle(slot);
@@ -442,7 +447,8 @@ async function adUnitsHold({ units, heights, maxDensity, anchor, controls: pageC
 		const fill = { slot, ins, host, frame, planned };
 		setHeight(fill, planned);
 		ins.setAttribute('data-adsbygoogle-status', 'done');
-		ins.setAttribute('data-ad-status', 'filled');
+		// The second unit gets the answer AdSense gives when it fills a gap with suggestions.
+		ins.setAttribute('data-ad-status', fills.length === 1 ? 'unfill-optimized' : 'filled');
 		fills.push(fill);
 	}
 	if (!(await until(() => fills.every(({ slot }) => slot.dataset.adState === 'filled'))))

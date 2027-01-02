@@ -26,6 +26,7 @@ import { SKIP, visit } from 'unist-util-visit';
 import { remarkMermaidNode } from '../markdown/plugins/remark-mermaid-node';
 import budget from './ad-budget.json';
 import { adSlotKey, isAdEligibleRoute, routeLocale, shouldUseFullNavigation } from './ad-routes';
+import { slotStatusOf } from './ad-status';
 import {
 	ADSENSE_SLOTS,
 	adSenseScriptUrl,
@@ -377,6 +378,15 @@ test('PageAds and PageAdUnit render the loader, the lifecycle and one unit on ad
 			),
 		/lowercase words joined by hyphens/,
 	);
+});
+
+test('only an unfilled answer leaves a slot empty', () => {
+	assert.equal(slotStatusOf(null), null, 'no answer yet');
+	assert.equal(slotStatusOf(''), null, 'no answer yet');
+	assert.equal(slotStatusOf('filled'), 'filled');
+	assert.equal(slotStatusOf('unfilled'), 'unfilled');
+	assert.equal(slotStatusOf('unfill-optimized'), 'filled', 'AdSense put suggestions in the unit');
+	assert.equal(slotStatusOf('some-later-status'), 'filled', 'an unknown answer gets the frame');
 });
 
 // --- 3. EN and KO ad-density scaling & <= 25% mobile safety margin ---
