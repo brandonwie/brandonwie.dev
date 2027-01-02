@@ -1277,9 +1277,24 @@ function launchBrowser(browserPath) {
 			console.log(`ok    ad hosts blocked (${this.blocked.canaries.size} test requests)`);
 		},
 		async close() {
-			this.devtools?.close();
+			if (this.devtools) {
+				await Promise.race([
+					this.devtools.send('Browser.close').catch(() => {}),
+					new Promise((resolve) => setTimeout(resolve, 2000)),
+				]);
+				this.devtools.close();
+			}
 			await stop(browser);
-			rmSync(profile, { recursive: true, force: true });
+			for (let attempt = 0; attempt < 10; attempt++) {
+				try {
+					rmSync(profile, { recursive: true, force: true });
+					break;
+				} catch (error) {
+					const code = error && typeof error === 'object' ? error.code : null;
+					if ((code !== 'ENOTEMPTY' && code !== 'EBUSY') || attempt === 9) throw error;
+					await new Promise((resolve) => setTimeout(resolve, 150 * (attempt + 1)));
+				}
+			}
 		},
 	};
 }
