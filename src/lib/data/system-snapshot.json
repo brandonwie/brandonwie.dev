@@ -1,6 +1,6 @@
 {
-  "model_generated": "2026-12-18",
-  "snapshot_built_at": "2026-12-18T00:33:40.933Z",
+  "model_generated": "2027-01-02",
+  "snapshot_built_at": "2027-01-02T17:22:36.940Z",
   "layers": [
     {
       "id": "source-of-truth",
@@ -229,13 +229,6 @@
       "name": "Grok skill generator"
     },
     {
-      "id": "hermes-adapter",
-      "kind": "generator",
-      "layer": "generators-sync",
-      "subsystem": "sot-sync",
-      "name": "Hermes skill generator"
-    },
-    {
       "id": "sync-doctor",
       "kind": "gate",
       "layer": "generators-sync",
@@ -268,14 +261,14 @@
       "kind": "runtime",
       "layer": "mounts-runtimes",
       "subsystem": "sot-sync",
-      "name": "Grok skill adapters"
+      "name": "Grok CLI runtime and skill adapters"
     },
     {
-      "id": "runtime-hermes",
+      "id": "runtime-grok-cursor",
       "kind": "runtime",
       "layer": "mounts-runtimes",
       "subsystem": "sot-sync",
-      "name": "Hermes B3 plugin"
+      "name": "Grok Cursor harness"
     },
     {
       "id": "runtime-opencode",
@@ -283,6 +276,20 @@
       "layer": "mounts-runtimes",
       "subsystem": "sot-sync",
       "name": "OpenCode namespace plugin"
+    },
+    {
+      "id": "runtime-pi",
+      "kind": "runtime",
+      "layer": "mounts-runtimes",
+      "subsystem": "sot-sync",
+      "name": "Pi extensions and skill links"
+    },
+    {
+      "id": "runtime-pi-roam",
+      "kind": "runtime",
+      "layer": "mounts-runtimes",
+      "subsystem": "sot-sync",
+      "name": "Pi Roam mounts and guard plugin"
     },
     {
       "id": "agents-md",
@@ -318,13 +325,6 @@
       "layer": "content-lifecycle",
       "subsystem": "info-lifecycle",
       "name": "Shared privacy decisions"
-    },
-    {
-      "id": "graphifyignore-gen",
-      "kind": "generator",
-      "layer": "content-lifecycle",
-      "subsystem": "info-lifecycle",
-      "name": "Graphify exclusion renderer"
     },
     {
       "id": "land-main",
@@ -390,20 +390,6 @@
       "name": "B3 knowledge retrieval"
     },
     {
-      "id": "graphify",
-      "kind": "runtime",
-      "layer": "tooling-mcp-layer",
-      "subsystem": "tooling-mcp",
-      "name": "Repository architecture graph"
-    },
-    {
-      "id": "code-review-graph",
-      "kind": "runtime",
-      "layer": "tooling-mcp-layer",
-      "subsystem": "tooling-mcp",
-      "name": "Code symbols, callers and tests"
-    },
-    {
       "id": "context-mode",
       "kind": "runtime",
       "layer": "tooling-mcp-layer",
@@ -463,12 +449,6 @@
     },
     {
       "from": "sub-sot-sync",
-      "to": "hermes-adapter",
-      "kind": "dependency",
-      "label": "includes"
-    },
-    {
-      "from": "sub-sot-sync",
       "to": "sync-doctor",
       "kind": "dependency",
       "label": "includes"
@@ -499,13 +479,25 @@
     },
     {
       "from": "sub-sot-sync",
-      "to": "runtime-hermes",
+      "to": "runtime-grok-cursor",
       "kind": "dependency",
       "label": "reaches"
     },
     {
       "from": "sub-sot-sync",
       "to": "runtime-opencode",
+      "kind": "dependency",
+      "label": "reaches"
+    },
+    {
+      "from": "sub-sot-sync",
+      "to": "runtime-pi",
+      "kind": "dependency",
+      "label": "reaches"
+    },
+    {
+      "from": "sub-sot-sync",
+      "to": "runtime-pi-roam",
       "kind": "dependency",
       "label": "reaches"
     },
@@ -536,12 +528,6 @@
     {
       "from": "sub-info-lifecycle",
       "to": "privacy-matrix-lib",
-      "kind": "dependency",
-      "label": "includes"
-    },
-    {
-      "from": "sub-info-lifecycle",
-      "to": "graphifyignore-gen",
       "kind": "dependency",
       "label": "includes"
     },
@@ -596,18 +582,6 @@
     {
       "from": "sub-tooling-mcp",
       "to": "retrieve",
-      "kind": "dependency",
-      "label": "includes"
-    },
-    {
-      "from": "sub-tooling-mcp",
-      "to": "graphify",
-      "kind": "dependency",
-      "label": "includes"
-    },
-    {
-      "from": "sub-tooling-mcp",
-      "to": "code-review-graph",
       "kind": "dependency",
       "label": "includes"
     },
@@ -678,10 +652,16 @@
       "label": "renders"
     },
     {
-      "from": "hermes-adapter",
-      "to": "runtime-hermes",
-      "kind": "generates",
-      "label": "renders"
+      "from": "grok-adapter",
+      "to": "runtime-grok-cursor",
+      "kind": "dependency",
+      "label": "supplies skill adapters for"
+    },
+    {
+      "from": "skills-dir",
+      "to": "runtime-grok-cursor",
+      "kind": "dependency",
+      "label": "supplies fallback skill links for"
     },
     {
       "from": "runtime-opencode",
@@ -730,18 +710,6 @@
       "to": "retrieve",
       "kind": "dependency",
       "label": "determines index eligibility for"
-    },
-    {
-      "from": "privacy-matrix-lib",
-      "to": "graphifyignore-gen",
-      "kind": "dependency",
-      "label": "supplies exclusions to"
-    },
-    {
-      "from": "graphifyignore-gen",
-      "to": "graphify",
-      "kind": "generates",
-      "label": "renders ignore inputs for"
     },
     {
       "from": "sub-governance-hitl",
@@ -853,11 +821,6 @@
       "id": "ADR-007",
       "title": "Merge claude-forge into as 3B Project Workspace",
       "date": "2026-04-08"
-    },
-    {
-      "id": "ADR-008",
-      "title": "Re-enable RTK Hook with exclude_commands Defense",
-      "date": "2026-04-09"
     },
     {
       "id": "ADR-009",
@@ -1518,6 +1481,91 @@
       "id": "ADR-141",
       "title": "B3 Artifacts Architecture, Management Plan, and Self-Improving Loop",
       "date": "2026-12-18"
+    },
+    {
+      "id": "ADR-142",
+      "title": "Task Model Profiles, a Lookup Skill and a Separate Megaswarm Runner",
+      "date": "2026-12-18"
+    },
+    {
+      "id": "ADR-143",
+      "title": "Interactive Advisory Council, Scoped Fable Carve-Out, and Two-Lane Megaswarm",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "ADR-144",
+      "title": "Managed Hermes Profiles Across Hosts",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "ADR-148",
+      "title": "Retire Hermes on Every Host",
+      "date": "2026-12-22"
+    },
+    {
+      "id": "ADR-149",
+      "title": "Bot Basecamp Move Held on, and T3 Code Behind Orca Workers",
+      "date": "2026-12-22"
+    },
+    {
+      "id": "ADR-150",
+      "title": "Claude Opus 5.6 High as the Single Claude Route, and Fable Retired From B3…",
+      "date": "2026-12-22"
+    },
+    {
+      "id": "ADR-151",
+      "title": "Opus 5.6 for Execution Workers Only, Never an Orchestrator or Judge",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "ADR-152",
+      "title": "Advisory Council Seats at xhigh, With Opus 5.6 as the Anthropic Seat",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "ADR-153",
+      "title": "Opus 5.6 for Bot Chats, Automations and New Workers",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "ADR-154",
+      "title": "Opus 5.6 xhigh as the Lead, and Opus 5.5 xhigh as the Third Local Reviewer",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "ADR-155",
+      "title": "One Wrap Skill for Every Session",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "ADR-156",
+      "title": "Records Land on a Light Route",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "ADR-157",
+      "title": "Gemini 4 Neon for Bots That Work From Facts, GPT-6.3 Astra for Creative Workers",
+      "date": "2026-12-25"
+    },
+    {
+      "id": "ADR-158",
+      "title": "System Changes Carry Their Tests",
+      "date": "2026-12-26"
+    },
+    {
+      "id": "ADR-159",
+      "title": "Record Landings Have Lanes of Their Own",
+      "date": "2026-12-27"
+    },
+    {
+      "id": "ADR-160",
+      "title": "Seatbelt Shell Guards, Sound Test Gates, and Report-Only Worktree Hygiene",
+      "date": "2027-01-01"
+    },
+    {
+      "id": "ADR-161",
+      "title": "Grok as a First-Class B3 Vendor Across CLI and T3 Grok Build",
+      "date": "2027-01-02"
     }
   ],
   "stats": [
@@ -1527,11 +1575,11 @@
     },
     {
       "metric": "Architecture nodes",
-      "value": "67"
+      "value": "65"
     },
     {
       "metric": "Architecture edges",
-      "value": "102"
+      "value": "99"
     },
     {
       "metric": "Documented flows",
@@ -1543,19 +1591,19 @@
     },
     {
       "metric": "ADRs",
-      "value": "140"
+      "value": "156"
     },
     {
       "metric": "Rule files",
-      "value": "71"
+      "value": "70"
     },
     {
       "metric": "Skills",
-      "value": "84"
+      "value": "86"
     },
     {
       "metric": "Knowledge entries",
-      "value": "2262"
+      "value": "2307"
     },
     {
       "metric": "Knowledge categories",
